@@ -39,7 +39,7 @@ Dates are IST. Deadline: Wed 23 Dec 2026, 11:59 PM.
 | T-022 | `src/audit/statement.ts` and `sth.ts`: in-toto Statement v1 per DESIGN section 4; signed tree heads | T-020, T-021 | Envelope validates; STH verifies | done |
 | T-023 | `src/audit/verify.ts` and `bin/lucubra.ts verify` | T-022 | Tampered leaf fails; untouched log passes; consistency between two STHs passes | done |
 | T-024 | `src/vex/contract.ts` and `promote.ts`: ground-truth contract and promotion per DESIGN section 6 | T-003, T-013, T-016 | Tests: one oracle never promotes; two same-kind never promotes; probe + jelly + failed refuter promotes | todo |
-| T-025 | `src/verify/*`: rungs 1 to 5 and 8 | T-006 | Each rung has a passing and a failing fixture | todo |
+| T-025 | `src/verify/*`: rungs 1 to 5 and 8 | T-006 | Each rung has a passing and a failing fixture | done |
 
 ## Day 3, Mon 21 Dec: guardrails, publish, debate, official run
 
@@ -102,3 +102,4 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 - 2026-12-18, T-011, claude: KEV and EPSS loaders with a daily .cache/ file cache, rank.ts orders KEV, EPSS per dollar, severity, plus greedy budget selection with the best-single-item check.
 - 2026-12-18, T-012, claude: fastpath.ts gives component_not_present for dev-only or unbundled packages, with lockfile or bundle evidence and no model call.
 - 2026-12-18, T-031 (partial), claude: openvex.ts builds and checks v0.2.0 documents (not_affected needs justification, impact statement, evidence and a receipt leaf; affected needs an action statement; statement time is promotion time); vexctl and Grype runs wait on those tools and T-024.
+- 2026-12-18, T-025, claude: src/verify has diff policy, hidden probe (and the upgrade variant), suite, changed-line coverage, Stryker score with the guard-mutant check, and the SonarQube gate, plus runLadder that stops at the first failure; each rung has passing and failing fixtures. Live Stryker and Sonar runs come with T-002 and T-042.

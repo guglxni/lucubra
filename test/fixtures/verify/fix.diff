@@ -1,0 +1,17 @@
+diff --git a/src/render.ts b/src/render.ts
+index 1111111..2222222 100644
+--- a/src/render.ts
++++ b/src/render.ts
+@@ -10,1 +10,3 @@ export function render(name: string) {
+-  return template(name)();
++  const safe = escape(name);
++  if (safe !== name) throw new Error("bad input");
++  return template(safe)();
+diff --git a/test/render.test.ts b/test/render.test.ts
+index 3333333..4444444 100644
+--- a/test/render.test.ts
++++ b/test/render.test.ts
+@@ -5,0 +6,3 @@ describe("render", () => {
++  it("rejects template syntax", () => {
++    expect(() => render("<%= x %>")).toThrow();
++  });
