@@ -22,9 +22,9 @@ Dates are IST. Deadline: Wed 23 Dec 2026, 11:59 PM.
 
 | ID | Task | Depends | Acceptance | Status |
 | --- | --- | --- | --- | --- |
-| T-010 | `src/scout/osv.ts`: run OSV-Scanner, parse JSON to `Finding[]` | T-005, T-006 | Fixture test plus live run on target-app | todo |
-| T-011 | `src/scout/kev.ts` and `src/scout/epss.ts`: fetch KEV JSON and EPSS CSV, cache to `.cache/`; `src/triage/rank.ts` orders KEV, EPSS, CVSS | T-010 | Unit test with fixed data orders correctly | todo |
-| T-012 | `src/triage/fastpath.ts`: dev-only or not-in-bundle gives `component_not_present` | T-010 | Seeded dev-only advisory takes the fast path in a test | todo |
+| T-010 | `src/scout/osv.ts`: run OSV-Scanner, parse JSON to `Finding[]` | T-005, T-006 | Fixture test plus live run on target-app | blocked (parser and fixture tests done; the live run waits on T-005 and on a machine that can reach osv.dev) |
+| T-011 | `src/scout/kev.ts` and `src/scout/epss.ts`: fetch KEV JSON and EPSS CSV, cache to `.cache/`; `src/triage/rank.ts` orders KEV, EPSS, CVSS | T-010 | Unit test with fixed data orders correctly | done |
+| T-012 | `src/triage/fastpath.ts`: dev-only or not-in-bundle gives `component_not_present` | T-010 | Seeded dev-only advisory takes the fast path in a test | done |
 | T-013 | `src/oracle/jelly.ts`: build the `--vulnerabilities` JSON from the OSV record plus `patterns`, run Jelly, parse matches | T-010 | lodash template reported not reachable, seeded reachable one reported reachable | todo |
 | T-014 | `src/probe/task.ts` and `src/probe/run.ts`: write the task file from `prompts/probe.md`, call Tirion headless with the Prober agent in a worktree, run the probe | T-004, T-010 | Probe file under `probes/<id>/`, result parsed, `session_id` saved | todo |
 | T-015 | `.tirion/hooks.json` plus `scripts/hooks/guard-paths.sh`: block writes outside `probes/` during probing | T-004 | A Tirion run that tries to edit `src/` is blocked (exit 2 shown in run log) | todo |
@@ -98,3 +98,6 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 - 2026-12-18, T-021, claude: src/audit/dsse.ts (PAE, Ed25519 sign and verify, keyid from SPKI DER); tests use a committed test-only key and the PAE example from the DSSE spec.
 - 2026-12-18, T-022, claude: statement.ts (in-toto v1, assessment predicate with statementId, not_affected needs justification and evidence, withdrawals name both ids), sth.ts, canonical JSON, and an append-only EvidenceLog that skips duplicate leaves.
 - 2026-12-18, T-023, claude: verify.ts runs the six checks from math note 05; `node bin/lucubra.ts verify` exits 0 on a good log and 1 on tamper, rewrite, truncation or a missing withdrawal.
+- 2026-12-18, T-010, claude: src/scout/osv.ts parses OSV-Scanner v2 JSON (shape from google/osv-scanner v2.8.0) to Finding[]; fixture tests pass; live run still to do.
+- 2026-12-18, T-011, claude: KEV and EPSS loaders with a daily .cache/ file cache, rank.ts orders KEV, EPSS per dollar, severity, plus greedy budget selection with the best-single-item check.
+- 2026-12-18, T-012, claude: fastpath.ts gives component_not_present for dev-only or unbundled packages, with lockfile or bundle evidence and no model call.
