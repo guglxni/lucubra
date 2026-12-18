@@ -35,7 +35,7 @@ Dates are IST. Deadline: Wed 23 Dec 2026, 11:59 PM.
 | ID | Task | Depends | Acceptance | Status |
 | --- | --- | --- | --- | --- |
 | T-020 | `src/audit/merkle.ts`: RFC 9162 MTH, inclusion and consistency proofs; `test/vectors/rfc9162.ts` from transparency-dev/merkle testonly constants | T-001 | All vector tests pass | done |
-| T-021 | `src/audit/dsse.ts`: PAE, Ed25519 sign and verify with `node:crypto`; round-trip test with a fixed test key | T-001 | Tests pass; no live key used | todo |
+| T-021 | `src/audit/dsse.ts`: PAE, Ed25519 sign and verify with `node:crypto`; round-trip test with a fixed test key | T-001 | Tests pass; no live key used | done |
 | T-022 | `src/audit/statement.ts` and `sth.ts`: in-toto Statement v1 per DESIGN section 4; signed tree heads | T-020, T-021 | Envelope validates; STH verifies | todo |
 | T-023 | `src/audit/verify.ts` and `bin/lucubra.ts verify` | T-022 | Tampered leaf fails; untouched log passes; consistency between two STHs passes | todo |
 | T-024 | `src/vex/contract.ts` and `promote.ts`: ground-truth contract and promotion per DESIGN section 6 | T-003, T-013, T-016 | Tests: one oracle never promotes; two same-kind never promotes; probe + jelly + failed refuter promotes | todo |
@@ -95,3 +95,4 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 - 2026-12-18, T-001, claude: package.json, strict NodeNext tsconfig, Vitest with lcov; installed zod, vitest, coverage-v8, typescript, @types/node. Omega, Stryker, Jelly, dependency-cruiser and the MCP SDK get added by the tasks that need them (T-003, T-016, T-013, T-034).
 - 2026-12-18, T-006, claude: src/contracts.ts with the DESIGN section 2 schemas plus parseHandOff, idempotencyKey and fixBranch helpers; 12 contract tests on valid and invalid fixtures.
 - 2026-12-18, T-020, claude: src/audit/merkle.ts (MTH, PATH, SUBPROOF, RFC 9162 verify algorithms); vectors ported from transparency-dev/merkle v0.0.2 with the Apache-2.0 notice; 12 tests including every size and pair up to 8 and tamper cases.
+- 2026-12-18, T-021, claude: src/audit/dsse.ts (PAE, Ed25519 sign and verify, keyid from SPKI DER); tests use a committed test-only key and the PAE example from the DSSE spec.
