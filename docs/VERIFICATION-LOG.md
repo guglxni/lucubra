@@ -72,7 +72,7 @@ All links in [RESEARCH.md](RESEARCH.md) were opened or found by search on 17 to 
 
 | # | Question | How to check | Blocks |
 | --- | --- | --- | --- |
-| 1 | Do the `@future-agi/omega-*` packages export the names the docs import from `@omega/*`? | PLAN T-003 script | T-024, T-030, T-035 |
+| 1 | ~~Do the `@future-agi/omega-*` packages export the names the docs import from `@omega/*`?~~ Answered 18 Dec 2026: `node scripts/check-omega-exports.mjs` prints `all present` against 1.5.0. `createGroundTruthContract` lives in omega-memory and is re-exported by omega-core. Omega's quorum counts a refuter toward `minDecisiveOracles` and `minDistinctKinds`, and `freshnessMs` is recorded but not enforced, so `src/vex/promote.ts` adds both rules itself. | PLAN T-003 script | done |
 | 2 | Tirion custom-agent file format in `.tirion/agents/` and how to invoke a named agent headless | `tirion help`, PLAN T-004 | T-014, T-033 |
 | 3 | Tirion hook stdin payload field names (tool name, path) | Log a payload with a `PreToolUse` hook that writes stdin to a file | T-015 |
 | 4 | Tirion `--model` flag (not on the automation page) | `tirion help` | cost control |
