@@ -10,7 +10,7 @@ Dates are IST. Deadline: Wed 23 Dec 2026, 11:59 PM.
 
 | ID | Task | Depends | Acceptance | Status |
 | --- | --- | --- | --- | --- |
-| T-000 | Choose a license (recommendation: Apache-2.0, matches Omega, OSV-Scanner, Grype, vexctl) and add `LICENSE` | none | `LICENSE` exists; README license line updated | todo |
+| T-000 | Choose a license (recommendation: Apache-2.0, matches Omega, OSV-Scanner, Grype, vexctl) and add `LICENSE` | none | `LICENSE` exists; README license line updated | done |
 | T-001 | Create `package.json` (type module, Node >=22.18), `tsconfig.json` (strict, NodeNext), `vitest.config.ts` (coverage reporter includes `lcov`), `.gitignore`; install deps from REQUIREMENTS section 2 | T-000 | `npm ci --ignore-scripts && npx vitest run` exits 0 with one placeholder test | todo |
 | T-002 | Copy `docs/templates/github-workflows/sonar.yml` to `.github/workflows/sonar.yml` and `docs/templates/sonar-project.properties` to root; set org and key; add `SONAR_TOKEN` secret (`gh secret set SONAR_TOKEN`) | T-001 | Actions run green; SonarQube Cloud shows the project with a passing gate on `main` | todo |
 | T-003 | Omega import check: write `scripts/check-omega-exports.mjs` that imports every name listed in DESIGN section 6 and ARCHITECTURE section 3 from `@future-agi/omega-core` and `@future-agi/omega-memory`, printing missing names | T-001 | Script prints `all present` or a list; record result in docs/VERIFICATION-LOG.md | todo |
@@ -91,3 +91,4 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 ## Log
 
 <!-- One line per finished task: date, task id, session, one sentence. -->
+- 2026-12-18, T-000, claude: added the Apache-2.0 license text from apache.org and updated the README license line.

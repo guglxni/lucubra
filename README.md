@@ -104,4 +104,4 @@ Other tools and AI tools (the hackathon asks that every one be listed here; add 
 
 ## License
 
-Not chosen yet. See task T-000 in [PLAN.md](PLAN.md).
+Apache-2.0. See [LICENSE](LICENSE).
