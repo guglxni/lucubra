@@ -64,6 +64,9 @@ Metadata for 35 repos in [REPOS.md](REPOS.md), from `gh api search/repositories`
 | KEV JSON feed URL `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` | EclecticIQ CISA integration docs (default feed URL) |
 | EPSS API `https://api.first.org/data/v1/epss?cve=` (beta) | api.first.org/epss |
 
+- Tirion 0.5.0.983 (18 Dec 2026, Linux x86-64 cloud machine): the official installer verifies the release signature before installing. `tirion doctor --json` reports ok with 0 failures and 8 warnings; the one that blocks work is `provider:openai` not configured. `tirion auth login --device` signs in to a ChatGPT subscription with a device code; `tirion auth set` stores an API key. On this machine there is no command sandbox and no cron, so automations run only while Tirion is open.
+- SonarQube Cloud Free plan (docs.sonarsource.com subscription plans page, read 18 Dec 2026): private projects allowed up to 50k LOC per organization; pull request analysis only when the target branch is main; custom quality gates not available.
+
 ### Papers
 
 All links in [RESEARCH.md](RESEARCH.md) were opened or found by search on 17 to 18 Dec 2026. Corrections made today: arXiv 2511.16858 is Ahmed et al. on test overfitting in SWE-bench (not a triage paper); VEX-Bench's justification result is "only one model passes 70% macro-F1".
