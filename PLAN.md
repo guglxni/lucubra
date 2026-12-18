@@ -46,7 +46,7 @@ Dates are IST. Deadline: Wed 23 Dec 2026, 11:59 PM.
 | ID | Task | Depends | Acceptance | Status |
 | --- | --- | --- | --- | --- |
 | T-030 | `src/budget.ts`, approvals (risk annotations, `unannotatedTools: "ask"`, fail-closed paths) | T-024 | Budget test stops the run; risky path queues | todo |
-| T-031 | `src/vex/openvex.ts`: write OpenVEX v0.2.0; `vexctl validate --strict`; `grype dir:target-app --vex vex/lucubra.openvex.json --show-suppressed` | T-024 | vexctl passes; Grype shows the not-affected findings as suppressed | todo |
+| T-031 | `src/vex/openvex.ts`: write OpenVEX v0.2.0; `vexctl validate --strict`; `grype dir:target-app --vex vex/lucubra.openvex.json --show-suppressed` | T-024 | vexctl passes; Grype shows the not-affected findings as suppressed | partial |
 | T-032 | Webhook trigger with HMAC-SHA256 check (Omega gateway webhook registry, cookbook recipe 62) | T-030 | Bad signature rejected; good one starts a run | todo |
 | T-033 | `src/oracle/refuter.ts` and Justifier: Omega society with `assignmentPolicy: "debate"`, prompts from `prompts/justifier.md` and `prompts/refuter.md` | T-024 | Debate transcript saved; disagreement yields `under_investigation` | todo |
 | T-034 | `src/oracle/sonar-taint.ts`: SonarQube MCP `search_sonar_issues_in_projects` filtered to taint rules | T-002 | Returns issues or an explicit "none"; result typed as `OracleVerdict` | todo |
@@ -101,3 +101,4 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 - 2026-12-18, T-010, claude: src/scout/osv.ts parses OSV-Scanner v2 JSON (shape from google/osv-scanner v2.8.0) to Finding[]; fixture tests pass; live run still to do.
 - 2026-12-18, T-011, claude: KEV and EPSS loaders with a daily .cache/ file cache, rank.ts orders KEV, EPSS per dollar, severity, plus greedy budget selection with the best-single-item check.
 - 2026-12-18, T-012, claude: fastpath.ts gives component_not_present for dev-only or unbundled packages, with lockfile or bundle evidence and no model call.
+- 2026-12-18, T-031 (partial), claude: openvex.ts builds and checks v0.2.0 documents (not_affected needs justification, impact statement, evidence and a receipt leaf; affected needs an action statement; statement time is promotion time); vexctl and Grype runs wait on those tools and T-024.
