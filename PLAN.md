@@ -16,7 +16,7 @@ Dates are IST. Deadline: Wed 23 Dec 2026, 11:59 PM.
 | T-003 | Omega import check: write `scripts/check-omega-exports.mjs` that imports every name listed in DESIGN section 6 and ARCHITECTURE section 3 from `@future-agi/omega-core` and `@future-agi/omega-memory`, printing missing names | T-001 | Script prints `all present` or a list; record result in docs/VERIFICATION-LOG.md | todo |
 | T-004 | Tirion check: `tirion doctor --json`, `tirion help` topics for custom agents and hooks; confirm `.tirion/agents/*.md` frontmatter and how to call a named agent headless | none | Findings recorded in VERIFICATION-LOG; agent files in `.tirion/agents/` adjusted if needed | todo |
 | T-005 | Create the target app repo `lucubra-target`: small Express or Fastify TypeScript API built with Tirion; pin `lodash@4.17.20` used only via `get`; add one dependency with a reachable vulnerable function and one dev-only vulnerable dependency; record the seeded ground truth in `target-app/GROUND_TRUTH.md` | T-001 | `osv-scanner scan source -r target-app --format json` lists GHSA-35jh-r3h4-6jhm and GHSA-r5fr-rjxr-66jc for lodash plus the other two seeded advisories | todo |
-| T-006 | `src/contracts.ts` with the schemas in DESIGN section 2 and `test/contracts.test.ts` | T-001 | Tests pass on valid and invalid fixtures | todo |
+| T-006 | `src/contracts.ts` with the schemas in DESIGN section 2 and `test/contracts.test.ts` | T-001 | Tests pass on valid and invalid fixtures | done |
 
 ## Day 1, Sat 19 Dec: one advisory end to end
 
@@ -93,3 +93,4 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 <!-- One line per finished task: date, task id, session, one sentence. -->
 - 2026-12-18, T-000, claude: added the Apache-2.0 license text from apache.org and updated the README license line.
 - 2026-12-18, T-001, claude: package.json, strict NodeNext tsconfig, Vitest with lcov; installed zod, vitest, coverage-v8, typescript, @types/node. Omega, Stryker, Jelly, dependency-cruiser and the MCP SDK get added by the tasks that need them (T-003, T-016, T-013, T-034).
+- 2026-12-18, T-006, claude: src/contracts.ts with the DESIGN section 2 schemas plus parseHandOff, idempotencyKey and fixBranch helpers; 12 contract tests on valid and invalid fixtures.
