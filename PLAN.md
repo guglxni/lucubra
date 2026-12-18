@@ -1,0 +1,93 @@
+# PLAN
+
+One task per agent session. Pick the first task whose status is `todo` and whose dependencies are `done`. Do only that task. When its acceptance checks pass, change its status to `done`, add one line under "Log" at the bottom, commit, and stop.
+
+Status values: `todo`, `doing` (put your session name after it), `done`, `blocked` (say why), `cut`.
+
+Dates are IST. Deadline: Wed 23 Dec 2026, 11:59 PM.
+
+## Day 0, Fri 18 Dec: skeleton and gate
+
+| ID | Task | Depends | Acceptance | Status |
+| --- | --- | --- | --- | --- |
+| T-000 | Choose a license (recommendation: Apache-2.0, matches Omega, OSV-Scanner, Grype, vexctl) and add `LICENSE` | none | `LICENSE` exists; README license line updated | todo |
+| T-001 | Create `package.json` (type module, Node >=22.18), `tsconfig.json` (strict, NodeNext), `vitest.config.ts` (coverage reporter includes `lcov`), `.gitignore`; install deps from REQUIREMENTS section 2 | T-000 | `npm ci --ignore-scripts && npx vitest run` exits 0 with one placeholder test | todo |
+| T-002 | Copy `docs/templates/github-workflows/sonar.yml` to `.github/workflows/sonar.yml` and `docs/templates/sonar-project.properties` to root; set org and key; add `SONAR_TOKEN` secret (`gh secret set SONAR_TOKEN`) | T-001 | Actions run green; SonarQube Cloud shows the project with a passing gate on `main` | todo |
+| T-003 | Omega import check: write `scripts/check-omega-exports.mjs` that imports every name listed in DESIGN section 6 and ARCHITECTURE section 3 from `@future-agi/omega-core` and `@future-agi/omega-memory`, printing missing names | T-001 | Script prints `all present` or a list; record result in docs/VERIFICATION-LOG.md | todo |
+| T-004 | Tirion check: `tirion doctor --json`, `tirion help` topics for custom agents and hooks; confirm `.tirion/agents/*.md` frontmatter and how to call a named agent headless | none | Findings recorded in VERIFICATION-LOG; agent files in `.tirion/agents/` adjusted if needed | todo |
+| T-005 | Create the target app repo `lucubra-target`: small Express or Fastify TypeScript API built with Tirion; pin `lodash@4.17.20` used only via `get`; add one dependency with a reachable vulnerable function and one dev-only vulnerable dependency; record the seeded ground truth in `target-app/GROUND_TRUTH.md` | T-001 | `osv-scanner scan source -r target-app --format json` lists GHSA-35jh-r3h4-6jhm and GHSA-r5fr-rjxr-66jc for lodash plus the other two seeded advisories | todo |
+| T-006 | `src/contracts.ts` with the schemas in DESIGN section 2 and `test/contracts.test.ts` | T-001 | Tests pass on valid and invalid fixtures | todo |
+
+## Day 1, Sat 19 Dec: one advisory end to end
+
+| ID | Task | Depends | Acceptance | Status |
+| --- | --- | --- | --- | --- |
+| T-010 | `src/scout/osv.ts`: run OSV-Scanner, parse JSON to `Finding[]` | T-005, T-006 | Fixture test plus live run on target-app | todo |
+| T-011 | `src/scout/kev.ts` and `src/scout/epss.ts`: fetch KEV JSON and EPSS CSV, cache to `.cache/`; `src/triage/rank.ts` orders KEV, EPSS, CVSS | T-010 | Unit test with fixed data orders correctly | todo |
+| T-012 | `src/triage/fastpath.ts`: dev-only or not-in-bundle gives `component_not_present` | T-010 | Seeded dev-only advisory takes the fast path in a test | todo |
+| T-013 | `src/oracle/jelly.ts`: build the `--vulnerabilities` JSON from the OSV record plus `patterns`, run Jelly, parse matches | T-010 | lodash template reported not reachable, seeded reachable one reported reachable | todo |
+| T-014 | `src/probe/task.ts` and `src/probe/run.ts`: write the task file from `prompts/probe.md`, call Tirion headless with the Prober agent in a worktree, run the probe | T-004, T-010 | Probe file under `probes/<id>/`, result parsed, `session_id` saved | todo |
+| T-015 | `.tirion/hooks.json` plus `scripts/hooks/guard-paths.sh`: block writes outside `probes/` during probing | T-004 | A Tirion run that tries to edit `src/` is blocked (exit 2 shown in run log) | todo |
+| T-016 | `src/probe/mutate.ts`: Stryker on the call site; check the probe assertion flips | T-014 | Report shows the guard mutant killed by the probe | todo |
+
+## Day 2, Sun 20 Dec: ladder, receipts, promotion
+
+| ID | Task | Depends | Acceptance | Status |
+| --- | --- | --- | --- | --- |
+| T-020 | `src/audit/merkle.ts`: RFC 9162 MTH, inclusion and consistency proofs; `test/vectors/rfc9162.ts` from transparency-dev/merkle testonly constants | T-001 | All vector tests pass | todo |
+| T-021 | `src/audit/dsse.ts`: PAE, Ed25519 sign and verify with `node:crypto`; round-trip test with a fixed test key | T-001 | Tests pass; no live key used | todo |
+| T-022 | `src/audit/statement.ts` and `sth.ts`: in-toto Statement v1 per DESIGN section 4; signed tree heads | T-020, T-021 | Envelope validates; STH verifies | todo |
+| T-023 | `src/audit/verify.ts` and `bin/lucubra.ts verify` | T-022 | Tampered leaf fails; untouched log passes; consistency between two STHs passes | todo |
+| T-024 | `src/vex/contract.ts` and `promote.ts`: ground-truth contract and promotion per DESIGN section 6 | T-003, T-013, T-016 | Tests: one oracle never promotes; two same-kind never promotes; probe + jelly + failed refuter promotes | todo |
+| T-025 | `src/verify/*`: rungs 1 to 5 and 8 | T-006 | Each rung has a passing and a failing fixture | todo |
+
+## Day 3, Mon 21 Dec: guardrails, publish, debate, official run
+
+| ID | Task | Depends | Acceptance | Status |
+| --- | --- | --- | --- | --- |
+| T-030 | `src/budget.ts`, approvals (risk annotations, `unannotatedTools: "ask"`, fail-closed paths) | T-024 | Budget test stops the run; risky path queues | todo |
+| T-031 | `src/vex/openvex.ts`: write OpenVEX v0.2.0; `vexctl validate --strict`; `grype dir:target-app --vex vex/lucubra.openvex.json --show-suppressed` | T-024 | vexctl passes; Grype shows the not-affected findings as suppressed | todo |
+| T-032 | Webhook trigger with HMAC-SHA256 check (Omega gateway webhook registry, cookbook recipe 62) | T-030 | Bad signature rejected; good one starts a run | todo |
+| T-033 | `src/oracle/refuter.ts` and Justifier: Omega society with `assignmentPolicy: "debate"`, prompts from `prompts/justifier.md` and `prompts/refuter.md` | T-024 | Debate transcript saved; disagreement yields `under_investigation` | todo |
+| T-034 | `src/oracle/sonar-taint.ts`: SonarQube MCP `search_sonar_issues_in_projects` filtered to taint rules | T-002 | Returns issues or an explicit "none"; result typed as `OracleVerdict` | todo |
+| T-035 | `src/night.ts`: wire the durable workflow on `SqliteDurableRunStore` | T-030 to T-034 | `lucubra night --budget-usd 2` finishes on target-app | todo |
+| T-036 | `bin/lucubra.ts plug-test` | T-035 | SIGKILL mid-Tirion, restart, no duplicate branch, PR or leaf; consistency proof passes | todo |
+| T-037 | Calibration night: VEX-Bench Tirion adapter (`src/evaluate/agents/tirion.py` in a fork, registry entry, Dockerfiles) on about 20 cases, spend cap set | T-004 | `report/calibration.md` with verdict F1 and justification macro-F1 plus Wilson intervals | todo |
+| T-038 | Official unattended run, 6 hours or more; do not touch the machine or answer agents | T-035, T-036 | `runs/<date>.jsonl` spans 6 h; screenshot of start and end | todo |
+
+## Day 4, Tue 22 Dec: flip demo and report
+
+| ID | Task | Depends | Acceptance | Status |
+| --- | --- | --- | --- | --- |
+| T-040 | Flip demo: merge a change in target-app that calls `_.template` from a route; next night re-proves, statement flips to `affected`, Fixer upgrades lodash, `fixed` published, withdrawal leaf present | T-038 | `verify` shows the withdrawal; as-of recall returns the old statement for yesterday | todo |
+| T-041 | `src/report/morning.ts` and `page.ts` | T-035 | `report/<date>.md` and `.html` with all PRD F15 sections | todo |
+| T-042 | Fixer and verification rungs 6 and 7 (kill survivors, critic) | T-025 | One real fix PR merged through all eight rungs | todo |
+| T-043 | Spare night: second unattended run to catch regressions | T-040 | Run log clean | todo |
+
+## Day 5, Wed 23 Dec: ship
+
+| ID | Task | Depends | Acceptance | Status |
+| --- | --- | --- | --- | --- |
+| T-050 | README final: agents, how to run, every AI tool used, links to SonarQube project and run log | all | Checklist in REQUIREMENTS section 5 satisfied except video and posts | todo |
+| T-051 | Demo video, 3 minutes or less (script in docs/DEMO.md) | T-040 | Uploaded, link in README | todo |
+| T-052 | SonarQube gate green on `main` | all | Screenshot and link | todo |
+| T-053 | Feedback form, star Omega, social posts (Aaryan posts from his own accounts) | T-051 | Done by a person | todo |
+| T-054 | Make the repo public (only after Aaryan says yes) | T-050 | `gh repo edit guglxni/lucubra --visibility public --accept-visibility-change-consequences` | todo |
+
+## Stretch (only if every Must is done)
+
+| ID | Task | Status |
+| --- | --- | --- |
+| T-060 | Learner: Omega dream run builds lessons from refuted claims | todo |
+| T-061 | SonarQube write-back of issue status with statement id, after approval | todo |
+| T-062 | Hotspot closure desk | todo |
+| T-063 | Customer as-of answer letter generator | todo |
+| T-064 | Anchor tree-head hash with Sigstore | todo |
+
+## Cut order if short on time
+
+T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fall back to Refuter alone).
+
+## Log
+
+<!-- One line per finished task: date, task id, session, one sentence. -->

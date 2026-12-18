@@ -1,0 +1,27 @@
+# Copy to .github/workflows/sonar.yml (PLAN T-002).
+# Based on the example in SonarSource/sonarqube-scan-action README (checked 18 Dec 2026).
+# Pin the action to a tag or commit SHA; v9.0.0 was the latest tag on 18 Dec 2026.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+name: SonarQube
+jobs:
+  sonarqube:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4   # confirm current major before use
+        with:
+          node-version: "22.18"
+      - run: npm ci --ignore-scripts
+      - run: npx vitest run --coverage
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

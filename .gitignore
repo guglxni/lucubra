@@ -1,0 +1,14 @@
+node_modules/
+coverage/
+reports/mutation/
+.stryker-tmp/
+.cache/
+.omega/
+prompts/out/
+vendor-ref/
+wt/
+*.key
+*.pem
+!keys/*.pub
+.env
+.env.*

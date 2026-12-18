@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "shell",
+        "hooks": [
+          { "id": "lc-guard-shell", "shell": "bash", "command": "./scripts/hooks/guard-paths.sh", "onFailure": "block" }
+        ]
+      }
+    ]
+  }
+}
