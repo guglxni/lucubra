@@ -36,8 +36,8 @@ Dates are IST. Deadline: Wed 23 Dec 2026, 11:59 PM.
 | --- | --- | --- | --- | --- |
 | T-020 | `src/audit/merkle.ts`: RFC 9162 MTH, inclusion and consistency proofs; `test/vectors/rfc9162.ts` from transparency-dev/merkle testonly constants | T-001 | All vector tests pass | done |
 | T-021 | `src/audit/dsse.ts`: PAE, Ed25519 sign and verify with `node:crypto`; round-trip test with a fixed test key | T-001 | Tests pass; no live key used | done |
-| T-022 | `src/audit/statement.ts` and `sth.ts`: in-toto Statement v1 per DESIGN section 4; signed tree heads | T-020, T-021 | Envelope validates; STH verifies | todo |
-| T-023 | `src/audit/verify.ts` and `bin/lucubra.ts verify` | T-022 | Tampered leaf fails; untouched log passes; consistency between two STHs passes | todo |
+| T-022 | `src/audit/statement.ts` and `sth.ts`: in-toto Statement v1 per DESIGN section 4; signed tree heads | T-020, T-021 | Envelope validates; STH verifies | done |
+| T-023 | `src/audit/verify.ts` and `bin/lucubra.ts verify` | T-022 | Tampered leaf fails; untouched log passes; consistency between two STHs passes | done |
 | T-024 | `src/vex/contract.ts` and `promote.ts`: ground-truth contract and promotion per DESIGN section 6 | T-003, T-013, T-016 | Tests: one oracle never promotes; two same-kind never promotes; probe + jelly + failed refuter promotes | todo |
 | T-025 | `src/verify/*`: rungs 1 to 5 and 8 | T-006 | Each rung has a passing and a failing fixture | todo |
 
@@ -96,3 +96,5 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 - 2026-12-18, T-006, claude: src/contracts.ts with the DESIGN section 2 schemas plus parseHandOff, idempotencyKey and fixBranch helpers; 12 contract tests on valid and invalid fixtures.
 - 2026-12-18, T-020, claude: src/audit/merkle.ts (MTH, PATH, SUBPROOF, RFC 9162 verify algorithms); vectors ported from transparency-dev/merkle v0.0.2 with the Apache-2.0 notice; 12 tests including every size and pair up to 8 and tamper cases.
 - 2026-12-18, T-021, claude: src/audit/dsse.ts (PAE, Ed25519 sign and verify, keyid from SPKI DER); tests use a committed test-only key and the PAE example from the DSSE spec.
+- 2026-12-18, T-022, claude: statement.ts (in-toto v1, assessment predicate with statementId, not_affected needs justification and evidence, withdrawals name both ids), sth.ts, canonical JSON, and an append-only EvidenceLog that skips duplicate leaves.
+- 2026-12-18, T-023, claude: verify.ts runs the six checks from math note 05; `node bin/lucubra.ts verify` exits 0 on a good log and 1 on tamper, rewrite, truncation or a missing withdrawal.
