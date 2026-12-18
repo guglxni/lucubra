@@ -100,7 +100,7 @@ Other tools and AI tools (the hackathon asks that every one be listed here; add 
 | [SonarSource/sonarqube-mcp-server](https://github.com/SonarSource/sonarqube-mcp-server) | SonarQube tools for the crew | see repo |
 | [SonarSource/sonarqube-scan-action](https://github.com/SonarSource/sonarqube-scan-action) | CI analysis with coverage | LGPL-3.0 |
 | [steven1518/vex-bench](https://github.com/steven1518/vex-bench) | Calibration night benchmark | MIT |
-| AI tools | Tirion with the model provider named in `runs/` logs; Claude was used to research and write this documentation suite | n/a |
+| AI tools | Tirion with the model provider named in `runs/` logs. Claude (Anthropic) researched and wrote this documentation suite, and Claude Code cloud sessions built the first modules on 18 Dec 2026, before Tirion was signed in: `src/contracts.ts`, `src/audit/`, `src/scout/`, `src/triage/`, `src/verify/`, `src/vex/` and their tests. Later features are built in Tirion sessions. | n/a |
 
 ## License
 

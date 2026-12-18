@@ -6,6 +6,24 @@ Status values: `todo`, `doing` (put your session name after it), `done`, `blocke
 
 Dates are IST. Deadline: Wed 23 Dec 2026, 11:59 PM.
 
+## Schedule from Sat 19 Dec (IST; close is Wed 23 Dec, 11:59 PM IST)
+
+Written 19 Dec. The day tables below keep their original ids; this section sets the order that fits the 6-hour unattended run on the Mac mini with a spare night. Everything already marked done was built in cloud Claude Code sessions on 18 Dec, before Tirion was signed in (see README, Tools used). From here on, build tasks go through Tirion on the Mac mini.
+
+| When | What | Who |
+| --- | --- | --- |
+| Sat 19 Dec | Mac mini setup session: clone, tests, signing key in `~/.lucubra/` (pull request with `keys/lucubra.pub` only), runner script wrapped in `caffeinate` | Aaryan starts it; Claude on the Mac does the rest |
+| Sat 19 Dec | Sign Tirion in on the Mac; import the repo into SonarQube Cloud; `gh secret set SONAR_TOKEN`; model keys as secrets | Aaryan |
+| Sat 19 to Sun 20 Dec | Build in Tirion on the Mac: T-002, T-004, T-005, T-013, T-014, T-015, T-016, T-030, T-031 (vexctl and Grype part), T-032, T-033, T-034, T-035, T-036 | Tirion on the Mac |
+| Night Sun 20 to Mon 21 | First full unattended run, 6 hours or more, budget capped. If it runs clean, it is the qualifying run (T-038) | Mac mini, nobody touches it |
+| Mon 21 Dec | Fix what the run showed; build T-041 (morning report) and T-042 (fixer, rungs 6 and 7) in Tirion | Tirion on the Mac |
+| Night Mon 21 to Tue 22 | Spare night: rerun if the first night failed, otherwise a second clean run (T-043) | Mac mini |
+| Tue 22 Dec | Flip demo setup (T-040): merge the `_.template` route change in target-app | Tirion on the Mac |
+| Night Tue 22 to Wed 23 | Flip night: the run re-proves, flips the statement to affected and ships the fix | Mac mini |
+| Wed 23 Dec | T-050 README, T-051 video (record during the day), T-052 gate screenshot, T-053 form and posts, T-054 public only after Aaryan's yes; submit well before 11:59 PM IST | Aaryan and Claude |
+
+Not built through Tirion: T-037 calibration (first to cut), T-051 video, T-053 posts, T-054 visibility.
+
 ## Day 0, Fri 18 Dec: skeleton and gate
 
 | ID | Task | Depends | Acceptance | Status |
