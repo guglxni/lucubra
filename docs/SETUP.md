@@ -24,7 +24,10 @@ gh auth status
 
 # Tirion (official installer from the tirioncode/tirion repo)
 curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh | sh
-tirion doctor --json
+tirion auth login --setup               # pick the provider and model, then sign in (API key or subscription)
+#   ChatGPT subscription on a machine with no browser: tirion auth login --device
+tirion auth status                       # each provider profile and where its credential comes from
+tirion doctor --json                     # want "ok": true and no warning on the provider row
 tirion update install                    # later, to update
 
 # Turn Tirion telemetry and trace uploads off (optional), in $TIRION_HOME/config/user-settings.toml:
@@ -88,7 +91,7 @@ gh secret set SONAR_TOKEN --repo guglxni/lucubra-target
 gh run list --repo guglxni/lucubra --limit 5
 gh run watch --repo guglxni/lucubra
 gh pr list --repo guglxni/lucubra-target
-gh api repos/guglxni/lucubra-target/pulls/<n>/merge -X PUT -f merge_method=squash   # what src/verify/merge.ts does
+gh api repos/guglxni/lucubra-target/pulls/<n>/merge -X PUT -f merge_method=squash   # what `mergeArgs` in src/verify/gate.ts builds
 gh release create v0.1.0 vex/lucubra.openvex.json --repo guglxni/lucubra --notes "First feed"
 gh repo edit guglxni/lucubra --visibility public --accept-visibility-change-consequences   # only at submission
 ```
@@ -221,7 +224,7 @@ The private key stays in `~/.lucubra/`. Only `keys/lucubra.pub` is committed. Do
 
 ```bash
 node bin/lucubra.ts night --run-store .omega/runs.sqlite --budget-usd 2
-node bin/lucubra.ts verify --log evidence/ --pubkey keys/lucubra.pub
+node bin/lucubra.ts verify --dir . --key keys/lucubra.pub
 node bin/lucubra.ts report
 ```
 

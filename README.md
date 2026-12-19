@@ -75,7 +75,7 @@ node bin/lucubra.ts night --run-store .omega/runs.sqlite --budget-usd 8
 node bin/lucubra.ts plug-test
 
 # offline audit: signatures, inclusion and consistency proofs
-node bin/lucubra.ts verify --log evidence/ --pubkey keys/lucubra.pub
+node bin/lucubra.ts verify --dir . --key keys/lucubra.pub
 
 # scanner noise before and after the feed
 grype dir:target-app --vex vex/lucubra.openvex.json --show-suppressed
