@@ -51,7 +51,7 @@ G6. A judge can reproduce the core claims from the repo in under 15 minutes: run
 | F6 | Justifier and Refuter debate | Should | Two Tirion agents argue the justification with CWE-specific prompts; disagreement yields `under_investigation` |
 | F7 | Fixer and verification ladder | Must | Eight rungs; PR merges only when all pass and the SonarQube gate is green |
 | F8 | Mitigator | Should | Inline guard plus `action_statement` for affected with no fixed version, queued for approval |
-| F9 | OpenVEX publish | Must | `vexctl validate --strict` passes; Grype with `--vex` drops the not-affected findings |
+| F9 | OpenVEX publish | Must | vexctl loads it unchanged (`vexctl merge` round trip; vexctl v0.4.4 has no `validate` command); Grype with `--vex` drops the not-affected findings |
 | F10 | Evidence log | Must | DSSE envelopes in an RFC 9162 tree; `lucubra verify` checks signatures, inclusion and consistency; RFC test vectors pass |
 | F11 | Bitemporal memory and as-of recall | Must | Supersession keeps the old record; a query with `asOf` returns what was true then |
 | F12 | Nightly re-proof | Must | A merge that changes reachability, or a statement older than its freshness budget, triggers re-proof; flips are logged |

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Copy to ~/Library/LaunchAgents/, replace REPO_DIR with the clone's full path, then:
+<!-- Copy to ~/Library/LaunchAgents/, replace REPO_DIR with the clone's full path and NODE_DIR with
+     the folder `dirname "$(which node)"` prints (launchd does not read your shell profile), then:
      launchctl load ~/Library/LaunchAgents/com.lucubra.night.plist
      It starts the night at 1:00 AM local time. -->
 <plist version="1.0">
@@ -16,7 +17,7 @@
   <dict><key>Hour</key><integer>1</integer><key>Minute</key><integer>0</integer></dict>
   <key>EnvironmentVariables</key>
   <dict>
-    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:REPO_DIR/node_modules/.bin</string>
+    <key>PATH</key><string>NODE_DIR:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:REPO_DIR/node_modules/.bin</string>
   </dict>
   <key>StandardOutPath</key><string>REPO_DIR/runs/launchd.out</string>
   <key>StandardErrorPath</key><string>REPO_DIR/runs/launchd.err</string>

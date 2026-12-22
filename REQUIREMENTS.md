@@ -60,7 +60,7 @@ Never install anything under the `@omega/` scope from npm. Those names are priva
 - **R-FX-4 (Must)** Changes under `auth/`, `payments/`, `migrations/` or `.github/workflows/` queue for approval and never auto-merge.
 
 ### Publishing and audit
-- **R-PB-1 (Must)** OpenVEX v0.2.0 document; `vexctl validate --strict` passes.
+- **R-PB-1 (Must)** OpenVEX v0.2.0 document; vexctl loads it unchanged (`vexctl merge` round trip; vexctl v0.4.4 has no `validate` command).
 - **R-PB-2 (Must)** Each `not_affected` statement has `justification` or `impact_statement`, `status_notes` naming evidence ids, `timestamp` = assessment time, and is signed.
 - **R-PB-3 (Must)** Each statement and receipt is an in-toto Statement v1 in a DSSE envelope, signed with Ed25519 via `node:crypto`, PAE exactly as in the DSSE protocol.
 - **R-PB-4 (Must)** Envelopes are leaves of an RFC 9162 tree; signed tree heads are written after each night.

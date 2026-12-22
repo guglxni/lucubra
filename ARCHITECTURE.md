@@ -147,7 +147,7 @@ sequenceDiagram
   R-->>W: refutation failed
   W->>M: receipt, decidePromotion -> durable
   W->>L: DSSE(in-toto(OpenVEX statement)) leaf + STH
-  W->>W: vexctl validate --strict
+  W->>W: vexctl merge round trip
 ```
 
 ## 7. Deployment for the hackathon

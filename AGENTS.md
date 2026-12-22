@@ -26,7 +26,7 @@ node bin/lucubra.ts night --run-store .omega/runs.sqlite --budget-usd 2
 node bin/lucubra.ts verify --dir . --key keys/lucubra.pub
 node bin/lucubra.ts plug-test
 osv-scanner scan source -r target-app --format json
-vexctl validate --strict vex/lucubra.openvex.json
+vexctl merge --id check vex/lucubra.openvex.json   # vexctl v0.4.4 has no validate command; lucubra night runs this round trip
 grype dir:target-app --vex vex/lucubra.openvex.json --show-suppressed
 ```
 

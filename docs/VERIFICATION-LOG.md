@@ -67,6 +67,10 @@ Metadata for 35 repos in [REPOS.md](REPOS.md), from `gh api search/repositories`
 - Tirion 0.5.0.983 (18 Dec 2026, Linux x86-64 cloud machine): the official installer verifies the release signature before installing. `tirion doctor --json` reports ok with 0 failures and 8 warnings; the one that blocks work is `provider:openai` not configured. `tirion auth login --device` signs in to a ChatGPT subscription with a device code; `tirion auth set` stores an API key. On this machine there is no command sandbox and no cron, so automations run only while Tirion is open.
 - SonarQube Cloud Free plan (docs.sonarsource.com subscription plans page, read 18 Dec 2026): private projects allowed up to 50k LOC per organization; pull request analysis only when the target branch is main; custom quality gates not available.
 
+- vexctl v0.4.4 (22 Dec 2026, built with `go install github.com/openvex/vexctl@v0.4.4`): there is no `validate` command. `vexctl merge` loads a document with openvex/go-vex and prints it back, so Lucubra checks the feed by that round trip. Earlier docs that said `vexctl validate --strict` were wrong and were corrected.
+- Tirion 0.5.0 headless (22 Dec 2026): `--format result-json` prints one object with `schema_version`, `outcome.status`, `exit_code`, `exit_classification`, `tools`, `permissions`, `usage` and `error`; `--output-last-message <file>` saves the agent's last message. Seen from a run with no provider signed in.
+- Omega 1.5.0 durable tasks (22 Dec 2026): `runOmegaDurableTaskEpoch` journals each step by idempotency key and replays succeeded `activity` steps; a `failed` step is final for its epoch (a rerun of the same epoch throws a transition conflict), so Lucubra retries as a new attempt `<epoch>:a<n>`. A step left `started` by a killed process is taken over with `takeOverStepIds`.
+
 ### Papers
 
 All links in [RESEARCH.md](RESEARCH.md) were opened or found by search on 17 to 18 Dec 2026. Corrections made today: arXiv 2511.16858 is Ahmed et al. on test overfitting in SWE-bench (not a triage paper); VEX-Bench's justification result is "only one model passes 70% macro-F1".
@@ -82,7 +86,7 @@ All links in [RESEARCH.md](RESEARCH.md) were opened or found by search on 17 to 
 | 5 | Tirion MCP TOML key names (`[mcp.servers.<name>]`, `transport`) | `tirion help mcp` or `/config mcp-servers` | T-034 if done in Tirion |
 | 6 | SonarQube taint rules on the free plan only for public projects? | Check target project rules after first scan | T-034 |
 | 7 | SonarQube webhook HMAC header name | SonarQube Cloud webhook docs | T-032 |
-| 8 | Jelly pattern `call <lodash>.template` matches `_.template` and destructured imports | Run on target-app with both styles | T-013 |
+| 8 | ~~Jelly pattern `call <lodash>.template` matches `_.template` and destructured imports~~ Answered 22 Dec 2026 with Jelly 0.13.0: both styles match; on target-app Jelly reports the semver.satisfies call and no lodash template call. | Run on target-app with both styles | done |
 | 9 | Grype product matching for `dir:` scans against OpenVEX product ids (purl choice) | Run T-031 with two purl styles | T-031 |
 | 10 | VEX-Bench Tirion adapter effort | Fork and try one case | T-037 |
 | 11 | VEX-Bench EMNLP 2026 acceptance (README badge only) | Conference proceedings when out | wording only |

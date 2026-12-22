@@ -5,10 +5,11 @@
  * stopped and a finished step is never redone:
  *
  *   plan   (per cycle)            scout -> enrich -> triage
- *   assess (per commit+findings)  tracer -> probe -> refute -> tirion-refute -> record -> publish -> report
+ *   assess (per night+commit+findings)  tracer -> probe -> refute -> tirion-refute -> record -> fix -> publish
  *
- * The assess epoch id is the commit plus a digest of the findings, so a cycle
- * that sees nothing new replays in milliseconds and appends nothing. The leaf
+ * The assess epoch id is the night, the commit and a digest of the findings, so
+ * a cycle that sees nothing new replays in milliseconds and appends nothing,
+ * while each new night proves everything again. The leaf
  * append is idempotent by leaf hash, so even a step killed after its side
  * effect cannot write a duplicate leaf.
  */
@@ -124,6 +125,8 @@ export interface NightSummary {
 }
 
 const PLAN_TASK = "lucubra-plan";
+/** Same commit and answer, but evidence older than this: record a re-proof so promoted claims stay inside the 24 h freshness window. */
+const REPROOF_AFTER_MS = 20 * 3600_000;
 const ASSESS_TASK = "lucubra-assess";
 
 /** Append-only JSON-lines run log: runs/<date>.jsonl. */
@@ -233,7 +236,10 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
         {
           stepId: "triage", stepKind: "activity", metadata: meta,
           handler: async (ctx) => {
-            const scout = ctx.priorResults["scout"] as unknown as { findings: ScoutFinding[]; skipped: string[] };
+            const raw = ctx.priorResults["scout"] as unknown as { findings: ScoutFinding[]; skipped: string[] };
+            // One finding per advisory and package version, even when the scanner saw it in two lockfiles.
+            const seen = new Set<string>();
+            const scout = { skipped: raw.skipped, findings: raw.findings.filter((s) => { const k = `${s.finding.id}|${s.finding.package?.name}@${s.finding.package?.version}`; if (seen.has(k)) return false; seen.add(k); return true; }) };
             const enrich = ctx.priorResults["enrich"] as unknown as { kev: [string, KevEntry][]; epss: [string, EpssScore][] };
             const now = deps.now();
             const tirionOn = deps.tirion !== "off";
@@ -256,7 +262,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
     if (plan.status !== "succeeded") return { nightId, cycle: opts.cycle, baseSha, plan, assess: null, summary: null };
 
     const triage = TRIAGE(plan.steps.find((s) => s.stepId === "triage")!.result);
-    const assessEpoch = await currentAttempt(journal, ASSESS_TASK, `${sha7}:${digest(triage.items.map((i) => [i.finding.id, i.finding.package, i.path])).slice(0, 16)}`);
+    const assessEpoch = await currentAttempt(journal, ASSESS_TASK, `${opts.date}:${sha7}:${digest(triage.items.map((i) => [i.finding.id, i.finding.package, i.path])).slice(0, 16)}`);
     const assessIds = triage.items.filter((i) => i.path !== "fastpath").map((i) => i.finding);
     const ctxNow = () => ({ baseSha, now: deps.now() });
     const log = new EvidenceLog(root).init();
@@ -352,8 +358,9 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             }
             const prior = latest.get(f.id);
             let leaf: number | null = null;
-            if (prior && prior.statement.predicate.statementId === sid && prior.statement.predicate.decision === predicate.decision) {
-              leaf = prior.leaf; // same commit, same answer: keep the existing receipt
+            const priorSeen = prior ? Math.max(0, ...prior.statement.predicate.oracles.map((o) => Date.parse(o.observedAt))) : 0;
+            if (prior && prior.statement.predicate.statementId === sid && prior.statement.predicate.decision === predicate.decision && now.getTime() - priorSeen < REPROOF_AFTER_MS) {
+              leaf = prior.leaf; // same commit, same answer, evidence still fresh: keep the existing receipt
             } else {
               const supersedes = prior && prior.statement.predicate.statementId !== sid ? prior.statement.predicate.statementId : undefined;
               if (supersedes && prior!.statement.predicate.decision !== predicate.decision) {
@@ -451,23 +458,20 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             tirion: tirionRes.detail,
             fixes: (ctx.priorResults["fix"] as unknown as UpgradeResult[]) ?? [],
           };
-          mkdirSync(join(root, "runs"), { recursive: true });
-          writeFileSync(join(root, "runs", `${opts.date}.summary.json`), JSON.stringify(summary, null, 2) + "\n");
           return { result: JSON.parse(JSON.stringify(summary)) };
-        },
-      },
-      {
-        stepId: "report", stepKind: "activity", metadata: meta,
-        handler: (ctx) => {
-          const summary = ctx.priorResults["publish"] as unknown as NightSummary;
-          const files = writeReport(root, summary);
-          return { result: { files } };
         },
       },
     ];
     const assess = await runOmegaDurableTaskEpoch({ taskId: ASSESS_TASK, epochId: assessEpoch, journal, steps, takeOverStepIds: await orphanedSteps(journal, ASSESS_TASK, assessEpoch) });
     opts.log.write("epoch", { task: ASSESS_TASK, epoch: assessEpoch, status: assess.status, steps: assess.steps.map((s) => ({ step: s.stepId, status: s.status, replayed: s.replayed, error: s.error })) });
-    const summary = assess.status === "succeeded" ? (assess.steps.find((s) => s.stepId === "publish")!.result as unknown as NightSummary) : null;
+    let summary: NightSummary | null = null;
+    if (assess.status === "succeeded") {
+      // Written on every cycle, replayed or not, so each night has its own summary and report.
+      summary = { ...(assess.steps.find((s) => s.stepId === "publish")!.result as unknown as NightSummary), date: opts.date };
+      mkdirSync(join(root, "runs"), { recursive: true });
+      writeFileSync(join(root, "runs", `${opts.date}.summary.json`), JSON.stringify(summary, null, 2) + "\n");
+      writeReport(root, summary);
+    }
     return { nightId, cycle: opts.cycle, baseSha, plan, assess, summary };
   } finally {
     journal.close();

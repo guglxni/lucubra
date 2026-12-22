@@ -2,6 +2,36 @@
 
 Step by step, from an empty machine to a first night. Every command here was checked against the tool's own docs or source on 18 Dec 2026 unless marked **(confirm)**. Where a value is yours to choose, it is in angle brackets.
 
+
+## Before tonight's run (Mac mini, Tue 22 Dec)
+
+The qualifying run starts at 1:00 AM IST and runs 6.5 hours. Do these in order on the Mac, in the clone at `/Volumes/macext/lucubra`:
+
+```bash
+# 1. Latest code and the target app's pinned dependencies (Jelly now comes with npm ci)
+git checkout main && git pull --ff-only
+npm ci && npm run setup:target
+
+# 2. Tools the night calls (the Mac session installed vexctl and grype on 18 Dec; skip what is there)
+brew install osv-scanner grype
+go install github.com/openvex/vexctl@v0.4.4
+
+# 3. Tirion (optional for the run; when signed in it adds the model refuter)
+curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh | sh
+tirion auth login --setup
+tirion doctor --json                           # "ok": true, no warning on the provider line
+
+# 4. One test cycle under its own name, so it does not start tonight's night early
+node --no-warnings bin/lucubra.ts night --date test
+node bin/lucubra.ts verify --dir . --key keys/lucubra.pub   # after PR #1 is merged and pulled
+
+# 5. Schedule the night for 1:00 AM
+cp scripts/com.lucubra.night.plist ~/Library/LaunchAgents/
+#    edit REPO_DIR and NODE_DIR in it, then:
+launchctl load ~/Library/LaunchAgents/com.lucubra.night.plist
+```
+
+Merge PR #1 (it only adds `keys/lucubra.pub`) before step 4's verify. The night signs with `~/.lucubra/lucubra.key`. If the Mac session's own LaunchAgent is already loaded, unload it first (`launchctl unload <its plist>`) so only one night starts. During the run, do not touch the Mac or answer any agent: that breaks "unattended". In the morning the log is `runs/2026-12-22.jsonl` and the report is `report/2026-12-22.md`; `LC_PUSH=1` in the plist's environment makes the runner commit and push them when the night ends.
 ## 0. Accounts you need
 
 | Account | Why | Link |

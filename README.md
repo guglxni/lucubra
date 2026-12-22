@@ -65,21 +65,44 @@ Read in this order if you are a person. AI coding agents start at [AGENTS.md](AG
 | Reporter | Omega step | Morning report: statements, re-proofs, withdrawals, questions, spend |
 | Learner | Omega dream job | Turns refuted claims and failed fixes into lessons for the next night |
 
-## How it runs (target)
+## How it runs
 
 ```bash
-# one night, unattended, logged to runs/
-node bin/lucubra.ts night --run-store .omega/runs.sqlite --budget-usd 8
+npm ci && npm run setup:target           # Lucubra's dependencies, then the seeded target app's
 
-# kill it mid-probe, start it again, and prove nothing was redone or rewritten
+# one cycle now (scans target-app with OSV-Scanner, proves reachability, signs, publishes)
+node bin/lucubra.ts night
+
+# the overnight run: cycles every 30 minutes for 6.5 hours, resumable after a kill
+node bin/lucubra.ts night --hours 6.5 --interval-min 30 --pull
+scripts/lucubra-night.sh                 # the same, wrapped in caffeinate, for the Mac mini
+
+# kill a night with SIGKILL mid-step, restart it, and prove nothing was redone or duplicated
 node bin/lucubra.ts plug-test
 
 # offline audit: signatures, inclusion and consistency proofs
 node bin/lucubra.ts verify --dir . --key keys/lucubra.pub
 
+# morning report, rebuilt from the night's summary
+node bin/lucubra.ts report
+
 # scanner noise before and after the feed
 grype dir:target-app --vex vex/lucubra.openvex.json --show-suppressed
 ```
+
+On the seeded target app a night answers: the three lodash advisories are not affected (only `get` is used; Jelly, the probe and the refuter agree), semver's range ReDoS is affected (a route passes the caller's range to `satisfies`) and gets an upgrade branch through the ladder, and minimist is not affected because it is dev-only. See [target-app/GROUND_TRUTH.md](target-app/GROUND_TRUTH.md).
+
+### What is built and what is not yet
+
+| Part | State |
+| --- | --- |
+| Scout, triage, fast path, KEV and EPSS ranking | Built; live OSV-Scanner run happens on the Mac |
+| Tracer (Jelly 0.13.0), probe (generated Vitest), static refuter | Built and tested on the target app |
+| Tirion refuter | Built; runs when Tirion is signed in (`--tirion auto`) |
+| Omega promotion contract and durable night (`runOmegaDurableTaskEpoch`, `SqliteDurableRunStore`) | Built; plug-test passes |
+| OpenVEX feed, signed in-toto statements, Merkle log, verify | Built; vexctl v0.4.4 loads the feed |
+| Upgrade fixer, ladder rungs 1 to 4 | Built; rung 5 (Stryker) and the SonarQube gate rung are built but not wired into the night yet |
+| SonarQube taint oracle, webhook trigger, Omega debate society, Learner | Not built |
 
 ## Tools used
 
@@ -90,7 +113,7 @@ Other tools and AI tools (the hackathon asks that every one be listed here; add 
 | Tool | Use | License |
 | --- | --- | --- |
 | [google/osv-scanner](https://github.com/google/osv-scanner) | Advisory discovery and upgrade plans | Apache-2.0 |
-| [cs-au-dk/jelly](https://github.com/cs-au-dk/jelly) | Call-graph reachability for JS/TS | BSD-3-Clause |
+| [cs-au-dk/jelly](https://github.com/cs-au-dk/jelly) | Call-graph reachability for JS/TS (0.13.0, pinned as a dev dependency) | BSD-3-Clause |
 | [sverweij/dependency-cruiser](https://github.com/sverweij/dependency-cruiser) | Import-graph reachability, fast path | MIT |
 | [openvex/vexctl](https://github.com/openvex/vexctl) | OpenVEX document creation and validation | Apache-2.0 |
 | [anchore/grype](https://github.com/anchore/grype) | Downstream scanner that consumes the VEX feed (demo) | Apache-2.0 |
@@ -100,7 +123,7 @@ Other tools and AI tools (the hackathon asks that every one be listed here; add 
 | [SonarSource/sonarqube-mcp-server](https://github.com/SonarSource/sonarqube-mcp-server) | SonarQube tools for the crew | see repo |
 | [SonarSource/sonarqube-scan-action](https://github.com/SonarSource/sonarqube-scan-action) | CI analysis with coverage | LGPL-3.0 |
 | [steven1518/vex-bench](https://github.com/steven1518/vex-bench) | Calibration night benchmark | MIT |
-| AI tools | Tirion with the model provider named in `runs/` logs. Claude (Anthropic) researched and wrote this documentation suite, and Claude Code cloud sessions built the first modules on 18 Dec 2026, before Tirion was signed in: `src/contracts.ts`, `src/audit/`, `src/scout/`, `src/triage/`, `src/verify/`, `src/vex/` and their tests. Later features are built in Tirion sessions. | n/a |
+| AI tools | Claude (Anthropic) researched and wrote this documentation suite. Tirion was not signed in on any machine before 22 Dec 2026, so the code so far was built outside Tirion, in Claude Code cloud sessions: on 18 Dec `src/contracts.ts`, `src/audit/`, `src/scout/`, `src/triage/`, `src/verify/`, `src/vex/`; on 22 Dec `target-app/`, `src/oracle/`, `src/probe/`, `src/tirion/`, `src/fixer/`, `src/night.ts`, `src/report/`, `src/budget.ts`, `src/cli/`, `scripts/` and their tests. At run time Tirion is part of the crew (the refuter, through `tirion -p ... --format result-json`) once it is signed in; the model provider is named in the `runs/` logs. | n/a |
 
 ## License
 

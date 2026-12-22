@@ -6,23 +6,19 @@ Status values: `todo`, `doing` (put your session name after it), `done`, `blocke
 
 Dates are IST. Deadline: Wed 23 Dec 2026, 11:59 PM.
 
-## Schedule from Sat 19 Dec (IST; close is Wed 23 Dec, 11:59 PM IST)
+## Schedule from Tue 22 Dec (IST; close is Wed 23 Dec, 11:59 PM IST)
 
-Written 19 Dec. The day tables below keep their original ids; this section sets the order that fits the 6-hour unattended run on the Mac mini with a spare night. Everything already marked done was built in cloud Claude Code sessions on 18 Dec, before Tirion was signed in (see README, Tools used). From here on, build tasks go through Tirion on the Mac mini.
+Rewritten 22 Dec. The earlier dates slipped: Tirion was never signed in on the Mac, so the night pipeline was built in a cloud Claude Code session on 22 Dec (README, Tools used, says so). Tonight is the only night left for the qualifying run.
 
 | When | What | Who |
 | --- | --- | --- |
-| Sat 19 Dec | Mac mini setup session: clone, tests, signing key in `~/.lucubra/` (pull request with `keys/lucubra.pub` only), runner script wrapped in `caffeinate` | Aaryan starts it; Claude on the Mac does the rest |
-| Sat 19 Dec | Sign Tirion in on the Mac; import the repo into SonarQube Cloud; `gh secret set SONAR_TOKEN`; model keys as secrets | Aaryan |
-| Sat 19 to Sun 20 Dec | Build in Tirion on the Mac: T-002, T-004, T-005, T-013, T-014, T-015, T-016, T-030, T-031 (vexctl and Grype part), T-032, T-033, T-034, T-035, T-036 | Tirion on the Mac |
-| Night Sun 20 to Mon 21 | First full unattended run, 6 hours or more, budget capped. If it runs clean, it is the qualifying run (T-038) | Mac mini, nobody touches it |
-| Mon 21 Dec | Fix what the run showed; build T-041 (morning report) and T-042 (fixer, rungs 6 and 7) in Tirion | Tirion on the Mac |
-| Night Mon 21 to Tue 22 | Spare night: rerun if the first night failed, otherwise a second clean run (T-043) | Mac mini |
-| Tue 22 Dec | Flip demo setup (T-040): merge the `_.template` route change in target-app | Tirion on the Mac |
-| Night Tue 22 to Wed 23 | Flip night: the run re-proves, flips the statement to affected and ships the fix | Mac mini |
-| Wed 23 Dec | T-050 README, T-051 video (record during the day), T-052 gate screenshot, T-053 form and posts, T-054 public only after Aaryan's yes; submit well before 11:59 PM IST | Aaryan and Claude |
+| Tue 22 Dec, before midnight | On the Mac: pull main, `npm ci`, `npm run setup:target`, merge PR #1 (public key), sign Tirion in, one test cycle with `node bin/lucubra.ts night`, then load the 1 AM LaunchAgent | Aaryan |
+| Night Tue 22 to Wed 23, 1:00 to 7:30 AM IST | Qualifying run: `scripts/lucubra-night.sh` (6.5 hours, a cycle every 30 minutes); nobody touches the Mac (T-038) | Mac mini |
+| Wed 23 Dec, morning | Check `runs/2026-12-22.jsonl` spans 6 hours, read `report/2026-12-22.md`, run `lucubra verify`, push the evidence, VEX feed, run log and report | Aaryan |
+| Wed 23 Dec, day | Flip demo (T-040): add a `_.template` route to target-app, commit, run one cycle; record the demo video (T-051); SonarQube gate screenshot (T-052); README final (T-050) | Aaryan, with Claude |
+| Wed 23 Dec, by 11:59 PM IST | Submit; feedback form and posts (T-053); make the repo public only after Aaryan's yes (T-054) | Aaryan |
 
-Not built through Tirion: T-037 calibration (first to cut), T-051 video, T-053 posts, T-054 visibility.
+There is no spare night. If tonight's run breaks, the fallback is to restart it at once: the night resumes from Omega's journal, and the run log counts from the night's first start.
 
 ## Day 0, Fri 18 Dec: skeleton and gate
 
@@ -33,7 +29,7 @@ Not built through Tirion: T-037 calibration (first to cut), T-051 video, T-053 p
 | T-002 | Copy `docs/templates/github-workflows/sonar.yml` to `.github/workflows/sonar.yml` and `docs/templates/sonar-project.properties` to root; set org and key; add `SONAR_TOKEN` secret (`gh secret set SONAR_TOKEN`) | T-001 | Actions run green; SonarQube Cloud shows the project with a passing gate on `main` | todo |
 | T-003 | Omega import check: write `scripts/check-omega-exports.mjs` that imports every name listed in DESIGN section 6 and ARCHITECTURE section 3 from `@future-agi/omega-core` and `@future-agi/omega-memory`, printing missing names | T-001 | Script prints `all present` or a list; record result in docs/VERIFICATION-LOG.md | done |
 | T-004 | Tirion check: `tirion doctor --json`, `tirion help` topics for custom agents and hooks; confirm `.tirion/agents/*.md` frontmatter and how to call a named agent headless | none | Findings recorded in VERIFICATION-LOG; agent files in `.tirion/agents/` adjusted if needed | todo |
-| T-005 | Create the target app repo `lucubra-target`: small Express or Fastify TypeScript API built with Tirion; pin `lodash@4.17.20` used only via `get`; add one dependency with a reachable vulnerable function and one dev-only vulnerable dependency; record the seeded ground truth in `target-app/GROUND_TRUTH.md` | T-001 | `osv-scanner scan source -r target-app --format json` lists GHSA-35jh-r3h4-6jhm and GHSA-r5fr-rjxr-66jc for lodash plus the other two seeded advisories | todo |
+| T-005 | Create the target app repo `lucubra-target`: small Express or Fastify TypeScript API built with Tirion; pin `lodash@4.17.20` used only via `get`; add one dependency with a reachable vulnerable function and one dev-only vulnerable dependency; record the seeded ground truth in `target-app/GROUND_TRUTH.md` | T-001 | `osv-scanner scan source -r target-app --format json` lists GHSA-35jh-r3h4-6jhm and GHSA-r5fr-rjxr-66jc for lodash plus the other two seeded advisories | done (in this repo as `target-app/`, not a separate repo; built outside Tirion) |
 | T-006 | `src/contracts.ts` with the schemas in DESIGN section 2 and `test/contracts.test.ts` | T-001 | Tests pass on valid and invalid fixtures | done |
 
 ## Day 1, Sat 19 Dec: one advisory end to end
@@ -43,8 +39,8 @@ Not built through Tirion: T-037 calibration (first to cut), T-051 video, T-053 p
 | T-010 | `src/scout/osv.ts`: run OSV-Scanner, parse JSON to `Finding[]` | T-005, T-006 | Fixture test plus live run on target-app | blocked (parser and fixture tests done; the live run waits on T-005 and on a machine that can reach osv.dev) |
 | T-011 | `src/scout/kev.ts` and `src/scout/epss.ts`: fetch KEV JSON and EPSS CSV, cache to `.cache/`; `src/triage/rank.ts` orders KEV, EPSS, CVSS | T-010 | Unit test with fixed data orders correctly | done |
 | T-012 | `src/triage/fastpath.ts`: dev-only or not-in-bundle gives `component_not_present` | T-010 | Seeded dev-only advisory takes the fast path in a test | done |
-| T-013 | `src/oracle/jelly.ts`: build the `--vulnerabilities` JSON from the OSV record plus `patterns`, run Jelly, parse matches | T-010 | lodash template reported not reachable, seeded reachable one reported reachable | todo |
-| T-014 | `src/probe/task.ts` and `src/probe/run.ts`: write the task file from `prompts/probe.md`, call Tirion headless with the Prober agent in a worktree, run the probe | T-004, T-010 | Probe file under `probes/<id>/`, result parsed, `session_id` saved | todo |
+| T-013 | `src/oracle/jelly.ts`: build the `--vulnerabilities` JSON from the OSV record plus `patterns`, run Jelly, parse matches | T-010 | lodash template reported not reachable, seeded reachable one reported reachable | done |
+| T-014 | `src/probe/task.ts` and `src/probe/run.ts`: write the task file from `prompts/probe.md`, call Tirion headless with the Prober agent in a worktree, run the probe | T-004, T-010 | Probe file under `probes/<id>/`, result parsed, `session_id` saved | done (deterministic generated probe; Tirion-written probes not built) |
 | T-015 | `.tirion/hooks.json` plus `scripts/hooks/guard-paths.sh`: block writes outside `probes/` during probing | T-004 | A Tirion run that tries to edit `src/` is blocked (exit 2 shown in run log) | todo |
 | T-016 | `src/probe/mutate.ts`: Stryker on the call site; check the probe assertion flips | T-014 | Report shows the guard mutant killed by the probe | todo |
 
@@ -63,13 +59,13 @@ Not built through Tirion: T-037 calibration (first to cut), T-051 video, T-053 p
 
 | ID | Task | Depends | Acceptance | Status |
 | --- | --- | --- | --- | --- |
-| T-030 | `src/budget.ts`, approvals (risk annotations, `unannotatedTools: "ask"`, fail-closed paths) | T-024 | Budget test stops the run; risky path queues | todo |
-| T-031 | `src/vex/openvex.ts`: write OpenVEX v0.2.0; `vexctl validate --strict`; `grype dir:target-app --vex vex/lucubra.openvex.json --show-suppressed` | T-024 | vexctl passes; Grype shows the not-affected findings as suppressed | partial |
+| T-030 | `src/budget.ts`, approvals (risk annotations, `unannotatedTools: "ask"`, fail-closed paths) | T-024 | Budget test stops the run; risky path queues | partial (spend ledger; approvals and risk annotations not built) |
+| T-031 | `src/vex/openvex.ts`: write OpenVEX v0.2.0; `vexctl merge` round trip (v0.4.4 has no `validate`); `grype dir:target-app --vex vex/lucubra.openvex.json --show-suppressed` | T-024 | vexctl passes; Grype shows the not-affected findings as suppressed | done (vexctl v0.4.4 round trip; the Grype run happens on the Mac) |
 | T-032 | Webhook trigger with HMAC-SHA256 check (Omega gateway webhook registry, cookbook recipe 62) | T-030 | Bad signature rejected; good one starts a run | todo |
-| T-033 | `src/oracle/refuter.ts` and Justifier: Omega society with `assignmentPolicy: "debate"`, prompts from `prompts/justifier.md` and `prompts/refuter.md` | T-024 | Debate transcript saved; disagreement yields `under_investigation` | todo |
+| T-033 | `src/oracle/refuter.ts` and Justifier: Omega society with `assignmentPolicy: "debate"`, prompts from `prompts/justifier.md` and `prompts/refuter.md` | T-024 | Debate transcript saved; disagreement yields `under_investigation` | partial (static refuter plus Tirion refuter; the Omega debate society not built) |
 | T-034 | `src/oracle/sonar-taint.ts`: SonarQube MCP `search_sonar_issues_in_projects` filtered to taint rules | T-002 | Returns issues or an explicit "none"; result typed as `OracleVerdict` | todo |
-| T-035 | `src/night.ts`: wire the durable workflow on `SqliteDurableRunStore` | T-030 to T-034 | `lucubra night --budget-usd 2` finishes on target-app | todo |
-| T-036 | `bin/lucubra.ts plug-test` | T-035 | SIGKILL mid-Tirion, restart, no duplicate branch, PR or leaf; consistency proof passes | todo |
+| T-035 | `src/night.ts`: wire the durable workflow on `SqliteDurableRunStore` | T-030 to T-034 | `lucubra night --budget-usd 2` finishes on target-app | done |
+| T-036 | `bin/lucubra.ts plug-test` | T-035 | SIGKILL mid-Tirion, restart, no duplicate branch, PR or leaf; consistency proof passes | done |
 | T-037 | Calibration night: VEX-Bench Tirion adapter (`src/evaluate/agents/tirion.py` in a fork, registry entry, Dockerfiles) on about 20 cases, spend cap set | T-004 | `report/calibration.md` with verdict F1 and justification macro-F1 plus Wilson intervals | todo |
 | T-038 | Official unattended run, 6 hours or more; do not touch the machine or answer agents | T-035, T-036 | `runs/<date>.jsonl` spans 6 h; screenshot of start and end | todo |
 
@@ -78,8 +74,8 @@ Not built through Tirion: T-037 calibration (first to cut), T-051 video, T-053 p
 | ID | Task | Depends | Acceptance | Status |
 | --- | --- | --- | --- | --- |
 | T-040 | Flip demo: merge a change in target-app that calls `_.template` from a route; next night re-proves, statement flips to `affected`, Fixer upgrades lodash, `fixed` published, withdrawal leaf present | T-038 | `verify` shows the withdrawal; as-of recall returns the old statement for yesterday | todo |
-| T-041 | `src/report/morning.ts` and `page.ts` | T-035 | `report/<date>.md` and `.html` with all PRD F15 sections | todo |
-| T-042 | Fixer and verification rungs 6 and 7 (kill survivors, critic) | T-025 | One real fix PR merged through all eight rungs | todo |
+| T-041 | `src/report/morning.ts` and `page.ts` | T-035 | `report/<date>.md` and `.html` with all PRD F15 sections | done |
+| T-042 | Fixer and verification rungs 6 and 7 (kill survivors, critic) | T-025 | One real fix PR merged through all eight rungs | partial (upgrade fixer through rungs 1 to 4; Tirion fixer, rungs 6 and 7 not built) |
 | T-043 | Spare night: second unattended run to catch regressions | T-040 | Run log clean | todo |
 
 ## Day 5, Wed 23 Dec: ship
@@ -123,3 +119,9 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 - 2026-12-18, T-025, claude: src/verify has diff policy, hidden probe (and the upgrade variant), suite, changed-line coverage, Stryker score with the guard-mutant check, and the SonarQube gate, plus runLadder that stops at the first failure; each rung has passing and failing fixtures. Live Stryker and Sonar runs come with T-002 and T-042.
 - 2026-12-18, T-003, claude: installed @future-agi/omega-core, omega-memory and omega-sdk 1.5.0 (Aaryan's go-ahead); scripts/check-omega-exports.mjs prints all present.
 - 2026-12-18, T-024, claude: contract.ts builds lc-vex-v1 with createGroundTruthContract; promote.ts runs verdicts through createRealityHarness, drops stale or wrong-commit verdicts, and also requires a passing execution and static verifier because Omega counts the refuter as a kind. Live verdicts come from T-013 and T-016.
+- 2026-12-22, T-005, claude: seeded target app in `target-app/` (lodash 4.17.20 via get only, semver 7.5.1 reached from a route, minimist 1.2.5 dev-only) with GROUND_TRUTH.md.
+- 2026-12-22, T-013, claude: Jelly 0.13.0 tracer; checked that `call <lodash>.template` matches both `_.template` and a named import (open check 8).
+- 2026-12-22, T-014, claude: generated Vitest probe wraps the vulnerable entry points and drives every route with values from the app's own literals; finds semver.satisfies, never lodash.template.
+- 2026-12-22, T-033 (partial), claude: static refuter (named imports, property and dynamic access, re-exports) and a Tirion refuter that parses `{refuted, counterexample, checked}`.
+- 2026-12-22, T-035 and T-036, claude: `lucubra night` on runOmegaDurableTaskEpoch with one SqliteDurableRunStore record per night; plug-test kills it inside the record step and the restart replays finished steps, takes over the killed one, and writes no duplicate leaf.
+- 2026-12-22, T-031, T-041, T-042 (partial), claude: VEX feed with vexctl round trip, morning report (md and html), upgrade fixer on lc/<id>/<sha7> through rungs 1 to 4. All of this was built outside Tirion, in a cloud Claude Code session.

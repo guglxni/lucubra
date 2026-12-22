@@ -20,6 +20,6 @@ Rules Lucubra adds (the four properties, DESIGN section 3):
 
 Products: `pkg:github/guglxni/lucubra-target@<sha>` with `subcomponents` of the npm purl (`pkg:npm/lodash@4.17.20`). Open check: which product id Grype matches for a `dir:` scan (VERIFICATION-LOG item 9).
 
-Validate every night: `vexctl validate --strict vex/lucubra.openvex.json`. Consume: `grype dir:target-app --vex vex/lucubra.openvex.json --show-suppressed`.
+Check every night that vexctl loads it unchanged: `vexctl merge --id check vex/lucubra.openvex.json` (vexctl v0.4.4 has no `validate` command; `src/vex/tools.ts` compares the statements). Consume: `grype dir:target-app --vex vex/lucubra.openvex.json --show-suppressed`.
 
 VEX-Bench categories map to OpenVEX per DESIGN section 7 (our mapping).
