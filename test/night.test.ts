@@ -42,7 +42,7 @@ function scratch(): string {
 /** Jelly answers from a fixed matches file; vexctl and Grype look uninstalled; Vitest runs for real. */
 const exec: Exec = async (cmd, args, opts) => {
   if (cmd.endsWith("jelly")) {
-    writeFileSync(args[args.indexOf("--matches-file") + 1]!, JSON.stringify({ "GHSA-c2qf-rxjj-qqgw": ["src/routes.ts:32:47:32:83"], "GHSA-35jh-r3h4-6jhm": [], "GHSA-29mw-wpgm-hmr9": [], "GHSA-r5fr-rjxr-66jc": [] }));
+    writeFileSync(args[args.indexOf("--matches-file") + 1]!, JSON.stringify({ "GHSA-c2qf-rxjj-qqgw": ["src/routes.ts:32:47:32:83"], "GHSA-rfgr-cjwv-66j6": ["src/routes.ts:32:47:32:83"], "GHSA-35jh-r3h4-6jhm": [], "GHSA-29mw-wpgm-hmr9": [], "GHSA-r5fr-rjxr-66jc": [], "GHSA-xxjr-mmjv-4gpg": [] }));
     return { code: 0, stdout: "", stderr: "" };
   }
   if (cmd === "vexctl" || cmd === "grype") return { code: null, stdout: "", stderr: "", spawnError: "ENOENT" };
@@ -83,15 +83,23 @@ describe.skipIf(!hasTarget)("lucubra night on the seeded target app", () => {
     expect(res.assess?.status).toBe("succeeded");
     const byId = Object.fromEntries(res.summary!.findings.map((f) => [f.id, f]));
     expect(byId["GHSA-c2qf-rxjj-qqgw"]!.decision).toBe("affected");
+    expect(byId["GHSA-rfgr-cjwv-66j6"]!.decision).toBe("affected");
     expect(byId["GHSA-35jh-r3h4-6jhm"]).toMatchObject({ decision: "not_affected", justification: "vulnerable_code_not_in_execute_path" });
     expect(byId["GHSA-r5fr-rjxr-66jc"]!.decision).toBe("not_affected");
     expect(byId["GHSA-29mw-wpgm-hmr9"]!.decision).toBe("not_affected");
+    expect(byId["GHSA-xxjr-mmjv-4gpg"]).toMatchObject({ decision: "not_affected", justification: "vulnerable_code_not_in_execute_path" });
     expect(byId["GHSA-xvch-5gv4-984h"]).toMatchObject({ decision: "not_affected", justification: "component_not_present", path: "fastpath" });
     expect(verifyLog(root, [d.publicKey]).ok).toBe(true);
     const vex = JSON.parse(readFileSync(join(root, "vex/lucubra.openvex.json"), "utf8"));
-    expect(vex.statements).toHaveLength(5);
+    expect(vex.statements).toHaveLength(7);
     expect(vex.statements.find((s: { status: string }) => s.status === "affected").action_statement).toMatch(/Upgrade semver to 7\.5\.2/);
     expect(existsSync(join(root, "report/2026-12-22.md"))).toBe(true);
+    expect(res.summary!.sonarTaint).toMatchObject({ ran: false, verdicts: [] });
+    expect(res.summary!.sonarTaint.detail).toMatch(/not configured/);
+    expect(res.summary!.beliefs.ok).toBe(true);
+    expect(existsSync(join(root, ".omega", "beliefs.json"))).toBe(true);
+    expect(reportMarkdown(res.summary!)).toContain("- **SonarQube taint:** SonarQube taint is not configured");
+    expect(reportMarkdown(res.summary!)).toContain("- **Belief index:** rebuilt .omega/beliefs.json from the signed log");
     expect(reportMarkdown(res.summary!)).toContain("| GHSA-c2qf-rxjj-qqgw (CVE-2022-25883) | semver@7.5.1 | Affected, fix needed |");
   }, 180_000);
 
@@ -101,21 +109,25 @@ describe.skipIf(!hasTarget)("lucubra night on the seeded target app", () => {
     const d = deps(root, clock, { fix: "local" });
     const res = await runCycle(d, { date: "2026-12-22", cycle: 0, log: new RunLog(root, "2026-12-22", d.now) });
     const fx = res.summary!.fixes;
-    expect(fx).toHaveLength(1);
-    expect(fx[0]).toMatchObject({ findingId: "GHSA-c2qf-rxjj-qqgw", branch: `lc/GHSA-c2qf-rxjj-qqgw/${res.baseSha.slice(0, 7)}`, passed: false, stoppedAt: "repro" });
-    expect(fx[0]!.ladder[0]).toMatchObject({ rung: "diff_policy", pass: true });
-    const pj = JSON.parse(execFileSync("git", ["show", `${fx[0]!.branch}:target-app/package.json`], { cwd: root, encoding: "utf8" }));
+    expect(fx.map((x) => x.findingId).sort()).toEqual(["GHSA-c2qf-rxjj-qqgw", "GHSA-rfgr-cjwv-66j6"]);
+    const first = fx.find((x) => x.findingId === "GHSA-c2qf-rxjj-qqgw")!;
+    expect(first).toMatchObject({ findingId: "GHSA-c2qf-rxjj-qqgw", branch: `lc/GHSA-c2qf-rxjj-qqgw/${res.baseSha.slice(0, 7)}`, passed: false, stoppedAt: "repro" });
+    expect(first.ladder[0]).toMatchObject({ rung: "diff_policy", pass: true });
+    const pj = JSON.parse(execFileSync("git", ["show", `${first.branch}:target-app/package.json`], { cwd: root, encoding: "utf8" }));
     expect(pj.dependencies.semver).toBe("7.5.2");
     const kinds = new EvidenceLog(root).leaves().map((l) => JSON.parse(Buffer.from(l.envelope.payload, "base64").toString("utf8")).predicate);
-    expect(kinds.filter((p) => p.kind === "fix")).toMatchObject([{ decision: "refused", statementId: expect.stringMatching(/^lc-stmt:GHSA-c2qf-rxjj-qqgw:/) }]);
+    const fixPredicates = kinds.filter((p) => p.kind === "fix");
+    expect(fixPredicates).toHaveLength(2);
+    expect(fixPredicates.find((p) => p.statementId.startsWith("lc-stmt:GHSA-c2qf-rxjj-qqgw:"))).toMatchObject({ decision: "refused" });
     expect(verifyLog(root, [d.publicKey]).ok).toBe(true);
 
     // With a scanner that shows the advisory gone, a later attempt passes through coverage.
     const root2 = scratch();
     const scanned = deps(root2, clock, { fix: "local", scanBranch: async () => (await scoutFromFile(OSV)()).findings.filter((f) => f.finding.id !== "GHSA-c2qf-rxjj-qqgw") });
     const ok = await runCycle(scanned, { date: "2026-12-22", cycle: 0, log: new RunLog(root2, "2026-12-22", scanned.now) });
-    expect(ok.summary!.fixes[0], JSON.stringify(ok.summary!.fixes[0]!.ladder)).toMatchObject({ passed: true, stoppedAt: null });
-    expect(ok.summary!.fixes[0]!.ladder.map((r) => r.rung)).toEqual(["diff_policy", "repro", "suite", "coverage"]);
+    const passed = ok.summary!.fixes.find((x) => x.findingId === "GHSA-c2qf-rxjj-qqgw")!;
+    expect(passed, JSON.stringify(passed.ladder)).toMatchObject({ passed: true, stoppedAt: null });
+    expect(passed.ladder.map((r) => r.rung)).toEqual(["diff_policy", "repro", "suite", "coverage"]);
   }, 240_000);
 
   it("retries a failed step as a new attempt instead of replaying the failure", async () => {
@@ -130,7 +142,7 @@ describe.skipIf(!hasTarget)("lucubra night on the seeded target app", () => {
     const second = await runCycle(d, { date: "2026-12-22", cycle: 0, log });
     expect(second.plan.status).toBe("succeeded");
     expect(second.plan.epochId).toMatch(/:a1$/);
-    expect(second.summary?.findings).toHaveLength(5);
+    expect(second.summary?.findings).toHaveLength(7);
   }, 180_000);
 
   it("cycles for the night, replays when nothing changed, and records the change when the code changes", async () => {
@@ -143,7 +155,7 @@ describe.skipIf(!hasTarget)("lucubra night on the seeded target app", () => {
     expect(sleeps).toBe(1);
     expect(res.cycles[1]!.assess!.steps.every((s) => s.replayed)).toBe(true);
     const leaves = new EvidenceLog(root).leaves().length;
-    expect(leaves).toBe(5);
+    expect(leaves).toBe(7);
 
     // The app starts calling template() from a route: the next night flips the answer and writes a withdrawal.
     const routes = join(root, "target-app/src/routes.ts");
@@ -151,7 +163,7 @@ describe.skipIf(!hasTarget)("lucubra night on the seeded target app", () => {
     execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "call template"], { cwd: root });
     const flipExec: Exec = async (cmd, args, opts) => {
       if (cmd.endsWith("jelly")) {
-        writeFileSync(args[args.indexOf("--matches-file") + 1]!, JSON.stringify({ "GHSA-c2qf-rxjj-qqgw": ["x"], "GHSA-35jh-r3h4-6jhm": ["src/routes.ts:21"], "GHSA-29mw-wpgm-hmr9": [], "GHSA-r5fr-rjxr-66jc": ["src/routes.ts:21"] }));
+        writeFileSync(args[args.indexOf("--matches-file") + 1]!, JSON.stringify({ "GHSA-c2qf-rxjj-qqgw": ["x"], "GHSA-rfgr-cjwv-66j6": ["x"], "GHSA-35jh-r3h4-6jhm": ["src/routes.ts:21"], "GHSA-29mw-wpgm-hmr9": [], "GHSA-r5fr-rjxr-66jc": ["src/routes.ts:21"], "GHSA-xxjr-mmjv-4gpg": [] }));
         return { code: 0, stdout: "", stderr: "" };
       }
       return exec(cmd, args, opts);
@@ -163,9 +175,9 @@ describe.skipIf(!hasTarget)("lucubra night on the seeded target app", () => {
     const v = verifyLog(root, [d.publicKey]);
     expect(v.ok).toBe(true);
     // Every advisory gets a statement for the new commit; the two template advisories changed answer,
-    // so each also gets a withdrawal of yesterday's statement: 5 + 5 + 2.
+    // so each also gets a withdrawal of yesterday's statement: 7 + 7 + 2.
     const payloads = new EvidenceLog(root).leaves().map((l) => JSON.parse(Buffer.from(l.envelope.payload, "base64").toString("utf8")));
-    expect(payloads).toHaveLength(12);
+    expect(payloads).toHaveLength(16);
     const withdrawals = payloads.filter((p) => p.predicate.kind === "withdrawal");
     expect(withdrawals.map((w) => w.predicate.finding.id).sort()).toEqual(["GHSA-35jh-r3h4-6jhm", "GHSA-r5fr-rjxr-66jc"]);
     expect(withdrawals[0].predicate.supersedes).toMatch(/^lc-stmt:GHSA-/);

@@ -24,7 +24,7 @@ import {
   type OmegaDurableTaskEpochReceipt,
   type OmegaDurableTaskStepDefinition,
 } from "@future-agi/omega-core";
-import { Finding, OracleVerdict, type VexJustification } from "./contracts.ts";
+import { Finding, OracleVerdict, parseHandOff, type VexJustification } from "./contracts.ts";
 import { signStatement, buildStatement, statementId, Statement, type AssessmentPredicate } from "./audit/statement.ts";
 import { EvidenceLog } from "./audit/log.ts";
 import { verifyEnvelope } from "./audit/dsse.ts";
@@ -38,6 +38,7 @@ import { fastPath } from "./triage/fastpath.ts";
 import { runJelly, jellyVerdict } from "./oracle/jelly.ts";
 import { runProbes, probeVerdict } from "./probe/run.ts";
 import { refuterVerdict } from "./oracle/refuter.ts";
+import { sonarTaintVerdict } from "./oracle/sonar-taint.ts";
 import { tirionRefuterVerdict } from "./tirion/refuter.ts";
 import { promote } from "./vex/promote.ts";
 import { buildVexDocument, buildVexStatement, serializeVex, type VexStatement } from "./vex/openvex.ts";
@@ -45,6 +46,7 @@ import { vexctlRoundTrip, grypeWithVex, type ToolCheck, type GrypeSummary } from
 import { BudgetLedger } from "./budget.ts";
 import { writeReport } from "./report/morning.ts";
 import { upgradeFix, type UpgradeResult } from "./fixer/upgrade.ts";
+import { openBeliefs, rebuildFromLog } from "./memory/beliefs.ts";
 import type { Exec } from "./util/exec.ts";
 
 export interface NightConfig {
@@ -55,6 +57,8 @@ export interface NightConfig {
   target: { dir: string; entry: string; routesModule: string; routesExport: string; scanDirs: string[] };
   vexFile: string;
   budgetUsd: number;
+  /** Optional SonarQube taint oracle; without it the sonar-taint step records nothing. */
+  sonar?: { projectKey: string; branch?: string };
 }
 
 export interface NightDeps {
@@ -81,6 +85,8 @@ export interface NightDeps {
   /** Test hook for plug-test: hang inside this step, after its side effects, until killed. */
   pauseInStep?: string;
   commit?: () => string;
+  /** SonarQube token, read from SONARQUBE_TOKEN by the CLI. Never logged. */
+  sonarToken?: string;
 }
 
 export interface CycleResult {
@@ -108,6 +114,20 @@ export interface FindingRow {
   reasons: string[];
 }
 
+export interface SonarTaintSummary {
+  /** False when the step was not configured or had no token; then verdicts is empty. */
+  ran: boolean;
+  detail: string;
+  verdicts: { findingId: string; verdict: OracleVerdict }[];
+}
+
+export interface BeliefIndexSummary {
+  /** Path relative to the night root. */
+  path: string;
+  ok: boolean;
+  detail: string;
+}
+
 export interface NightSummary {
   date: string;
   baseSha: string;
@@ -122,6 +142,8 @@ export interface NightSummary {
   budget: { capUsd: number; spentUsd: number };
   tirion: string;
   fixes: UpgradeResult[];
+  sonarTaint: SonarTaintSummary;
+  beliefs: BeliefIndexSummary;
 }
 
 const PLAN_TASK = "lucubra-plan";
@@ -181,6 +203,62 @@ function pauseIfAsked(deps: NightDeps, step: string): Promise<void> {
   if (deps.pauseInStep !== step) return Promise.resolve();
   process.stderr.write(`lucubra: pausing inside step ${step} (pid ${process.pid})\n`);
   return new Promise(() => { /* hang until killed */ });
+}
+
+/**
+ * One SonarQube query for one finding. The oracle already turns a missing token
+ * or an API error into "unknown"; this wrapper is the last line of defence so a
+ * SonarQube outage can never fail the durable night.
+ */
+async function sonarTaintFor(deps: NightDeps, cfg: NightConfig, targetDir: string, baseSha: string, finding: Finding): Promise<OracleVerdict> {
+  const sonar = cfg.sonar!;
+  try {
+    return await sonarTaintVerdict(finding, {
+      baseSha,
+      now: deps.now(),
+      targetDir,
+      projectKey: sonar.projectKey,
+      ...(sonar.branch ? { branch: sonar.branch } : {}),
+      token: deps.sonarToken,
+    });
+  } catch (e) {
+    const token = deps.sonarToken ?? "";
+    const message = e instanceof Error ? e.message : String(e);
+    const detail = token ? message.split(token).join("[redacted]") : message;
+    return parseHandOff(
+      OracleVerdict,
+      {
+        oracle: "sonar_taint",
+        kind: "static_analysis",
+        verdict: "unknown",
+        evidenceRef: "sonar:error",
+        detail: `SonarQube taint query failed: ${detail}`,
+        observedAt: deps.now().toISOString(),
+        baseSha,
+      },
+      "night.sonar-taint",
+    );
+  }
+}
+
+/**
+ * Rebuild .omega/beliefs.json from the signed log. The log is authoritative, so
+ * a failure here is reported in the summary and never fails the night.
+ */
+async function rebuildBeliefIndex(deps: NightDeps, log: EvidenceLog): Promise<BeliefIndexSummary> {
+  const path = join(".omega", "beliefs.json");
+  try {
+    const memory = openBeliefs(join(deps.root, path));
+    try {
+      await rebuildFromLog(memory, log, [deps.publicKey]);
+      const count = (await memory.store.list("global")).length;
+      return { path, ok: true, detail: `rebuilt ${path} from the signed log (${count} belief${count === 1 ? "" : "s"})` };
+    } finally {
+      memory.close();
+    }
+  } catch (e) {
+    return { path, ok: false, detail: `belief index rebuild failed: ${e instanceof Error ? e.message : String(e)}` };
+  }
 }
 
 /** Latest assessment per finding id in the log, with its leaf index. */
@@ -289,6 +367,39 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
         handler: () => ({ result: JSON.parse(JSON.stringify(assessIds.map((f) => refuterVerdict(f, targetDir, cfg.target.scanDirs, ctxNow())))) }),
       },
       {
+        stepId: "sonar-taint", stepKind: "activity", metadata: meta,
+        handler: async () => {
+          const sonar = cfg.sonar;
+          const token = deps.sonarToken?.trim();
+          if (!sonar?.projectKey) {
+            const result: SonarTaintSummary = { ran: false, detail: "SonarQube taint is not configured: sonar.projectKey is missing", verdicts: [] };
+            return { result };
+          }
+          if (!token) {
+            const result: SonarTaintSummary = { ran: false, detail: "SONARQUBE_TOKEN is not set, so SonarQube taint was not queried", verdicts: [] };
+            return { result };
+          }
+          try {
+            const verdicts: SonarTaintSummary["verdicts"] = [];
+            for (const f of assessIds) verdicts.push({ findingId: f.id, verdict: await sonarTaintFor(deps, cfg, targetDir, baseSha, f) });
+            const reachable = verdicts.filter((v) => v.verdict.verdict === "reachable").length;
+            const result: SonarTaintSummary = {
+              ran: true,
+              detail: `queried SonarQube for ${assessIds.length} finding(s): ${reachable} reachable, ${verdicts.length - reachable} unknown`,
+              verdicts,
+            };
+            return { result };
+          } catch (e) {
+            const result: SonarTaintSummary = {
+              ran: false,
+              detail: `SonarQube taint step failed: ${e instanceof Error ? e.message : String(e)}`,
+              verdicts: [],
+            };
+            return { result };
+          }
+        },
+      },
+      {
         stepId: "tirion-refute", stepKind: "activity", metadata: meta,
         handler: async (ctx) => {
           const ledger = new BudgetLedger({ capUsd: cfg.budgetUsd, entries: [] });
@@ -326,6 +437,13 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           for (const t of (ctx.priorResults["tirion-refute"] as unknown as { verdicts: { findingId: string; verdict: OracleVerdict }[] }).verdicts) {
             byFinding.set(t.findingId, [...(byFinding.get(t.findingId) ?? []), t.verdict]);
           }
+          const sonar = (ctx.priorResults["sonar-taint"] as unknown as SonarTaintSummary | undefined)?.verdicts ?? [];
+          const sonarPromotion = new Map<string, OracleVerdict[]>();
+          const sonarRecorded = new Map<string, OracleVerdict[]>();
+          for (const t of sonar) {
+            const target = t.verdict.verdict === "reachable" ? sonarPromotion : sonarRecorded;
+            target.set(t.findingId, [...(target.get(t.findingId) ?? []), t.verdict]);
+          }
           const latest = latestStatements(log, [deps.publicKey]);
           const rows: FindingRow[] = [];
           for (const item of triage.items) {
@@ -340,12 +458,14 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               reason = item.fastpath.verdict.detail;
               predicate = { kind: "assessment", statementId: sid, finding: findingRef(f, pkg), decision: "not_affected", justification: "component_not_present", impactStatement: reason, oracles: oracles.map(pickOracle), run: { omegaRunId: nightId, step: "record", idempotencyKey: `lc:${f.id}:${sha7}` } };
             } else {
-              oracles = byFinding.get(f.id) ?? [];
-              const outcome = await promote({ statementId: sid, findingId: f.id, baseSha, verdicts: oracles, now });
+              const promotionOracles = [...(byFinding.get(f.id) ?? []), ...(sonarPromotion.get(f.id) ?? [])];
+              // Unknown SonarQube answers are recorded on the statement but do not enter promotion.
+              oracles = [...promotionOracles, ...(sonarRecorded.get(f.id) ?? [])];
+              const outcome = await promote({ statementId: sid, findingId: f.id, baseSha, verdicts: promotionOracles, now });
               const sym = symbolsFor(f.id, f.aliases);
               const entries = sym ? sym.entryPoints.map((e) => (e === "default" ? `${sym.package}()` : `${sym.package}.${e}`)).join(", ") : "the vulnerable functions";
               reason = outcome.status === "not_affected"
-                ? `The app never calls ${entries}: ${oracles.map((v) => `${v.oracle} says ${v.detail}`).join("; ")}.`
+                ? `The app never calls ${entries}: ${promotionOracles.map((v) => `${v.oracle} says ${v.detail}`).join("; ")}.`
                 : outcome.status === "affected"
                   ? (f.fixedVersion ? `Upgrade ${f.package?.name} to ${f.fixedVersion} or later. ${outcome.reason}` : `No fixed version is published yet; review the call sites in the evidence. ${outcome.reason}`)
                   : `Not enough agreeing evidence yet: ${outcome.reason}`;
@@ -450,6 +570,8 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           const grype = await grypeWithVex(targetDir, vexPath, { ...(deps.exec ? { exec: deps.exec } : {}), ...(deps.bins?.grype ? { bin: deps.bins.grype } : {}) });
           const v = verifyLog(root, [deps.publicKey]);
           const tirionRes = ctx.priorResults["tirion-refute"] as unknown as { detail: string; ledger: { capUsd: number; entries: { usd: number }[] } };
+          const sonarTaint = (ctx.priorResults["sonar-taint"] as unknown as SonarTaintSummary | undefined)
+            ?? { ran: false, detail: "SonarQube taint step did not run", verdicts: [] };
           const summary: NightSummary = {
             date: opts.date, baseSha, generatedAt: deps.now().toISOString(), findings: rows, skipped: triage.dropped,
             treeHead: { size: sth.size, rootHash: sth.rootHash, timestamp: sth.timestamp },
@@ -458,6 +580,9 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             budget: { capUsd: cfg.budgetUsd, spentUsd: tirionRes.ledger.entries.reduce((s, e) => s + e.usd, 0) },
             tirion: tirionRes.detail,
             fixes: (ctx.priorResults["fix"] as unknown as UpgradeResult[]) ?? [],
+            sonarTaint,
+            // Replaced by runCycle after the log is complete; a replayed publish must not be trusted for this.
+            beliefs: { path: join(".omega", "beliefs.json"), ok: false, detail: "belief index has not been rebuilt yet" },
           };
           return { result: JSON.parse(JSON.stringify(summary)) };
         },
@@ -465,10 +590,12 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
     ];
     const assess = await runOmegaDurableTaskEpoch({ taskId: ASSESS_TASK, epochId: assessEpoch, journal, steps, takeOverStepIds: await orphanedSteps(journal, ASSESS_TASK, assessEpoch) });
     opts.log.write("epoch", { task: ASSESS_TASK, epoch: assessEpoch, status: assess.status, steps: assess.steps.map((s) => ({ step: s.stepId, status: s.status, replayed: s.replayed, error: s.error })) });
+    // The log is authoritative; the belief index is rebuilt from it after every assess, success or failure.
+    const beliefs = await rebuildBeliefIndex(deps, log);
     let summary: NightSummary | null = null;
     if (assess.status === "succeeded") {
       // Written on every cycle, replayed or not, so each night has its own summary and report.
-      summary = { ...(assess.steps.find((s) => s.stepId === "publish")!.result as unknown as NightSummary), date: opts.date };
+      summary = { ...(assess.steps.find((s) => s.stepId === "publish")!.result as unknown as NightSummary), date: opts.date, beliefs };
       mkdirSync(join(root, "runs"), { recursive: true });
       writeFileSync(join(root, "runs", `${opts.date}.summary.json`), JSON.stringify(summary, null, 2) + "\n");
       writeReport(root, summary);
