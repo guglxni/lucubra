@@ -24,6 +24,40 @@ const JUSTIFICATION_WORDS: Record<string, string> = {
   inline_mitigations_already_exist: "inline mitigations already exist",
 };
 
+interface GateAnswer {
+  text: string;
+  bad: boolean;
+}
+
+/** Old summary files have no sonarGate; treat it as unknown, not as an error. */
+function mainGate(s: NightSummary): GateAnswer {
+  const gate = s.sonarGate;
+  if (!gate || typeof gate !== "object") {
+    return { text: "main gate unknown; open issue count unknown", bad: true };
+  }
+  const status = typeof gate.status === "string" && gate.status !== "" ? gate.status : "unknown";
+  const issues = gate.openIssues && typeof gate.openIssues === "object"
+    ? Object.values(gate.openIssues).reduce((sum, n) => sum + (typeof n === "number" && Number.isFinite(n) ? n : 0), 0)
+    : 0;
+  const text = `main gate ${status}; ${issues} open ${plural(issues, "issue")}`;
+  return { text, bad: !gate.ran || status !== "OK" };
+}
+
+/** Old fixes have no author; do not invent one. */
+function fixAuthor(fix: NightSummary["fixes"][number]): string {
+  const author = (fix as { author?: unknown }).author;
+  if (author === "tirion") return "written by Tirion";
+  if (author === "npm") return "a plain npm upgrade";
+  return "writer unknown";
+}
+
+/** A fix has either a gate rung that ran, or no answer because it was not pushed. */
+function fixGate(fix: NightSummary["fixes"][number]): GateAnswer & { unjudged?: boolean } {
+  const gate = Array.isArray(fix.ladder) ? fix.ladder.find((r) => r.rung === "gate") : undefined;
+  if (!gate) return { text: "SonarQube has not judged this branch; it was not pushed", bad: true, unjudged: true };
+  return { text: gate.detail, bad: !gate.pass };
+}
+
 const SMALL_NUMBERS = [
   "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
   "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
@@ -314,11 +348,13 @@ function needsItems(s: NightSummary): string[] {
   const fixes = new Map(s.fixes.map((x) => [x.findingId, x] as const));
 
   for (const { fix, version, note } of orderedPassedUpgrades(s)) {
-    const look = ` Look at it: \`git diff main...${fix.branch}\`.`;
+    const about = `${version}, ${fixAuthor(fix)}`;
+    const gate = fixGate(fix);
+    const look = ` Read it: \`git diff main...${fix.branch}\`.`;
     items.push(
       fix.pullRequest
-        ? `Review pull request #${fix.pullRequest} for ${fix.findingId} (${version}), then merge it: the ladder passed.${look}${note}`
-        : `Merge branch ${fix.branch} for ${fix.findingId} (${version}): the ladder passed.${look}${note}`,
+        ? `Review pull request #${fix.pullRequest} for ${fix.findingId} (${about}), then merge it. ${cap(sentence(tidy(gate.text, 100)))}${note}`
+        : `Merge branch ${fix.branch} for ${fix.findingId} (${about}). It passed our checks.${look}${note}`,
     );
   }
 
@@ -327,7 +363,7 @@ function needsItems(s: NightSummary): string[] {
     const detail = fix.detail.trim();
     const base = detail !== "" ? detail : `refused at ${fix.stoppedAt ?? "setup"}`;
     const why = /^refused/i.test(base) ? base : `refused${fix.stoppedAt ? ` at ${fix.stoppedAt}` : ""}: ${base}`;
-    items.push(`Rework ${fix.findingId}: ${sentence(tidy(why, 120))}`);
+    items.push(`Rework ${fix.findingId}: ${sentence(tidy(why, 120))} It was ${fixAuthor(fix) === "writer unknown" ? "written by an unrecorded author" : fixAuthor(fix)}.`);
   }
 
   for (const finding of s.findings) {
@@ -407,6 +443,19 @@ function wrongItems(s: NightSummary, shift: ShiftFacts | null, timeZone?: string
   } else if (s.verify.warnings.length > 0) {
     items.push(`Evidence log warnings: ${s.verify.warnings.length} ${plural(s.verify.warnings.length, "warning")}; first: ${sentence(tidy(s.verify.warnings[0]!, 100))}`);
   }
+
+  const main = mainGate(s);
+  if (main.bad) {
+    const detail = s.sonarGate?.detail ? ` ${sentence(tidy(s.sonarGate.detail, 100))}` : "";
+    items.push(`SonarQube ${main.text}.${detail}`);
+  }
+  const unjudged: string[] = [];
+  for (const fix of s.fixes) {
+    const gate = fixGate(fix);
+    if (gate.unjudged) { if (fix.passed) unjudged.push(fix.findingId); }
+    else if (gate.bad) items.push(`SonarQube gate for ${fix.findingId}: ${sentence(tidy(gate.text, 120))}`);
+  }
+  if (unjudged.length > 0) items.push(`SonarQube has not judged the ${plural(unjudged.length, "fix", "fixes")} for ${unjudged.join(" and ")}: never pushed.`);
 
   if (items.length > 0) return items;
 
@@ -490,15 +539,16 @@ function sleepLines(s: NightSummary): string[] {
   });
 }
 
-function needsVoice(itemCount: number, trouble: boolean): string {
-  if (itemCount === 0) return trouble ? "Nothing needs you. The log has the rest." : "Nothing needs you. The desk is clear.";
-  if (itemCount === 1) return "One thing needs you.";
-  return `${cap(numWord(itemCount))} things need you.`;
+function needsVoice(s: NightSummary, itemCount: number, trouble: boolean): string | null {
+  if (itemCount === 0) return trouble ? null : "The desk is clear. Finish your coffee.";
+  if (trouble || itemCount !== s.fixes.length || s.fixes.some((fix) => !fix.passed)) return null;
+  return itemCount === 1 ? "One fix is ready. Coffee first, then read the diff." : `${cap(numWord(itemCount))} fixes are ready. Coffee first, then read the diffs.`;
 }
 
-function wrongVoice(items: string[]): string {
+function wrongVoice(items: string[]): string | null {
+  if (items.some((item) => !item.startsWith("Nothing broke"))) return null;
   if (items.length === 1 && items[0]!.startsWith("Nothing broke in the summary")) return "No log, no cycle count.";
-  return items.some((item) => !item.startsWith("Nothing broke")) ? "The log has the details." : "Nothing broke. We checked twice.";
+  return "A dull night, which is the goal.";
 }
 
 function nightHadTrouble(s: NightSummary, shift: ShiftFacts | null): boolean {
@@ -508,7 +558,9 @@ function nightHadTrouble(s: NightSummary, shift: ShiftFacts | null): boolean {
     || (shift?.pullFailures ?? 0) > 0
     || (shift?.fixFailures ?? 0) > 0
     || s.fixes.some((fix) => !fix.passed)
-    || missedTirionChecks(s).length > 0;
+    || missedTirionChecks(s).length > 0
+    || mainGate(s).bad
+    || s.fixes.some((fix) => fixGate(fix).bad);
 }
 
 function sleepVoice(s: NightSummary, trouble: boolean): string {
@@ -519,22 +571,35 @@ function sleepVoice(s: NightSummary, trouble: boolean): string {
   return `${cap(numWord(noise))} alarms, no fire.`;
 }
 
-function crewVoice(s: NightSummary, shift: ShiftFacts | null): string {
+function crewVoice(s: NightSummary, shift: ShiftFacts | null): string | null {
   if (!shift || shift.eventCount === 0) return "No log, no crew report.";
-  if (nightHadTrouble(s, shift)) return "The log has the details.";
-  return "A full shift, all of it logged.";
+  return nightHadTrouble(s, shift) ? null : "Everyone turned up. Nobody touched the thermostat, because nobody has hands.";
 }
 
-function shiftVoice(s: NightSummary, shift: ShiftFacts | null): string {
+function shiftVoice(s: NightSummary, shift: ShiftFacts | null): string | null {
   if (!shift || shift.eventCount === 0) return "No log, no timeline.";
-  if (shift.inProgress) return "Still on the clock.";
-  if (nightHadTrouble(s, shift)) return "A long night. The log shows where.";
-  return "A quiet shift, all told.";
+  if (nightHadTrouble(s, shift) || shift.cyclesReplayed === 0) return null;
+  return `We checked again ${numWord(shift.cyclesReplayed)} ${plural(shift.cyclesReplayed, "time")}. Same code, same answers, no second bill.`;
+}
+
+/** "2 written by Tirion" for the Fixer's line; empty when nobody wrote anything. */
+function authorship(s: NightSummary): string {
+  const by = (author: string) => s.fixes.filter((fix) => fixAuthor(fix) === author).length;
+  const parts: string[] = [];
+  for (const author of ["written by Tirion", "a plain npm upgrade", "writer unknown"]) {
+    const n = by(author);
+    if (n > 0) parts.push(`${n} ${n > 1 && author === "a plain npm upgrade" ? "plain npm upgrades" : author}`);
+  }
+  return parts.join(", ");
+}
+
+function crewGateLine(s: NightSummary): string {
+  return `SonarQube: ${sentence(mainGate(s).text)}`;
 }
 
 function crewLines(s: NightSummary, shift: ShiftFacts | null): string[] {
   if (!shift || shift.eventCount === 0) {
-    return ["No run log was available, so crew activity is unknown."];
+    return ["No run log was available, so crew activity is unknown.", crewGateLine(s)];
   }
   const present = new Set(shift.steps.map((step) => step.step));
   const assessCount = s.findings.filter((finding) => finding.path === "assess").length;
@@ -572,7 +637,7 @@ function crewLines(s: NightSummary, shift: ShiftFacts | null): string[] {
     const refused = s.fixes.filter((fix) => !fix.passed).length;
     const affected = count(s, "affected");
     const detail = s.fixes.length > 0
-      ? `${passed} ${plural(passed, "upgrade")} passed, ${refused} refused`
+      ? `${passed} ${plural(passed, "upgrade")} passed, ${refused} refused; ${authorship(s)}`
       : affected > 0
         ? "no upgrade was attempted"
         : "no upgrade was needed";
@@ -582,6 +647,7 @@ function crewLines(s: NightSummary, shift: ShiftFacts | null): string[] {
     lines.push(`Auditor: recorded ${s.findings.length} ${plural(s.findings.length, "finding")}; evidence log ${s.verify.ok ? "verifies" : "FAILS verification"}${statusFor(["record", "publish"])}.`);
   }
 
+  lines.push(crewGateLine(s));
   return lines.length > 0 ? lines : ["No crew step was recorded in the run log."];
 }
 
@@ -619,7 +685,7 @@ function fullEvidenceMarkdown(s: NightSummary): string[] {
   if (s.fixes.length) {
     lines.push("", "### Fixes", "");
     for (const x of s.fixes) {
-      lines.push(`- **${x.findingId}:** branch \`${x.branch}\`, ${x.passed ? "ladder passed" : `refused at ${x.stoppedAt ?? "setup"}`}${x.pullRequest ? `, pull request #${x.pullRequest}` : ""}. ${sentence(tidy(x.detail, 120))}`);
+      lines.push(`- **${x.findingId}:** branch \`${x.branch}\`, ${x.passed ? "ladder passed" : `refused at ${x.stoppedAt ?? "setup"}`}${x.pullRequest ? `, pull request #${x.pullRequest}` : ""}; ${fixAuthor(x)}; gate: ${sentence(tidy(fixGate(x).text, 120))} ${sentence(tidy(x.detail, 120))}`);
     }
   }
   if (s.skipped.length) {
@@ -633,6 +699,7 @@ function fullEvidenceMarkdown(s: NightSummary): string[] {
   }
   lines.push("", "### Run checks", "");
   lines.push(`- **SonarQube taint:** ${tidy(s.sonarTaint.detail)}`);
+  lines.push(`- **SonarQube gate:** ${tidy(mainGate(s).text)}${s.sonarGate?.detail ? `; ${tidy(s.sonarGate.detail)}` : ""}`);
   lines.push(`- **Belief index:** ${tidy(s.beliefs.detail)}`);
   lines.push(`- **VEX feed:** \`${s.vexFile}\`; ${tidy(s.vexctl.detail)}`);
   lines.push(`- **Grype:** ${tidy(s.grype.detail)}${s.grype.suppressed.length ? ` (suppressed: ${s.grype.suppressed.map((x) => tidy(x)).join(", ")})` : ""}`);
@@ -648,24 +715,29 @@ export function reportMarkdown(s: NightSummary, shift: ShiftFacts | null = null,
   lines.push("## Headline", "", headline(s, shift), "");
   lines.push("## Needs you", "");
   const needs = needsItems(s);
+  const needsLine = needsVoice(s, needs.length, trouble);
+  if (needsLine) lines.push(needsLine, "");
   if (needs.length === 0) lines.push("Nothing needs you.");
   else for (const item of needs) lines.push(`- [ ] ${item}`);
-  lines.push("", needsVoice(needs.length, trouble));
   lines.push("", "## What went wrong", "");
   const wrong = wrongItems(s, shift, timeZone);
+  const wrongLine = wrongVoice(wrong);
+  if (wrongLine) lines.push(wrongLine, "");
   for (const item of wrong) lines.push(`- ${item}`);
-  lines.push("", wrongVoice(wrong));
   lines.push("", "## What we let you sleep through", "");
   const sleep = sleepLines(s);
+  const sleepLine = sleepVoice(s, trouble);
+  if (sleepLine) lines.push(sleepLine, "");
   if (sleep.length === 0) lines.push("No findings were cleared as not affected.");
   else for (const line of sleep) lines.push(`- ${line}`);
-  lines.push("", sleepVoice(s, trouble));
   lines.push("", "## Who did what", "");
+  const crewLine = crewVoice(s, shift);
+  if (crewLine) lines.push(crewLine, "");
   for (const line of crewLines(s, shift)) lines.push(`- ${line}`);
-  lines.push("", crewVoice(s, shift));
   lines.push("", "## The shift", "");
+  const shiftLine = shiftVoice(s, shift);
+  if (shiftLine) lines.push(shiftLine, "");
   for (const line of shiftLines(s, shift, timeZone)) lines.push(line, "");
-  lines.push(shiftVoice(s, shift), "");
   lines.push("## Full evidence", "");
   lines.push(...fullEvidenceMarkdown(s));
   lines.push("");
@@ -768,7 +840,7 @@ function evidenceHtml(s: NightSummary): string {
   parts.push(`<h2>Findings</h2><div class="table-wrap"><table><thead><tr><th>Rank</th><th>Advisory</th><th>Package</th><th>Decision</th><th>Evidence</th><th>Leaf</th></tr></thead><tbody>${rows}</tbody></table></div>`);
   parts.push(`<h2>Why</h2><ul>${s.findings.map((f) => `<li><strong>${esc(f.id)}:</strong> ${esc(f.reason)}</li>`).join("")}</ul>`);
   if (s.fixes.length) {
-    parts.push(`<h2>Fixes</h2><ul>${s.fixes.map((x) => `<li><strong>${esc(x.findingId)}:</strong> branch <code>${esc(x.branch)}</code>, ${x.passed ? "ladder passed" : `refused at ${esc(x.stoppedAt ?? "setup")}`}${x.pullRequest ? `, pull request #${esc(String(x.pullRequest))}` : ""}. ${esc(sentence(tidy(x.detail, 120)))}</li>`).join("")}</ul>`);
+    parts.push(`<h2>Fixes</h2><ul>${s.fixes.map((x) => `<li><strong>${esc(x.findingId)}:</strong> branch <code>${esc(x.branch)}</code>, ${x.passed ? "ladder passed" : `refused at ${esc(x.stoppedAt ?? "setup")}`}${x.pullRequest ? `, pull request #${esc(String(x.pullRequest))}` : ""}; ${esc(fixAuthor(x))}; gate: ${esc(sentence(tidy(fixGate(x).text, 120)))} ${esc(sentence(tidy(x.detail, 120)))}</li>`).join("")}</ul>`);
   }
   if (s.skipped.length) {
     parts.push(`<h2>Not assessed tonight</h2><ul>${s.skipped.map((k) => `<li>${esc(tidy(k))}</li>`).join("")}</ul>`);
@@ -781,6 +853,7 @@ function evidenceHtml(s: NightSummary): string {
   parts.push(
     `<h2>Run checks</h2><ul>` +
       `<li><strong>SonarQube taint:</strong> ${esc(tidy(s.sonarTaint.detail))}</li>` +
+      `<li><strong>SonarQube gate:</strong> ${esc(tidy(mainGate(s).text))}${s.sonarGate?.detail ? `; ${esc(tidy(s.sonarGate.detail))}` : ""}</li>` +
       `<li><strong>Belief index:</strong> ${esc(tidy(s.beliefs.detail))}</li>` +
       `<li><strong>VEX feed:</strong> <code>${esc(s.vexFile)}</code>; ${esc(tidy(s.vexctl.detail))}</li>` +
       `<li><strong>Grype:</strong> ${esc(tidy(s.grype.detail))}${s.grype.suppressed.length ? ` (suppressed: ${s.grype.suppressed.map((x) => esc(tidy(x))).join(", ")})` : ""}</li>` +
@@ -807,6 +880,7 @@ export function reportHtml(s: NightSummary, shift: ShiftFacts | null = null, tim
   const crewHtml = `<ul>${crew.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`;
   const shiftHtml = shiftParts.slice(0, -1).map((line) => `<p>${esc(line)}</p>`).join("") +
     `<p>Verify it yourself: <code>node bin/lucubra.ts verify --dir . --key keys/lucubra.pub</code></p>`;
+  const voice = (text: string | null) => (text ? `<p class="voice">${esc(text)}</p>` : "");
 
   return scrubPaths(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -854,11 +928,11 @@ summary{cursor:pointer;font-weight:700;font-size:1.2rem}
 <header><p class="report-title">Lucubra morning report, ${esc(s.date)}</p><p class="muted">Commit <code>${esc(s.baseSha.slice(0, 7))}</code>, generated ${esc(stamp(s.generatedAt, timeZone))}.</p></header>
 <section id="headline"><h1>${esc(headline(s, shift))}</h1></section>
 ${timelineHtml(shift, timeZone)}
-<section id="needs"><h2>Needs you</h2>${needsHtml}<p class="voice">${esc(needsVoice(needs.length, trouble))}</p></section>
-<section id="wrong"><h2>What went wrong</h2>${wrongHtml}<p class="voice">${esc(wrongVoice(wrong))}</p></section>
-<section id="sleep"><h2>What we let you sleep through</h2>${sleepHtml}<p class="voice">${esc(sleepVoice(s, trouble))}</p></section>
-<section id="crew"><h2>Who did what</h2>${crewHtml}<p class="voice">${esc(crewVoice(s, shift))}</p></section>
-<section id="shift"><h2>The shift</h2>${shiftHtml}<p class="voice">${esc(shiftVoice(s, shift))}</p></section>
+<section id="needs"><h2>Needs you</h2>${voice(needsVoice(s, needs.length, trouble))}${needsHtml}</section>
+<section id="wrong"><h2>What went wrong</h2>${voice(wrongVoice(wrong))}${wrongHtml}</section>
+<section id="sleep"><h2>What we let you sleep through</h2>${voice(sleepVoice(s, trouble))}${sleepHtml}</section>
+<section id="crew"><h2>Who did what</h2>${voice(crewVoice(s, shift))}${crewHtml}</section>
+<section id="shift"><h2>The shift</h2>${voice(shiftVoice(s, shift))}${shiftHtml}</section>
 <details><summary>Full evidence</summary>${evidenceHtml(s)}</details>
 </main>
 </body></html>

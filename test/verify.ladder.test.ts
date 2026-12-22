@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { changedLineCoverage, coverageRung, parseLcov } from "../src/verify/coverage.ts";
 import { checkDiffPolicy, diffPolicyRung, parseUnifiedDiff } from "../src/verify/diff.ts";
-import { gateFromResponse, gateRung, gateUrl, mergeArgs } from "../src/verify/gate.ts";
+import { defaultGateFetch, gateFromResponse, gateRung, gateUrl, mergeArgs } from "../src/verify/gate.ts";
 import { runLadder } from "../src/verify/ladder.ts";
 import { mutationRung, mutationScore, StrykerReport } from "../src/verify/mutation.ts";
 import { reproRung, suiteRung, upgradeReproRung, type VitestRunner } from "../src/verify/tests.ts";
@@ -137,6 +137,21 @@ describe("rung 8: SonarQube gate", () => {
     const bad = gateFromResponse(JSON.stringify({ projectStatus: { status: "ERROR", conditions: [{ status: "ERROR", metricKey: "new_coverage", actualValue: "61.0", errorThreshold: "80" }] } }));
     expect(bad).toMatchObject({ pass: false, detail: "quality gate ERROR: new_coverage=61.0 (limit 80)" });
     expect(gateFromResponse('{"projectStatus":{"status":"NONE"}}').pass).toBe(false);
+  });
+
+  it("sends no authorization header when no token is configured", async () => {
+    const original = globalThis.fetch;
+    let init: unknown;
+    globalThis.fetch = (async (_url: string, given?: unknown) => {
+      init = given;
+      return { ok: true, text: async () => '{"projectStatus":{"status":"OK"}}' };
+    }) as unknown as typeof fetch;
+    try {
+      await defaultGateFetch("https://sonarcloud.io/api/qualitygates/project_status?projectKey=k", "  ");
+    } finally {
+      globalThis.fetch = original;
+    }
+    expect(init).toEqual({});
   });
 
   it("pins the merge to the head commit that was checked", () => {

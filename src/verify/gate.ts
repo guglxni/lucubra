@@ -68,9 +68,6 @@ export async function gateRungForBranch(projectKey: string, branch: string, toke
   return gateFromResponse(await fetchText(branchGateUrl(projectKey, branch, base), token));
 }
 
-/** Alias used in prose: the branch gate rung. */
-export const branchGateRung = gateRungForBranch;
-
 /** Arguments for `gh` to merge after a green gate. */
 export function mergeArgs(owner: string, repo: string, pullNumber: number, sha: string): string[] {
   return ["api", "-X", "PUT", `repos/${owner}/${repo}/pulls/${pullNumber}/merge`, "-f", "merge_method=squash", "-f", `sha=${sha}`];

@@ -6,6 +6,7 @@ import { BudgetLedger, usdFromTirionUsage } from "../src/budget.ts";
 import { Finding } from "../src/contracts.ts";
 import { tirionRefuterVerdict } from "../src/tirion/refuter.ts";
 import { fillTemplate, lastJson, runTirion, tirionReady } from "../src/tirion/headless.ts";
+import { tirionFix } from "../src/tirion/fixer.ts";
 import { grypeScanView, grypeWithVex, vexctlRoundTrip } from "../src/vex/tools.ts";
 import { VexDocument } from "../src/vex/openvex.ts";
 import type { Exec } from "../src/util/exec.ts";
@@ -26,14 +27,14 @@ describe("Tirion headless", () => {
     expect((await runTirion({ prompt: "x", promptName: "r", cwd: out, outDir: out, exec: fake({ code: 75 }) })).resumable).toBe(true);
   });
 
-  it("adds read-only mode flags only when asked", async () => {
+  it("adds access mode flags only when asked", async () => {
     const out = mkdtempSync(join(tmpdir(), "lc-tir-"));
     const calls: string[][] = [];
     const exec: Exec = async (_cmd, args) => {
       calls.push(args);
       return { code: 0, stdout: '{"schema_version":1,"outcome":{"status":"succeeded"},"exit_code":0}', stderr: "" };
     };
-    await runTirion({ prompt: "x", promptName: "ro", cwd: out, outDir: out, readOnly: true, exec });
+    await runTirion({ prompt: "x", promptName: "ro", cwd: out, outDir: out, access: "read", exec });
     expect(calls[0]).toEqual([
       "-p", `@${join(out, "ro.md")}`,
       "--cd", out,
@@ -44,9 +45,41 @@ describe("Tirion headless", () => {
       "--timeout", "900",
       "--output-last-message", join(out, "ro.last.txt"),
     ]);
-    await runTirion({ prompt: "x", promptName: "plain", cwd: out, outDir: out, exec });
+    await runTirion({ prompt: "x", promptName: "edit", cwd: out, outDir: out, access: "edit", exec });
+    expect(calls[1]).toContain("--deny-tool");
     expect(calls[1]).not.toContain("--mode");
-    expect(calls[1]).not.toContain("--deny-tool");
+    await runTirion({ prompt: "x", promptName: "plain", cwd: out, outDir: out, exec });
+    expect(calls[2]).not.toContain("--mode");
+    expect(calls[2]).not.toContain("--deny-tool");
+  });
+
+  it("lets the fixer edit with the shell denied and never in ask mode", async () => {
+    const out = mkdtempSync(join(tmpdir(), "lc-fix-"));
+    let args: string[] = [];
+    const exec: Exec = async (_cmd, a) => {
+      args = a;
+      writeFileSync(a[a.indexOf("--output-last-message") + 1]!, '{"changed": [], "why": "done"}');
+      return { code: 0, stdout: '{"schema_version":1,"outcome":{"status":"succeeded"},"exit_code":0,"session_id":"s-fix"}', stderr: "" };
+    };
+    const result = await tirionFix({
+      finding: Finding.parse({ source: "osv", id: "GHSA-x", severity: "HIGH", package: { ecosystem: "npm", name: "lodash", version: "4.17.20" } }),
+      repo: "repo",
+      baseSha: "a".repeat(40),
+      worktree: out,
+      targetDir: out,
+      branch: "lc/GHSA-x/aaaaaaa",
+      packageName: "lodash",
+      installedVersion: "4.17.20",
+      targetVersion: "4.17.21",
+      promptsDir: new URL("../prompts", import.meta.url).pathname,
+      outDir: out,
+      exec,
+    });
+    expect(result.ok).toBe(true);
+    expect(args).toContain("--deny-tool");
+    expect(args).toContain("shell");
+    expect(args).not.toContain("--mode");
+    expect(args).not.toContain("ask");
   });
 
   it("reads readiness from tirion doctor", async () => {

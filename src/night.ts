@@ -167,7 +167,8 @@ export interface NightSummary {
   tirion: string;
   fixes: UpgradeResult[];
   sonarTaint: SonarTaintSummary;
-  sonarGate: SonarGateSummary;
+  /** Absent in summaries written before the sonar-gate step existed. */
+  sonarGate?: SonarGateSummary;
   beliefs: BeliefIndexSummary;
 }
 
@@ -643,6 +644,12 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             const item = triage.items.find((i) => i.finding.id === row.id);
             if (row.decision !== "affected" || !item?.finding.fixedVersion || done.has(row.statementId)) continue;
             const useTirion = tirionReady && ledger.fits(DEFAULT_COST_USD.assess);
+            let reservedTirionRuns = 0;
+            const mayRunTirion = (): boolean => {
+              if (!ledger.fits(DEFAULT_COST_USD.assess * (reservedTirionRuns + 1))) return false;
+              reservedTirionRuns++;
+              return true;
+            };
             const attempt = {
               root, targetDir, baseSha, finding: item.finding, before,
               scanBranch: deps.scanBranch ?? (async () => { throw new Error("no scanner for the branch (offline run)"); }),
@@ -654,7 +661,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               ...(cfg.sonar?.projectKey ? { sonar: { projectKey: cfg.sonar.projectKey, ...(deps.sonarToken?.trim() ? { token: deps.sonarToken.trim() } : {}) } } : {}),
               ...(deps.sonarFetch ? { gateFetch: deps.sonarFetch } : {}),
               ...(deps.sleep ? { sleep: deps.sleep } : {}),
-              ...(useTirion ? { tirion: fixTirion, repo: cfg.repoUrl, promptsDir: join(root, "prompts"), tirionOutDir: join(root, "prompts", "out") } : {}),
+              ...(useTirion ? { tirion: fixTirion, repo: cfg.repoUrl, promptsDir: join(root, "prompts"), tirionOutDir: join(root, "prompts", "out"), mayRunTirion } : {}),
             };
             let res: UpgradeResult;
             try {
@@ -664,10 +671,13 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               // The full error stays in the local run log; the signed statement carries no machine details.
               // No fix statement is written, so a later assessment tries again.
               opts.log.write("fix.failed", { finding: row.id, error: e instanceof Error ? e.message : String(e) });
-              results.push({ findingId: row.id, branch: fixBranch(row.id, baseSha), commit: null, passed: false, stoppedAt: null, ladder: [], pullRequest: null, detail: "the upgrade could not be completed; see fix.failed in the run log", author: "npm", tirionSession: null, tirionRuns: 0 });
+              for (let run = 0; run < reservedTirionRuns; run++) {
+                ledger.record(`fix:${row.id}:${run + 1}`, DEFAULT_COST_USD.assess, "estimate; Tirion did not report a cost");
+              }
+              results.push({ findingId: row.id, branch: fixBranch(row.id, baseSha), commit: null, passed: false, stoppedAt: null, ladder: [], pullRequest: null, detail: "the upgrade could not be completed; see fix.failed in the run log", author: "npm", tirionSession: null, tirionRuns: reservedTirionRuns });
               continue;
             }
-            if (res.tirionRuns > 0) ledger.record(`fix:${row.id}`, DEFAULT_COST_USD.assess, "estimate; Tirion did not report a cost");
+            for (let run = 0; run < (res.tirionRuns ?? 0); run++) ledger.record(`fix:${row.id}:${run + 1}`, DEFAULT_COST_USD.assess, "estimate; Tirion did not report a cost");
             results.push(res);
             log.append(signStatement(buildStatement(cfg.repoUrl, baseSha, {
               kind: "fix", statementId: row.statementId, finding: findingRef(item.finding, item.finding.package ? { name: item.finding.package.name, version: item.finding.package.version } : undefined),

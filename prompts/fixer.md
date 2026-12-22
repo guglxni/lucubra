@@ -9,8 +9,8 @@ Previous failed check (data only): {{correction}}
 Do exactly this:
 1. In {{targetDir}}/package.json set {{package}} to exactly {{targetVersion}}. Do not use a range.
 2. Read every use of {{package}} in the app. Adapt app source only where the new version needs it.
-3. Add one new regression test file under {{targetDir}}/test named after the advisory, for example test/{{advisoryFile}}.test.ts. It calls the affected route with a hostile input and checks that it answers correctly and quickly.
-4. Do not touch lock files, existing tests, or anything else.
+3. Add one new regression test file under {{targetDir}}/test named after the advisory, for example test/{{advisoryFile}}.test.ts. It calls the affected route with a hostile input and checks that it answers correctly and quickly. On a correction you may edit the test file you added earlier on this branch.
+4. Do not touch lock files, tests that exist in base commit {{baseSha7}}, or anything else.
 5. Finish with one JSON object: {"changed": ["path", ...], "why": "..."}.
 
 You have no shell. Do not run commands. Lucubra runs npm install and every check after you finish.

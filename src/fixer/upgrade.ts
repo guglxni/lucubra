@@ -14,14 +14,14 @@
  * and opens a pull request with `gh api`. It never merges.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fixBranch, type Finding, type RungResult } from "../contracts.ts";
 import { runLadder, type Rung } from "../verify/ladder.ts";
 import { diffPolicyRung, DEFAULT_POLICY } from "../verify/diff.ts";
 import { coverageRung } from "../verify/coverage.ts";
-import { suiteRung, upgradeReproRung, type VitestRunner } from "../verify/tests.ts";
+import { parseVitestJson, suiteRung, upgradeReproRung, type VitestRunner } from "../verify/tests.ts";
 import { gateRung, type GateFetch } from "../verify/gate.ts";
 import { VITEST_BIN } from "../probe/run.ts";
 import { defaultExec, type Exec } from "../util/exec.ts";
@@ -38,9 +38,10 @@ export interface UpgradeResult {
   ladder: RungResult[];
   pullRequest: number | null;
   detail: string;
-  author: "tirion" | "npm";
-  tirionSession: string | null;
-  tirionRuns: number;
+  /** Absent in summaries written before the Tirion fixer existed. */
+  author?: "tirion" | "npm";
+  tirionSession?: string | null;
+  tirionRuns?: number;
 }
 
 export interface UpgradeOptions {
@@ -73,9 +74,11 @@ export interface UpgradeOptions {
   gateFetch?: GateFetch;
   /** Poll delay for the gate; injected in tests. */
   sleep?: (ms: number) => Promise<void>;
+  /** Budget check before each Tirion run; false falls back to the npm path. */
+  mayRunTirion?: () => boolean;
 }
 
-const defaultGit = (args: string[], cwd: string, bin?: string) => execFileSync(bin ?? systemBin("git"), args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+export const defaultGit = (args: string[], cwd: string, bin?: string) => execFileSync(bin ?? systemBin("git"), args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
 
 type Git = (args: string[], cwd: string) => string;
 type Xyz = [number, number, number];
@@ -171,9 +174,9 @@ function priorAttempts(git: Git, wt: string, baseSha: string, commit: string, pa
 
 /** Vitest JSON for the target app's own tests, rooted at the worktree's target. */
 export function targetVitest(exec: Exec = defaultExec): VitestRunner {
-  return async (cwd) => {
+  return async (cwd, files) => {
     const out = join(mkdtempSync(join(tmpdir(), "lc-suite-")), "vitest.json");
-    const r = await exec(VITEST_BIN, ["run", "--root", cwd, "--reporter=json", "--outputFile", out], { cwd, timeoutMs: 10 * 60_000 });
+    const r = await exec(VITEST_BIN, ["run", "--root", cwd, "--reporter=json", "--outputFile", out, ...files], { cwd, timeoutMs: 10 * 60_000 });
     if (!existsSync(out)) throw new Error(r.spawnError ?? `vitest wrote no report (exit ${r.code}): ${r.stderr.trim().split("\n").slice(-2).join(" ")}`);
     return readFileSync(out, "utf8");
   };
@@ -222,11 +225,20 @@ function isAppSource(path: string): boolean {
 }
 
 /**
- * Tirion may change package.json, app source, and new files under test/. It may
- * not change lock files, existing tests or anything else. Returns the refusal
- * reason, or null when the change is allowed.
+ * Tirion may change package.json, app source, and test files under test/ that
+ * did not exist in baseSha. Tests already in baseSha, lock files and everything
+ * else are refused. Returns the refusal reason, or null when the change is
+ * allowed.
  */
-function checkTirionChanges(entries: readonly StatusEntry[], targetRel: string, packageName: string, version: string, targetDir: string): string | null {
+function checkTirionChanges(
+  entries: readonly StatusEntry[],
+  targetRel: string,
+  packageName: string,
+  version: string,
+  targetDir: string,
+  testExistsInBase: (repoPath: string) => boolean,
+  ownTests: Set<string>,
+): string | null {
   if (!packageVersionIs(targetDir, packageName, version)) {
     return `package.json does not set ${packageName} to exactly ${version}`;
   }
@@ -248,7 +260,10 @@ function checkTirionChanges(entries: readonly StatusEntry[], targetRel: string, 
     }
     if (isTestPath(rel)) {
       const isNew = (e.index === "?" && e.worktree === "?") || e.index === "A";
-      if (rel.startsWith("test/") && isNew) continue;
+      if (rel.startsWith("test/") && (isNew || ownTests.has(e.path) || !testExistsInBase(e.path))) {
+        ownTests.add(e.path);
+        continue;
+      }
       problems.push(`${e.path}: existing test changed`);
       continue;
     }
@@ -268,6 +283,22 @@ function restoreWorktree(git: Git, wt: string): void {
   try { git(["reset", "--hard", "HEAD"], wt); } catch { /* best effort */ }
   try { git(["clean", "-fd"], wt); } catch { /* best effort */ }
 }
+
+/** Session id from the newest commit on the branch that Tirion wrote. */
+function tirionSessionFromLog(log: string): string | null {
+  const m = /^Written by Tirion, session (.+?)\.\s*$/m.exec(log);
+  return m?.[1] ?? null;
+}
+
+function readTirionSession(git: Git, wt: string, baseSha: string, commit: string): string | null {
+  try {
+    return tirionSessionFromLog(git(["log", "--format=%B", `${baseSha}..${commit}`], wt));
+  } catch {
+    return null;
+  }
+}
+
+const statusArgs = ["status", "--porcelain", "--untracked-files=all"];
 
 type TirionAttempt =
   | { kind: "ok" }
@@ -315,6 +346,99 @@ async function waitForPullRequestGate(opts: {
   };
 }
 
+/** New test files on the branch, relative to the target app. */
+function addedTestFiles(git: Git, wt: string, baseSha: string, commit: string, targetRel: string): string[] {
+  let out: string;
+  try {
+    out = git(["diff", "--name-status", `${baseSha}..${commit}`], wt);
+  } catch {
+    return [];
+  }
+  const prefix = targetRel ? `${targetRel.replace(/\/+$/, "")}/` : "";
+  const files: string[] = [];
+  for (const raw of out.split("\n")) {
+    const line = raw.replace(/\r$/, "");
+    if (line.trim() === "") continue;
+    const [status, repoPath] = line.split("\t");
+    if (!status?.startsWith("A") || !repoPath) continue;
+    const rel = prefix ? (repoPath.startsWith(prefix) ? repoPath.slice(prefix.length) : null) : repoPath;
+    if (rel && rel.startsWith("test/") && isTestPath(rel)) files.push(rel);
+  }
+  return files;
+}
+
+/**
+ * Run Tirion's new tests against the old dependency in a scratch copy. This is
+ * information for the morning report, never a rung and never a reason to stop.
+ */
+async function newTestOnOldVersion(opts: {
+  git: Git;
+  exec: Exec;
+  wt: string;
+  wtTarget: string;
+  baseSha: string;
+  targetRel: string;
+  tests: string[];
+}): Promise<string | null> {
+  if (opts.tests.length === 0) return null;
+  const temp = realpathSync(mkdtempSync(join(tmpdir(), "lc-old-version-")));
+  try {
+    const copy = join(temp, "target-app");
+    cpSync(opts.wtTarget, copy, {
+      recursive: true,
+      filter: (src) => !/(^|[\\/])(node_modules|\.git)([\\/]|$)/.test(src),
+    });
+    const rel = opts.targetRel.replace(/\\/g, "/").replace(/\/+$/, "");
+    const prefix = rel ? `${rel}/` : "";
+    const baseFile = (name: string): string | null => {
+      try {
+        return opts.git(["show", `${opts.baseSha}:${prefix}${name}`], opts.wt);
+      } catch {
+        return null;
+      }
+    };
+    const basePackage = baseFile("package.json");
+    const baseLock = baseFile("package-lock.json");
+    if (basePackage === null || baseLock === null) {
+      return "could not check the new test on the old version: the base package.json or package-lock.json is missing";
+    }
+    writeFileSync(join(copy, "package.json"), basePackage);
+    writeFileSync(join(copy, "package-lock.json"), baseLock);
+    const ci = await opts.exec("npm", ["ci", "--ignore-scripts"], { cwd: copy, timeoutMs: 10 * 60_000 });
+    if (ci.spawnError || ci.code !== 0) {
+      return `could not check the new test on the old version: npm ci failed: ${ci.spawnError ?? ci.stderr.trim().split("\n").slice(-2).join(" ")}`;
+    }
+    const raw = await targetVitest(opts.exec)(copy, opts.tests);
+    const result = parseVitestJson(raw);
+    if (result.numTotalTests === 0) return "could not check the new test on the old version: vitest ran no tests";
+    return result.numFailedTests > 0 || !result.success
+      ? "the new test fails on the old version"
+      : "the new test also passes on the old version, so it does not prove the fix";
+  } catch (e) {
+    return `could not check the new test on the old version: ${e instanceof Error ? e.message : String(e)}`;
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+function pullRequestNumber(raw: string): number | null {
+  const text = raw.trim();
+  if (text === "") return null;
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    const rows = Array.isArray(parsed) ? parsed : [parsed];
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      const n = (row as { number?: unknown }).number;
+      if (typeof n === "number" && Number.isInteger(n) && n > 0) return n;
+    }
+  } catch {
+    // gh may have been asked for a bare number.
+  }
+  const n = Number(text);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
   const f = o.finding;
   const git: Git = o.git ?? ((args: string[], cwd: string) => defaultGit(args, cwd, o.gitBin));
@@ -360,8 +484,18 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
   let tirionFailure: string | null = null;
   let installed = pkg.version;
 
+  const testExistsInBase = (repoPath: string): boolean => {
+    try {
+      git(["cat-file", "-e", `${o.baseSha}:${repoPath}`], wt);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const ownTests = new Set<string>();
+
   const commitVersion = (version: string, writtenByTirion: boolean): string => {
-    git(["add", "-A", rel], wt);
+    git(rel ? ["add", "-A", rel] : ["add", "-A"], wt);
     // Lucubra's own commit: never signed with the operator's key, which at night may also wait for a passphrase.
     const args = ["-c", "user.name=Lucubra", "-c", "user.email=lucubra@users.noreply.github.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", `Upgrade ${pkg.name} to ${version} for ${f.id}`];
     if (writtenByTirion) args.push("-m", `Written by Tirion, session ${tirionSession ?? "unknown"}.`);
@@ -369,9 +503,18 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
     return git(["rev-parse", "HEAD"], wt);
   };
 
+  const hasChanges = (): boolean => parseStatus(git(statusArgs, wt)).length > 0;
+
   const tryTirion = async (version: string, correction: { rung: string; detail: string } | null): Promise<TirionAttempt> => {
     if (!o.tirion) return { kind: "deterministic" };
-    if (tirionRuns >= 2) return { kind: "fallback" };
+    if (tirionRuns >= 2) {
+      restoreWorktree(git, wt);
+      return { kind: "fallback" };
+    }
+    if (o.mayRunTirion && !o.mayRunTirion()) {
+      restoreWorktree(git, wt);
+      return { kind: "fallback" };
+    }
     tirionRuns++;
     let res: Awaited<ReturnType<TirionFix>>;
     try {
@@ -396,10 +539,10 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
     if (res.sessionId) tirionSession = res.sessionId;
     if (!res.ok) {
       tirionFailure = `tirion could not write the fix: ${res.error ?? "unknown error"}`;
-      author = "npm";
+      restoreWorktree(git, wt);
       return { kind: "fallback" };
     }
-    const problem = checkTirionChanges(parseStatus(git(["status", "--porcelain"], wt)), rel, pkg.name, version, wtTarget);
+    const problem = checkTirionChanges(parseStatus(git(statusArgs, wt)), rel, pkg.name, version, wtTarget, testExistsInBase, ownTests);
     if (problem) {
       restoreWorktree(git, wt);
       return { kind: "refused", detail: `tirion change refused: ${problem}` };
@@ -412,10 +555,15 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
     if (attempt.kind === "ok") {
       // Tirion already wrote package.json; this only writes the lock file.
       const npm = await exec("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: wtTarget, timeoutMs: 10 * 60_000 });
-      if (npm.spawnError || npm.code !== 0) return `npm install after the Tirion change failed: ${npm.spawnError ?? npm.stderr.trim().split("\n").slice(-2).join(" ")}`;
+      if (npm.spawnError || npm.code !== 0) {
+        restoreWorktree(git, wt);
+        return `npm install after the Tirion change failed: ${npm.spawnError ?? npm.stderr.trim().split("\n").slice(-2).join(" ")}`;
+      }
       return null;
     }
-    return install(version);
+    const failure = await install(version);
+    if (failure) restoreWorktree(git, wt);
+    return failure;
   };
 
   const resultWith = (over: Partial<UpgradeResult>): UpgradeResult => ({
@@ -438,6 +586,8 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
   let attempts: number;
   const tried: string[] = [];
   if (!restart) {
+    // A killed run may have left Tirion's half-made edits behind.
+    restoreWorktree(git, wt);
     const first = await tryTirion(f.fixedVersion, null);
     if (first.kind === "refused") {
       return resultWith({ commit: null, stoppedAt: "tirion", detail: first.detail, author, tirionSession, tirionRuns });
@@ -452,6 +602,11 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
     // Restart: the branch already has one or more commits, so continue from the
     // version installed there instead of reinstalling the first fixed version.
     // It also means Tirion already wrote the change: never call it again.
+    const priorSession = readTirionSession(git, wt, o.baseSha, commit);
+    if (priorSession !== null) {
+      author = "tirion";
+      tirionSession = priorSession;
+    }
     if (existsSync(join(wtTarget, "package-lock.json")) && !existsSync(join(wtTarget, "node_modules"))) {
       const ci = await exec("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: wtTarget, timeoutMs: 10 * 60_000 });
       if (ci.spawnError || ci.code !== 0) return { ...base, commit, detail: `npm ci on ${branch} failed: ${ci.spawnError ?? ci.stderr.trim().split("\n").slice(-2).join(" ")}` };
@@ -518,6 +673,14 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
     await scan();
   }
 
+  // Keep the author from any Tirion commit on the branch, even when a later
+  // follow-up was written by the deterministic npm path.
+  const branchSession = readTirionSession(git, wt, o.baseSha, commit);
+  if (branchSession !== null) {
+    author = "tirion";
+    tirionSession = branchSession;
+  }
+
   const finalVersion = installed;
   const triedNote = tried.length > 1 ? `; tried ${tried.join(", ")}` : "";
   const versionNoteText = `installed ${pkg.name}@${finalVersion}${triedNote}`;
@@ -540,22 +703,37 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
 
   // One correction: a failed suite or diff policy goes back to the Tirion that
   // wrote the change, with the failing rung's detail. Then the whole ladder
-  // runs again. Never more than two Tirion runs per finding.
-  const mayCorrect = author === "tirion" && !restart && tirionRuns < 2 && (ladder.stoppedAt === "suite" || ladder.stoppedAt === "diff_policy");
+  // runs again. Never more than two Tirion runs per finding. The closure keeps
+  // TypeScript from narrowing author to its initial value.
+  const mayCorrect = (() => author === "tirion")() && !restart && tirionRuns < 2 && (ladder.stoppedAt === "suite" || ladder.stoppedAt === "diff_policy");
+  let correctionNote: string | null = null;
   if (mayCorrect) {
     const failing = ladder.results.at(-1)!;
     const correction = await tryTirion(installed, { rung: failing.rung, detail: failing.detail });
     if (correction.kind === "refused") {
       return resultWith({ commit, stoppedAt: "tirion", ladder: ladder.results, detail: `${correction.detail}; ${versionNoteText}`, author, tirionSession, tirionRuns });
     }
-    const correctionFailure = await applyVersion(installed, correction);
-    if (correctionFailure) {
-      followUpFailure = [followUpFailure, correctionFailure].filter(Boolean).join("; ");
+    if (correction.kind === "fallback" || correction.kind === "deterministic") {
+      restoreWorktree(git, wt);
+      correctionNote = "the correction did not run; kept the first commit and the first ladder result";
+    } else if (!hasChanges()) {
+      restoreWorktree(git, wt);
+      correctionNote = "the correction changed nothing; kept the first commit and the first ladder result";
     } else {
-      commit = commitVersion(installed, correction.kind === "ok");
-      await scan();
-      diff = git(["diff", "-U0", `${o.baseSha}..${commit}`], wt);
-      ladder = await runLadder(rungsFor(diff));
+      const correctionFailure = await applyVersion(installed, correction);
+      if (correctionFailure) {
+        restoreWorktree(git, wt);
+        followUpFailure = [followUpFailure, correctionFailure].filter(Boolean).join("; ");
+        correctionNote = "the correction failed; kept the first commit and the first ladder result";
+      } else if (!hasChanges()) {
+        restoreWorktree(git, wt);
+        correctionNote = "the correction changed nothing; kept the first commit and the first ladder result";
+      } else {
+        commit = commitVersion(installed, correction.kind === "ok");
+        await scan();
+        diff = git(["diff", "-U0", `${o.baseSha}..${commit}`], wt);
+        ladder = await runLadder(rungsFor(diff));
+      }
     }
   }
 
@@ -564,59 +742,86 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
     ? `ladder passed through coverage on ${branch}; ${versionNoteText}`
     : `refused at ${ladder.stoppedAt}: ${ladder.results.at(-1)?.detail}; ${versionNoteText}`;
 
-  if (ladder.passed && mode === "local") {
-    ladder = {
-      ...ladder,
-      results: [...ladder.results, { rung: "gate", pass: true, detail: "the gate has not judged this branch because it was not pushed (local mode)" }],
-    };
+  const suitePassed = ladder.results.some((r) => r.rung === "suite" && r.pass);
+  const oldVersionNote = author === "tirion" && suitePassed
+    ? await newTestOnOldVersion({
+        git,
+        exec,
+        wt,
+        wtTarget,
+        baseSha: o.baseSha,
+        targetRel: rel,
+        tests: addedTestFiles(git, wt, o.baseSha, commit, rel),
+      })
+    : null;
+
+  if (mode === "local") {
+    detail += "; the gate has not judged this branch because it was not pushed (local mode)";
   }
 
-  if (ladder.passed && mode === "pr" && o.openPr) {
-    git(["push", "-q", "origin", `${branch}:${branch}`], wt);
-    const title = `Upgrade ${pkg.name} to ${finalVersion} (${f.id}${triedNote})`;
-    const pr = await exec(o.ghBin ?? systemBin("gh"), ["api", `repos/${o.openPr.owner}/${o.openPr.repo}/pulls`, "-f", `title=${title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=Lucubra upgrade for ${f.id}. Ladder: ${ladder.results.map((r) => `${r.rung} ${r.pass ? "pass" : "fail"}`).join(", ")}. The SonarQube gate runs on this pull request.`, "--jq", ".number"], { cwd: wt, timeoutMs: 2 * 60_000 });
-    if (pr.spawnError || pr.code !== 0) {
-      detail += `; pull request not created: ${pr.spawnError ?? pr.stderr.trim().split("\n").slice(-2).join(" ")}`;
-    } else {
-      pullRequest = Number(pr.stdout.trim()) || null;
-      detail += pullRequest ? `; opened pull request ${pullRequest}` : "; pull request not created";
+  if (ladder.passed && mode === "pr") {
+    if (!o.openPr) {
+      detail = `pull request not created: no GitHub owner and repository were configured; ${versionNoteText}`;
+      return resultWith({ commit, stoppedAt: "gate", ladder: ladder.results, detail });
     }
+    const gh = o.ghBin ?? systemBin("gh");
+    try {
+      git(["push", "-q", "origin", `${branch}:${branch}`], wt);
+    } catch (e) {
+      // Never forced: a rejected push means someone else changed the branch, and a person decides.
+      const reason = e instanceof Error ? e.message : String(e);
+      return resultWith({ commit, stoppedAt: "gate", ladder: ladder.results, detail: `could not push branch ${branch}: ${reason}; ${versionNoteText}` });
+    }
+
+    const existing = await exec(gh, ["api", `repos/${o.openPr.owner}/${o.openPr.repo}/pulls?head=${o.openPr.owner}:${branch}&state=all`], { cwd: wt, timeoutMs: 2 * 60_000 });
+    if (existing.spawnError || existing.code !== 0) {
+      const reason = existing.spawnError ?? existing.stderr.trim().split("\n").slice(-2).join(" ");
+      detail = `pull request lookup failed: ${reason || `gh exited ${existing.code}`}; ${versionNoteText}`;
+      return resultWith({ commit, stoppedAt: "gate", ladder: ladder.results, detail });
+    }
+    let pullRequestVerb = "opened";
+    pullRequest = pullRequestNumber(existing.stdout);
     if (pullRequest) {
-      let gate: RungResult;
-      if (!o.sonar?.projectKey) {
-        gate = { rung: "gate", pass: false, detail: "sonar.projectKey is missing, so the gate could not judge the pull request" };
-      } else {
-        gate = await waitForPullRequestGate({
-          projectKey: o.sonar.projectKey,
-          pullRequest,
-          ...(o.sonar.token ? { token: o.sonar.token } : {}),
-          ...(o.gateFetch ? { fetchText: o.gateFetch } : {}),
-          ...(o.sleep ? { sleep: o.sleep } : {}),
-        });
+      pullRequestVerb = "reused";
+      detail += `; reused pull request ${pullRequest}`;
+    } else {
+      const title = `Upgrade ${pkg.name} to ${finalVersion} (${f.id}${triedNote})`;
+      const pr = await exec(gh, ["api", `repos/${o.openPr.owner}/${o.openPr.repo}/pulls`, "-f", `title=${title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=Lucubra upgrade for ${f.id}. Ladder: ${ladder.results.map((r) => `${r.rung} ${r.pass ? "pass" : "fail"}`).join(", ")}. The SonarQube gate runs on this pull request.`, "--jq", ".number"], { cwd: wt, timeoutMs: 2 * 60_000 });
+      if (pr.spawnError || pr.code !== 0) {
+        const reason = pr.spawnError ?? pr.stderr.trim().split("\n").slice(-2).join(" ");
+        detail = `pull request not created: ${reason || `gh exited ${pr.code}`}; ${versionNoteText}`;
+        return resultWith({ commit, stoppedAt: "gate", ladder: ladder.results, detail });
       }
-      ladder = { ...ladder, results: [...ladder.results, gate], passed: gate.pass, stoppedAt: gate.pass ? null : "gate" };
-      detail = gate.pass
-        ? `ladder passed through coverage on ${branch}; ${versionNoteText}; ${gate.detail}`
-        : `refused at gate: ${gate.detail}; ${versionNoteText}`;
-      if (pullRequest) detail += `; pull request ${pullRequest}`;
+      pullRequest = pullRequestNumber(pr.stdout);
+      if (!pullRequest) {
+        detail = `pull request not created: gh returned no pull request number; ${versionNoteText}`;
+        return resultWith({ commit, stoppedAt: "gate", ladder: ladder.results, detail });
+      }
+      detail += `; opened pull request ${pullRequest}`;
     }
+    if (!o.sonar?.projectKey) {
+      detail = `refused at gate: sonar.projectKey is missing, so the gate could not judge pull request ${pullRequest}; ${versionNoteText}`;
+      return resultWith({ commit, stoppedAt: "gate", ladder: ladder.results, pullRequest, detail });
+    }
+    const gate = await waitForPullRequestGate({
+      projectKey: o.sonar.projectKey,
+      pullRequest,
+      ...(o.sonar.token ? { token: o.sonar.token } : {}),
+      ...(o.gateFetch ? { fetchText: o.gateFetch } : {}),
+      ...(o.sleep ? { sleep: o.sleep } : {}),
+    });
+    ladder = { ...ladder, results: [...ladder.results, gate], passed: gate.pass, stoppedAt: gate.pass ? null : "gate" };
+    detail = gate.pass
+      ? `ladder passed through coverage on ${branch}; ${versionNoteText}; ${gate.detail}`
+      : `refused at gate: ${gate.detail}; ${versionNoteText}`;
+    if (pullRequest) detail += `; ${pullRequestVerb} pull request ${pullRequest}`;
   }
 
+  if (correctionNote) detail += `; ${correctionNote}`;
+  if (oldVersionNote) detail += `; ${oldVersionNote}`;
   if (followUpFailure) detail += `; ${followUpFailure}`;
   if (tirionFailure) detail += `; ${tirionFailure}`;
-  return {
-    findingId: f.id,
-    branch,
-    commit,
-    passed: ladder.passed,
-    stoppedAt: ladder.stoppedAt,
-    ladder: ladder.results,
-    pullRequest,
-    detail,
-    author,
-    tirionSession,
-    tirionRuns,
-  };
+  return resultWith({ commit, passed: ladder.passed, stoppedAt: ladder.stoppedAt, ladder: ladder.results, pullRequest, detail });
 }
 
 function versionNote(version: string, tried: readonly string[], packageName: string): string {

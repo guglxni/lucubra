@@ -36,9 +36,12 @@ function fix(partial: Partial<UpgradeResult> & { findingId: string }): UpgradeRe
     commit: partial.commit === undefined ? "abcdef1234567890" : partial.commit,
     passed: partial.passed ?? true,
     stoppedAt: partial.stoppedAt === undefined ? null : partial.stoppedAt,
-    ladder: partial.ladder ?? [],
+    ladder: partial.ladder ?? (partial.passed === false ? [] : [{ rung: "gate", pass: true, detail: "quality gate passed; ready for a person to merge" }]),
     pullRequest: partial.pullRequest === undefined ? null : partial.pullRequest,
     detail: partial.detail ?? "ladder passed through coverage; installed semver@7.5.2",
+    author: partial.author ?? "npm",
+    tirionSession: partial.tirionSession === undefined ? null : partial.tirionSession,
+    tirionRuns: partial.tirionRuns ?? 0,
   };
 }
 
@@ -58,6 +61,7 @@ function summary(over: Partial<NightSummary> = {}): NightSummary {
     tirion: "2 claims checked",
     fixes: [],
     sonarTaint: { ran: true, detail: "queried SonarQube for 2 findings: 2 unknown", verdicts: [] },
+    sonarGate: { ran: true, status: "OK", detail: "quality gate passed", openIssues: {} },
     beliefs: { path: ".omega/beliefs.json", ok: true, detail: "rebuilt .omega/beliefs.json from the signed log" },
     ...over,
   };
@@ -144,8 +148,8 @@ describe("morning report", () => {
 
     expect(md).toContain("## Headline\n\nSeven alerts came in: five were noise, two are real, and both have a tested fix waiting.");
     expect(md).toContain("## Needs you");
-    expect(md).toContain("Merge branch lc/GHSA-c2qf-rxjj-qqgw/abcdef1 for GHSA-c2qf-rxjj-qqgw (semver@7.5.2): the ladder passed.");
-    expect(md).toContain("## What went wrong\n\n- Nothing broke: 1 cycle completed, no failures recorded.");
+    expect(md).toContain("Merge branch lc/GHSA-c2qf-rxjj-qqgw/abcdef1 for GHSA-c2qf-rxjj-qqgw (semver@7.5.2, a plain npm upgrade). It passed our checks.");
+    expect(md).toContain("## What went wrong\n\nA dull night, which is the goal.\n\n- Nothing broke: 1 cycle completed, no failures recorded.");
     expect(md).toContain("## What we let you sleep through");
     const sleep = md.split("## What we let you sleep through")[1]!.split("## Who did what")[0]!;
     expect(sleep.match(/^- /gm)).toHaveLength(2);
@@ -220,8 +224,8 @@ describe("morning report", () => {
     const s = summary({ findings, tirion: "7 claims checked" });
     const md = reportMarkdown(s, readShift(cleanLog));
     expect(md).toContain("Seven alerts came in, and all seven were noise.");
-    expect(md).toContain("## Needs you\n\nNothing needs you.");
-    expect(md).toContain("## What went wrong\n\n- Nothing broke: 1 cycle completed, no failures recorded.");
+    expect(md).toContain("## Needs you\n\nThe desk is clear. Finish your coffee.\n\nNothing needs you.");
+    expect(md).toContain("## What went wrong\n\nA dull night, which is the goal.\n\n- Nothing broke: 1 cycle completed, no failures recorded.");
   });
 
   it("escapes hostile strings in every HTML section", () => {
@@ -295,5 +299,53 @@ describe("morning report", () => {
     expect(md).toContain("No run log was available, so crew activity is unknown.");
     expect(html).toContain("No run log was available, so there is no timeline.");
     expect(reportText(s, null, "2026-12-22").length).toBeLessThanOrEqual(1200);
+  });
+
+  it("names who wrote each fix and carries the gate answers", () => {
+    const s = summary({
+      fixes: [
+        fix({ findingId: "GHSA-a", author: "tirion", ladder: [{ rung: "gate", pass: true, detail: "quality gate passed; ready for a person to merge" }] }),
+        fix({ findingId: "GHSA-b", author: "npm", ladder: [] }),
+      ],
+      sonarGate: { ran: true, status: "OK", detail: "quality gate passed", openIssues: { CRITICAL: 2, MAJOR: 1 } },
+    });
+    const md = reportMarkdown(s, readShift(cleanLog));
+    expect(md).toContain("written by Tirion");
+    expect(md).toContain("quality gate passed; ready for a person to merge");
+    expect(md).toContain("a plain npm upgrade");
+    expect(md).toContain("SonarQube has not judged this branch; it was not pushed");
+    expect(md).toContain("1 written by Tirion, 1 a plain npm upgrade");
+    expect(md).toContain("main gate OK; 3 open issues");
+  });
+
+  it("puts red and unknown gates under What went wrong", () => {
+    const s = summary({
+      fixes: [fix({ findingId: "GHSA-red", author: "npm", ladder: [{ rung: "gate", pass: false, detail: "quality gate ERROR" }] })],
+      sonarGate: { ran: false, status: "unknown", detail: "gate request failed", openIssues: {} },
+    });
+    const md = reportMarkdown(s, readShift(cleanLog));
+    const wrong = md.split("## What went wrong")[1]!.split("## What we let you sleep through")[0]!;
+    expect(wrong).toContain("SonarQube main gate unknown");
+    expect(wrong).toContain("quality gate ERROR");
+  });
+
+  it("treats an unjudged local fix as unknown in What went wrong", () => {
+    const s = summary({ fixes: [fix({ findingId: "GHSA-local", ladder: [] })] });
+    const md = reportMarkdown(s, readShift(cleanLog));
+    const wrong = md.split("## What went wrong")[1]!.split("## What we let you sleep through")[0]!;
+    expect(wrong).toContain("SonarQube has not judged the fix for GHSA-local: never pushed.");
+  });
+
+  it("treats a missing sonarGate and author in an old summary as unknown", () => {
+    const oldFix = fix({ findingId: "GHSA-old" });
+    delete (oldFix as Partial<UpgradeResult>).author;
+    const s = summary({ fixes: [oldFix] });
+    delete (s as Partial<NightSummary>).sonarGate;
+    const md = reportMarkdown(s);
+    expect(md).toContain("writer unknown");
+    expect(md).toContain("main gate unknown; open issue count unknown");
+    expect(md).not.toContain("The log has the details.");
+    expect(md).not.toContain("Still on the clock.");
+    expect(md).not.toContain("Two things need you.");
   });
 });
