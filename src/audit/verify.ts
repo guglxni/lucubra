@@ -8,11 +8,14 @@ import { EvidenceLog } from "./log.ts";
 import { consistencyProof, fromHex, inclusionProof, rootFromLeafHashes, toHex, verifyConsistency, verifyInclusion } from "./merkle.ts";
 import { Statement } from "./statement.ts";
 import { verifyTreeHead } from "./sth.ts";
+import { systemBin } from "../util/bin.ts";
 
 export interface VerifyOptions {
   /** Git checkout of the target repo; enables the fixed-commit ancestry check. */
   repoDir?: string;
   mainRef?: string;
+  /** Explicit git binary; defaults to the first system git. */
+  gitBin?: string;
 }
 
 export interface VerifyReport {
@@ -107,7 +110,7 @@ export function verifyLog(root: string, trusted: readonly KeyObject[], opts: Ver
       continue;
     }
     try {
-      execFileSync("git", ["-C", opts.repoDir, "merge-base", "--is-ancestor", digest.gitCommit, opts.mainRef ?? "main"], { stdio: "ignore" });
+      execFileSync(opts.gitBin ?? systemBin("git"), ["-C", opts.repoDir, "merge-base", "--is-ancestor", digest.gitCommit, opts.mainRef ?? "main"], { stdio: "ignore" });
     } catch {
       failures.push(`leaf ${index}: commit ${digest.gitCommit.slice(0, 7)} is not an ancestor of ${opts.mainRef ?? "main"}`);
     }

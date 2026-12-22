@@ -4,7 +4,7 @@
  * result into an OracleVerdict. A probe that fails reached the vulnerable code.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { OracleVerdict, parseHandOff, type Finding } from "../contracts.ts";
@@ -60,7 +60,9 @@ export function writeProbes(target: ProbeTarget, findings: readonly Finding[]): 
   return { files, skipped };
 }
 
-export async function runProbes(target: ProbeTarget, findings: readonly Finding[], opts: { exec?: Exec; vitestBin?: string; timeoutMs?: number } = {}): Promise<Map<string, ProbeOutcome>> {
+export async function runProbes(given: ProbeTarget, findings: readonly Finding[], opts: { exec?: Exec; vitestBin?: string; timeoutMs?: number } = {}): Promise<Map<string, ProbeOutcome>> {
+  // Vitest finds no test files when its root is reached through a symlink, such as macOS's /var temp folder.
+  const target: ProbeTarget = { ...given, dir: realpathSync(given.dir) };
   const { files, skipped } = writeProbes(target, findings);
   const out = new Map<string, ProbeOutcome>();
   for (const id of skipped) out.set(id, { advisoryId: id, status: "skipped", hits: [], calls: 0, detail: "no curated entry points for this advisory" });

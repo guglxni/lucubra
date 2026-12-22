@@ -3,10 +3,14 @@
  * The runner is injected so tests never spawn a real process.
  */
 import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import type { RungResult } from "../contracts.ts";
 import { sha256Hex } from "./artifact.ts";
 import { byCodeUnit } from "../util/order.ts";
+
+/** The repo's own Vitest CLI, run by this Node binary instead of npx through PATH. */
+export const VITEST_ENTRY = fileURLToPath(new URL("../../node_modules/vitest/vitest.mjs", import.meta.url));
 
 export const VitestJson = z.object({
   numTotalTests: z.number().int(),
@@ -28,7 +32,7 @@ export type VitestRunner = (cwd: string, files: string[]) => Promise<string>;
 
 export const defaultVitestRunner: VitestRunner = (cwd, files) =>
   new Promise((resolve, reject) => {
-    execFile("npx", ["vitest", "run", "--reporter=json", ...files], { cwd, maxBuffer: 64 * 1024 * 1024 }, (err, stdout) => {
+    execFile(process.execPath, [VITEST_ENTRY, "run", "--reporter=json", ...files], { cwd, maxBuffer: 64 * 1024 * 1024 }, (err, stdout) => {
       // Vitest exits 1 when tests fail; the JSON is still on stdout.
       if (stdout.trim().startsWith("{")) resolve(stdout);
       else reject(err ?? new Error("vitest produced no JSON"));

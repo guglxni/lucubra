@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { z } from "zod";
 import { Finding, parseHandOff } from "../contracts.ts";
 import { compareVersions, parseVersion } from "../util/semver.ts";
+import { systemBin } from "../util/bin.ts";
 
 const OsvEvent = z.object({ introduced: z.string().optional(), fixed: z.string().optional(), last_affected: z.string().optional() }).passthrough();
 
@@ -133,9 +134,16 @@ export function parseOsvScannerJson(raw: unknown): { findings: ScoutFinding[]; s
  * --no-ignore matters: fix branches are checked out under wt/, which .gitignore lists, and without the
  * flag the scanner skips the whole worktree and exits 128 with "No package sources found".
  */
-export function runOsvScanner(dir: string, bin = "osv-scanner"): { findings: ScoutFinding[]; skipped: string[] } {
-  const r = spawnSync(bin, ["scan", "source", "-r", "--no-ignore", dir, "--format", "json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  if (r.error) throw new Error(`could not run ${bin}: ${r.error.message}`);
-  if (r.status !== 0 && r.status !== 1) throw new Error(`${bin} exited ${r.status}: ${r.stderr.slice(0, 500)}`);
+export function runOsvScanner(dir: string, bin?: string): { findings: ScoutFinding[]; skipped: string[] } {
+  const label = bin ?? "osv-scanner";
+  let program: string;
+  try {
+    program = bin ?? systemBin("osv-scanner");
+  } catch (e) {
+    throw new Error(`could not run ${label}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const r = spawnSync(program, ["scan", "source", "-r", "--no-ignore", dir, "--format", "json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (r.error) throw new Error(`could not run ${label}: ${r.error.message}`);
+  if (r.status !== 0 && r.status !== 1) throw new Error(`${label} exited ${r.status}: ${r.stderr.slice(0, 500)}`);
   return parseOsvScannerJson(JSON.parse(r.stdout));
 }
