@@ -39,7 +39,7 @@ export async function tirionRefuterVerdict(opts: {
     package: f.package?.name ?? "(unknown)",
     argument: "the arguments of those functions",
   });
-  const run = await runTirion({ prompt, promptName: `refuter-${f.id}-${opts.baseSha.slice(0, 7)}`, cwd: opts.targetDir, outDir: opts.outDir, timeoutSec: 600, readOnly: true, ...(opts.exec ? { exec: opts.exec } : {}) });
+  const run = await runTirion({ prompt, promptName: `refuter-${f.id}-${opts.baseSha.slice(0, 7)}`, cwd: opts.targetDir, outDir: opts.outDir, timeoutSec: 600, access: "read", ...(opts.exec ? { exec: opts.exec } : {}) });
   const base = { oracle: "tirion_refuter" as const, kind: "model_judge" as const, observedAt: opts.now().toISOString(), baseSha: opts.baseSha };
   const sessionId = run.result?.session_id;
   if (!run.ok) {

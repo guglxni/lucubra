@@ -18,10 +18,14 @@ const GateResponse = z.object({
   }),
 });
 
-export type GateFetch = (url: string, token: string) => Promise<string>;
+type GateStatus = z.infer<typeof GateResponse>["projectStatus"];
+
+/** Token is optional: public SonarQube projects answer without authentication. */
+export type GateFetch = (url: string, token?: string) => Promise<string>;
 
 export const defaultGateFetch: GateFetch = async (url, token) => {
-  const res = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
+  const t = token?.trim();
+  const res = await fetch(url, t ? { headers: { authorization: `Bearer ${t}` } } : {});
   if (!res.ok) throw new Error(`SonarQube returned ${res.status} for ${url}`);
   return res.text();
 };
@@ -31,8 +35,21 @@ export function gateUrl(projectKey: string, pullRequest: number, base = SONAR_CL
   return `${base}/api/qualitygates/project_status?${q}`;
 }
 
+export function branchGateUrl(projectKey: string, branch: string, base = SONAR_CLOUD): string {
+  const q = new URLSearchParams({ projectKey, branch });
+  return `${base}/api/qualitygates/project_status?${q}`;
+}
+
+function parseGate(raw: string): GateStatus {
+  return GateResponse.parse(JSON.parse(raw)).projectStatus;
+}
+
+export function gateStatusFromResponse(raw: string): GateStatus["status"] {
+  return parseGate(raw).status;
+}
+
 export function gateFromResponse(raw: string): RungResult {
-  const g = GateResponse.parse(JSON.parse(raw)).projectStatus;
+  const g = parseGate(raw);
   const failing = (g.conditions ?? []).filter((c) => c.status === "ERROR").map((c) => `${c.metricKey}=${c.actualValue ?? "?"} (limit ${c.errorThreshold ?? "?"})`);
   return {
     rung: "gate",
@@ -42,9 +59,17 @@ export function gateFromResponse(raw: string): RungResult {
   };
 }
 
-export async function gateRung(projectKey: string, pullRequest: number, token: string, fetchText: GateFetch = defaultGateFetch, base = SONAR_CLOUD): Promise<RungResult> {
+export async function gateRung(projectKey: string, pullRequest: number, token?: string, fetchText: GateFetch = defaultGateFetch, base = SONAR_CLOUD): Promise<RungResult> {
   return gateFromResponse(await fetchText(gateUrl(projectKey, pullRequest, base), token));
 }
+
+/** Quality gate for a branch, used by the night's sonar-gate step. */
+export async function gateRungForBranch(projectKey: string, branch: string, token?: string, fetchText: GateFetch = defaultGateFetch, base = SONAR_CLOUD): Promise<RungResult> {
+  return gateFromResponse(await fetchText(branchGateUrl(projectKey, branch, base), token));
+}
+
+/** Alias used in prose: the branch gate rung. */
+export const branchGateRung = gateRungForBranch;
 
 /** Arguments for `gh` to merge after a green gate. */
 export function mergeArgs(owner: string, repo: string, pullNumber: number, sha: string): string[] {

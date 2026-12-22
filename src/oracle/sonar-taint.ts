@@ -3,8 +3,8 @@
  *
  * SonarQube analyses the app's own source, not the inside of a dependency.
  * A taint issue therefore says something about reachability only when its
- * sink line uses the advisory's package. No issue, no token or an API error
- * is "unknown", never "not_reachable".
+ * sink line uses the advisory's package. No issue or an API error is
+ * "unknown", never "not_reachable". Public projects are queried without a token.
  */
 import { readFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
@@ -506,14 +506,14 @@ export interface SonarTaintOptions extends TaintVerdictContext {
   maxPages?: number;
 }
 
-function redact(text: string, token: string): string {
+function redact(text: string, token?: string): string {
   return token ? text.split(token).join("[redacted]") : text;
 }
 
 /**
  * Fetch the project's open issues and turn them into an OracleVerdict.
- * Missing token or an API error is "unknown" with the reason, and the token
- * is redacted from any error text before it reaches the verdict.
+ * An API error is "unknown" with the reason, and a token is redacted from any
+ * error text before it reaches the verdict.
  */
 export async function sonarTaintVerdict(f: Finding, opts: SonarTaintOptions): Promise<OracleVerdict> {
   const base = {
@@ -522,19 +522,7 @@ export async function sonarTaintVerdict(f: Finding, opts: SonarTaintOptions): Pr
     observedAt: opts.now.toISOString(),
     baseSha: opts.baseSha,
   };
-  const token = opts.token?.trim();
-  if (!token) {
-    return parseHandOff(
-      OracleVerdict,
-      {
-        ...base,
-        verdict: "unknown",
-        evidenceRef: "sonar:no-token",
-        detail: "SonarQube token is not set, so taint issues were not queried",
-      },
-      "oracle.sonar-taint",
-    );
-  }
+  const token = opts.token?.trim() || undefined;
 
   try {
     const result = await fetchOpenIssues({

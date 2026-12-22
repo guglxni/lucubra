@@ -38,14 +38,20 @@ export function fillTemplate(template: string, values: Record<string, string>): 
   return template.replace(/\{\{(\w+)\}\}/g, (m, k: string) => (k in values ? values[k]! : m));
 }
 
+export type TirionAccess = "read" | "edit";
+
 export async function runTirion(opts: {
   prompt: string;
   promptName: string;
   cwd: string;
   outDir: string;
   timeoutSec?: number;
-  /** Run with read and search tools only: ask mode with the shell tool denied. */
-  readOnly?: boolean;
+  /**
+   * "read": ask mode with the shell tool denied, for reviewers.
+   * "edit": the shell tool denied, but file edits allowed, for the fixer.
+   * Omitted: no extra flags.
+   */
+  access?: TirionAccess;
   bin?: string;
   exec?: Exec;
 }): Promise<TirionRun> {
@@ -55,12 +61,17 @@ export async function runTirion(opts: {
   writeFileSync(promptFile, opts.prompt);
   const exec = opts.exec ?? defaultExec;
   const timeout = opts.timeoutSec ?? 900;
+  const accessArgs = opts.access === "read"
+    ? ["--mode", "ask", "--deny-tool", "shell"]
+    : opts.access === "edit"
+      ? ["--deny-tool", "shell"]
+      : [];
   const r = await exec(opts.bin ?? "tirion", [
     "-p", `@${promptFile}`,
     "--cd", opts.cwd,
     "--format", "result-json",
     "--prompt-permission-mode", "fail-on-ask",
-    ...(opts.readOnly ? ["--mode", "ask", "--deny-tool", "shell"] : []),
+    ...accessArgs,
     "--timeout", String(timeout),
     "--output-last-message", lastFile,
   ], { cwd: opts.cwd, timeoutMs: (timeout + 60) * 1000 });
