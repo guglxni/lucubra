@@ -15,7 +15,7 @@ The rules ask the video to show three things: building with Tirion, the agents r
 | 2:40 to 2:55 | SonarQube project page, gate green on `main` | "SonarQube judges the code. When it went red on us, we fixed the code, not the gate." |
 | 2:55 to 3:00 | Repo link | "Tirion builds, Omega runs the night, SonarQube keeps it honest. Lucubra." |
 
-A story worth a sentence if there is room: Tirion, as refuter, noticed that our own probe could not see some lodash calls, so an all-clear rested on a blind check. We fixed the probe.
+A story worth a sentence if there is room: in a rehearsal, Tirion as refuter found an attack path through a template that a lodash all-clear had missed. Following that up showed our own probe had been blind to every lodash call. We fixed the probe, and it must now prove it can see before its answer counts.
 
 Only if it has really happened before recording: a fix pull request with the SonarQube gate result on it. Do not say it otherwise.
 

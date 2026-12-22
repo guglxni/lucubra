@@ -663,12 +663,20 @@ function crewLines(s: NightSummary, shift: ShiftFacts | null): string[] {
   return lines.length > 0 ? lines : ["No crew step was recorded in the run log."];
 }
 
+/** Escapes a line, then turns its `code` spans into code elements. An unpaired backtick stays as it is. */
+function escWithCode(line: string): string {
+  const parts = esc(line).split("`");
+  if (parts.length % 2 === 0) return esc(line);
+  return parts.map((part, i) => (i % 2 === 1 ? `<code>${part}</code>` : part)).join("");
+}
+
 function shiftLines(s: NightSummary, shift: ShiftFacts | null, timeZone?: string): string[] {
   const hasLog = shift !== null && shift.eventCount > 0;
   const soFar = shift?.inProgress ? " so far" : "";
   const hours = shift && shift.eventCount > 0 ? (shift.durationMs / 3600_000).toFixed(1) : null;
+  const running = shift?.cycles.filter((c) => c.status === "in_progress").length ?? 0;
   const cycles = shift && shift.eventCount > 0
-    ? `${shift.cyclesStarted} started, ${shift.cyclesSucceeded} succeeded, ${shift.cyclesFailed} failed, ${shift.cyclesReplayed} replayed`
+    ? `${shift.cyclesStarted} started, ${shift.cyclesSucceeded} succeeded, ${shift.cyclesFailed} failed, ${shift.cyclesReplayed} replayed${running > 0 ? `, ${running} still running when this was written` : ""}`
     : "unknown";
   const restarts = shift && shift.eventCount > 0 ? String(shift.restarts.length) : "unknown";
   const first = hasLog
@@ -884,8 +892,8 @@ export function reportHtml(s: NightSummary, shift: ShiftFacts | null = null, tim
   const trouble = nightHadTrouble(s, shift);
   const needsHtml = needs.length === 0
     ? "<p>Nothing needs you.</p>"
-    : `<ul class="needs">${needs.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`;
-  const wrongHtml = `<ul>${wrong.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`;
+    : `<ul class="needs">${needs.map((item) => `<li>${escWithCode(item)}</li>`).join("")}</ul>`;
+  const wrongHtml = `<ul>${wrong.map((item) => `<li>${escWithCode(item)}</li>`).join("")}</ul>`;
   const sleepHtml = sleep.length === 0
     ? "<p>No findings were cleared as not affected.</p>"
     : `<ul>${sleep.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`;

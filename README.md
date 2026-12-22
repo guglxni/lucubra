@@ -46,6 +46,7 @@ Read in this order if you are a person. AI coding agents start at [AGENTS.md](AG
 | [docs/math/](docs/math/README.md) | The math: reachability, oracle fusion, temporal validity, prioritisation, Merkle proofs, verification ladder, evaluation |
 | [docs/HACKATHON.md](docs/HACKATHON.md) | Rules, judging lines, prizes and the submission checklist |
 | [docs/DEMO.md](docs/DEMO.md) | The 3-minute demo script and the pull-the-plug test |
+| [docs/SOCIAL.md](docs/SOCIAL.md) | Drafts of the social posts |
 | [docs/FIELD.md](docs/FIELD.md) | What the other Night Shift entries build and how Lucubra differs |
 | [docs/VERIFICATION-LOG.md](docs/VERIFICATION-LOG.md) | What was checked against the live source on 18 Dec 2026, and what is still open |
 | [.agents/skills/](.agents/skills/) | Task skills for Tirion (and Claude Code via `.claude/skills`) |

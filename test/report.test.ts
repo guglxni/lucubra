@@ -318,6 +318,20 @@ describe("morning report", () => {
     expect(md).toContain("main gate OK; 3 open issues");
   });
 
+  it("shows commands as code, stays escaped, and does not call a running cycle a failure", () => {
+    const running = readShift([
+      JSON.stringify({ ts: "2026-12-22T19:30:00.000Z", event: "night.resume" }),
+      JSON.stringify({ ts: "2026-12-22T19:30:00.000Z", event: "cycle.start", cycle: 0 }),
+    ].join("\n"));
+    const s = summary({ fixes: [fix({ findingId: "GHSA-a", branch: "lc/<b>/1" })] });
+    const html = reportHtml(s, running, "UTC");
+    const needs = html.split('<ul class="needs">')[1]!.split("</ul>")[0]!;
+    expect(needs).toContain("<code>git diff ");
+    expect(needs).not.toContain("`");
+    expect(needs).not.toContain("<b>");
+    expect(reportMarkdown(s, running)).toContain("0 replayed, 1 still running when this was written;");
+  });
+
   it("admits when Tirion could not write a fix and npm did it instead", () => {
     const s = summary({
       fixes: [fix({ findingId: "GHSA-a", author: "npm", tirionRuns: 1, detail: "ladder passed; tirion could not write the fix: provider timed out; more" })],
