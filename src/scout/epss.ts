@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { parseHandOff } from "../contracts.ts";
+import { byCodeUnit } from "../util/order.ts";
 import { cachedText, type Fetcher } from "./cache.ts";
 
 export const EPSS_API = "https://api.first.org/data/v1/epss";
@@ -52,7 +53,7 @@ export function parseEpssApi(raw: unknown): Map<string, EpssScore> {
 }
 
 export async function loadEpssForCves(cves: string[], cacheDir: string, day: string, fetcher?: Fetcher): Promise<Map<string, EpssScore>> {
-  const ids = [...new Set(cves.filter((c) => /^CVE-\d{4}-\d+$/.test(c)))].sort();
+  const ids = [...new Set(cves.filter((c) => /^CVE-\d{4}-\d+$/.test(c)))].sort(byCodeUnit);
   if (ids.length === 0) return new Map();
   const url = `${EPSS_API}?cve=${ids.join(",")}`;
   const name = `epss-${Buffer.from(ids.join(",")).toString("base64url").slice(0, 40)}.json`;

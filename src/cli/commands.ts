@@ -14,12 +14,13 @@ import { verifyLog } from "../audit/verify.ts";
 import { loadKev } from "../scout/kev.ts";
 import { loadEpssForCves } from "../scout/epss.ts";
 import { runOsvScanner } from "../scout/osv.ts";
-import { runNight, scoutFromFile, type NightConfig, type NightDeps, type NightSummary } from "../night.ts";
+import { runNight, scoutFromFile, DURABLE_STEP_IDS, type NightConfig, type NightDeps, type NightSummary } from "../night.ts";
 import { beliefAsOf, beliefHistory, openBeliefs, rebuildFromLog } from "../memory/beliefs.ts";
 import { createSerialQueue } from "../trigger/queue.ts";
 import { createWebhookServer, type SonarAnalysis } from "../trigger/webhook.ts";
 import { writeReport } from "../report/morning.ts";
 import { tirionReady } from "../tirion/headless.ts";
+import { nightLabel } from "../util/label.ts";
 
 export function today(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -66,6 +67,14 @@ export async function nightCommand(argv: string[]): Promise<number> {
     strict: true,
   });
   const root = resolve(values.root!);
+  if (values.date !== undefined) {
+    try {
+      nightLabel(values.date);
+    } catch (e) {
+      console.error(e instanceof Error ? e.message : String(e));
+      return 2;
+    }
+  }
   const config = loadConfig(join(root, values.config!));
   if (values["budget-usd"]) config.budgetUsd = Number(values["budget-usd"]);
   const kp = keyPath(values.key);
@@ -307,7 +316,13 @@ export async function serveCommand(argv: string[]): Promise<number> {
 export function reportCommand(argv: string[]): number {
   const { values } = parseArgs({ args: argv, options: { root: { type: "string", default: "." }, date: { type: "string" } }, strict: true });
   const root = resolve(values.root!);
-  const date = values.date ?? nightDate();
+  let date: string;
+  try {
+    date = nightLabel(values.date ?? nightDate());
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 2;
+  }
   const file = join(root, "runs", `${date}.summary.json`);
   if (!existsSync(file)) {
     console.error(`no summary for ${date} at runs/${date}.summary.json; run lucubra night first`);
@@ -343,23 +358,45 @@ export async function plugTestCommand(argv: string[]): Promise<number> {
   });
   const root = resolve(values.root!);
   const bin = resolve(join(import.meta.dirname, "..", "..", "bin", "lucubra.ts"));
-  const date = values.date ?? nightDate();
-  const common = ["night", "--root", root, "--date", date, "--tirion", "off", "--fix", "off", ...(values.key ? ["--key", values.key] : []), ...(values["osv-json"] ? ["--osv-json", resolve(values["osv-json"])] : []), ...(values.offline ? ["--offline"] : [])];
+  let date: string;
+  try {
+    date = nightLabel(values.date ?? nightDate());
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 2;
+  }
+  const step = values.step!;
+  if (!(DURABLE_STEP_IDS as readonly string[]).includes(step)) {
+    console.error(`--step must be one of: ${DURABLE_STEP_IDS.join(", ")}`);
+    return 2;
+  }
+  const kp = keyPath(values.key);
+  const childKey = values.key !== undefined && values.key !== "" ? resolve(kp) : kp;
+  const common = [
+    "night",
+    `--root=${root}`,
+    `--date=${date}`,
+    "--tirion", "off",
+    "--fix", "off",
+    ...(values.key ? [`--key=${childKey}`] : []),
+    ...(values["osv-json"] ? [`--osv-json=${resolve(values["osv-json"])}`] : []),
+    ...(values.offline ? ["--offline"] : []),
+  ];
   const before = existsSync(join(root, "evidence")) ? leafCount(root) : 0;
   const headsBefore = existsSync(join(root, "evidence")) ? new EvidenceLog(root).treeHeads() : [];
 
-  console.log(`plug-test: starting a night and killing it inside the ${values.step} step`);
+  console.log(`plug-test: starting a night and killing it inside the ${step} step`);
   const killed = await new Promise<{ pid: number; code: number | null; signal: NodeJS.Signals | null }>((done) => {
-    const child = spawn(process.execPath, [bin, ...common, "--pause-in", values.step!], { cwd: root, stdio: ["ignore", "ignore", "pipe"] });
+    const child = spawn(process.execPath, [bin, ...common, `--pause-in=${step}`], { cwd: root, stdio: ["ignore", "ignore", "pipe"] });
     let err = "";
     child.stderr.on("data", (d) => {
       err += d;
-      if (err.includes(`pausing inside step ${values.step}`)) child.kill("SIGKILL");
+      if (err.includes(`pausing inside step ${step}`)) child.kill("SIGKILL");
     });
     child.on("exit", (code, signal) => done({ pid: child.pid ?? -1, code, signal }));
   });
   if (killed.signal !== "SIGKILL") {
-    console.log(`FAIL: the night ended on its own (exit ${killed.code}) before reaching ${values.step}`);
+    console.log(`FAIL: the night ended on its own (exit ${killed.code}) before reaching ${step}`);
     return 1;
   }
   const midLeaves = leafCount(root);

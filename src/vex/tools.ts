@@ -15,6 +15,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { defaultExec, type Exec } from "../util/exec.ts";
+import { byCodeUnit } from "../util/order.ts";
 import { serializeVex, VexDocument } from "./openvex.ts";
 
 export interface ToolCheck { ran: boolean; ok: boolean; detail: string }
@@ -77,8 +78,8 @@ export async function grypeWithVex(targetDir: string, vexFile: string, opts: { e
   if (r.code !== 0) return { ran: true, ok: false, detail: `grype exited ${r.code}: ${r.stderr.trim().slice(-300)}`, matches: [], suppressed: [] };
   try {
     const doc = JSON.parse(r.stdout) as { matches?: { vulnerability: { id: string } }[]; ignoredMatches?: { vulnerability: { id: string } }[] };
-    const matches = [...new Set((doc.matches ?? []).map((m) => m.vulnerability.id))].sort();
-    const suppressed = [...new Set((doc.ignoredMatches ?? []).map((m) => m.vulnerability.id))].sort();
+    const matches = [...new Set((doc.matches ?? []).map((m) => m.vulnerability.id))].sort(byCodeUnit);
+    const suppressed = [...new Set((doc.ignoredMatches ?? []).map((m) => m.vulnerability.id))].sort(byCodeUnit);
     return { ran: true, ok: true, detail: `grype: ${matches.length} active, ${suppressed.length} suppressed by the VEX feed`, matches, suppressed };
   } catch (e) {
     return { ran: true, ok: false, detail: `grype output unreadable: ${(e as Error).message}`, matches: [], suppressed: [] };

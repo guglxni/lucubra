@@ -31,7 +31,7 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-interface PackageBindings {
+export interface PackageBindings {
   /** Default imports and plain require: callable, and entry points hang off them. */
   values: Set<string>;
   /** Namespace imports and submodule defaults: entry points hang off them. */
@@ -46,10 +46,12 @@ function emptyBindings(): PackageBindings {
   return { values: new Set(), namespaces: new Set(), named: new Map(), submodules: new Map() };
 }
 
-function namedPairs(clause: string, separator: "as" | ":"): [string, string][] {
+export function namedPairs(clause: string, separator: "as" | ":"): [string, string][] {
   const pairs: [string, string][] = [];
   for (const raw of clause.split(",")) {
-    let part = raw.trim().replace(/\s*=\s*[\s\S]*$/, "").trim();
+    let part = raw.trim();
+    const eq = part.indexOf("=");
+    if (eq !== -1) part = part.slice(0, eq).trim();
     if (!part || /^type\b/.test(part)) continue;
     const aliased = separator === "as"
       ? /^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/.exec(part)
@@ -84,7 +86,7 @@ function importClauseBindings(clause: string, out: PackageBindings): void {
  * preserving offsets and newlines. Binding scans use the original text, but
  * only matches that start in this mask are real code.
  */
-function maskNonCode(text: string): string {
+export function maskNonCode(text: string): string {
   const out = text.split("");
   const blank = (i: number) => {
     if (text[i] !== "\n" && text[i] !== "\r") out[i] = " ";
@@ -94,7 +96,8 @@ function maskNonCode(text: string): string {
     while (j >= 0 && /\s/.test(text[j]!)) j--;
     if (j < 0) return true;
     if ("([{=,:;!&|?+-*%^~<>".includes(text[j]!)) return true;
-    const word = /[A-Za-z]+$/.exec(text.slice(0, j + 1))?.[0];
+    // The longest keyword is 10 characters; 32 is enough to tell it from a longer word.
+    const word = /[A-Za-z]+$/.exec(text.slice(Math.max(0, j + 1 - 32), j + 1))?.[0];
     return word !== undefined && ["return", "case", "throw", "else", "do", "typeof", "instanceof", "in", "of", "yield", "await", "delete", "void", "new"].includes(word);
   };
   let i = 0;
@@ -163,16 +166,58 @@ function packageSubpath(specifier: string, packageName: string): string | null {
   return specifier.startsWith(prefix) ? specifier.slice(prefix.length) : null;
 }
 
+/**
+ * Linear scan for `import <clause> from "<specifier>"`. The clause may span
+ * lines but not quotes or semicolons, exactly like the regex it replaces.
+ */
+function importMatches(text: string): { index: number; clause: string; specifier: string }[] {
+  const out: { index: number; clause: string; specifier: string }[] = [];
+  const re = /\bimport\s+/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const start = re.lastIndex;
+    let i = start;
+    let matched: { index: number; clause: string; specifier: string } | null = null;
+    while (i < text.length) {
+      const c = text[i]!;
+      if (c === '"' || c === "'" || c === ";") break;
+      if (c === "f" && i > start && text.startsWith("from", i) && /\s/.test(text[i - 1]!)) {
+        let j = i + 4;
+        while (j < text.length && /\s/.test(text[j]!)) j++;
+        const quote = text[j];
+        if (quote === '"' || quote === "'") {
+          let k = j + 1;
+          while (k < text.length && text[k] !== '"' && text[k] !== "'") k++;
+          if (k < text.length && k > j + 1) {
+            matched = { index: m.index, clause: text.slice(start, i).trimEnd(), specifier: text.slice(j + 1, k) };
+            re.lastIndex = k + 1;
+          }
+          break;
+        }
+      }
+      i++;
+    }
+    if (matched) {
+      out.push(matched);
+      continue;
+    }
+    if (i >= text.length) break;
+    // No import between the prefix and this quote or semicolon can match either.
+    re.lastIndex = i + 1;
+  }
+  return out;
+}
+
 /** Bindings and named imports that bring the package into a source file. */
-function packageBindings(text: string, codeMask: string, packageName: string): PackageBindings {
+export function packageBindings(text: string, codeMask: string, packageName: string): PackageBindings {
   const out = emptyBindings();
   const startsInCode = (index: number) => index >= 0 && /[A-Za-z_$]/.test(codeMask[index] ?? "");
-  for (const m of text.matchAll(/\bimport\s+([^";']*?)\s+from\s*["']([^"']+)["']/g)) {
+  for (const m of importMatches(text)) {
     if (!startsInCode(m.index)) continue;
-    const subpath = packageSubpath(m[2]!, packageName);
+    const subpath = packageSubpath(m.specifier, packageName);
     if (subpath === null) continue;
     const bindings = emptyBindings();
-    importClauseBindings(m[1]!, bindings);
+    importClauseBindings(m.clause, bindings);
     if (subpath !== "") {
       for (const local of bindings.values) { bindings.values.delete(local); bindings.namespaces.add(local); bindings.submodules.set(local, subpath); }
     }
@@ -191,7 +236,7 @@ function packageBindings(text: string, codeMask: string, packageName: string): P
       out.submodules.set(m[1]!, subpath);
     }
   }
-  for (const m of text.matchAll(/\b(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\s*\(\s*["']([^"']+)["']\s*\)/g)) {
+  for (const m of text.matchAll(/\b(?:const|let|var)\s*\{([^{}]*)\}\s*=\s*require\s*\(\s*["']([^"']+)["']\s*\)/g)) {
     if (!startsInCode(m.index)) continue;
     if (packageSubpath(m[2]!, packageName) === null) continue;
     for (const [imported, local] of namedPairs(m[1]!, ":")) {
@@ -218,8 +263,11 @@ function callsEntryPoint(line: string, bindings: PackageBindings, entryPoint: st
 }
 
 /** SonarQube paths start at the project root; the oracle reads files from the target app's folder. */
-function fileInTarget(file: string, targetPath?: string): string {
-  const prefix = targetPath ? `${targetPath.replace(/^\.\//, "").replace(/\/+$/, "")}/` : "";
+export function fileInTarget(file: string, targetPath?: string): string {
+  const stripped = targetPath ? targetPath.replace(/^\.\//, "") : "";
+  let end = stripped.length;
+  while (end > 0 && stripped[end - 1] === "/") end--;
+  const prefix = targetPath ? `${stripped.slice(0, end)}/` : "";
   return prefix && file.startsWith(prefix) ? file.slice(prefix.length) : file;
 }
 
