@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ContractError } from "../src/contracts.ts";
 import { fixedVersionFor, parseOsvScannerJson, runOsvScanner } from "../src/scout/osv.ts";
@@ -64,5 +66,13 @@ describe("semver", () => {
 describe("runOsvScanner", () => {
   it("reports a missing binary clearly", () => {
     expect(() => runOsvScanner(".", "osv-scanner-not-installed")).toThrow(/could not run/);
+  });
+
+  it("scans git-ignored folders, because fix worktrees live under wt/", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lc-osv-"));
+    const bin = join(dir, "fake-osv-scanner");
+    // Like the real scanner on an ignored folder: exit 128 unless --no-ignore is given.
+    writeFileSync(bin, `#!/bin/sh\ncase " $* " in *" --no-ignore "*) echo '{"results":[]}' ;; *) echo "No package sources found" >&2; exit 128 ;; esac\n`, { mode: 0o755 });
+    expect(runOsvScanner("wt/x/target-app", bin)).toEqual({ findings: [], skipped: [] });
   });
 });

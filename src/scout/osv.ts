@@ -128,9 +128,13 @@ export function parseOsvScannerJson(raw: unknown): { findings: ScoutFinding[]; s
   return { findings, skipped };
 }
 
-/** Run `osv-scanner scan source -r <dir> --format json`. Exit 1 means vulnerabilities were found. */
+/**
+ * Run `osv-scanner scan source -r --no-ignore <dir> --format json`. Exit 1 means vulnerabilities were found.
+ * --no-ignore matters: fix branches are checked out under wt/, which .gitignore lists, and without the
+ * flag the scanner skips the whole worktree and exits 128 with "No package sources found".
+ */
 export function runOsvScanner(dir: string, bin = "osv-scanner"): { findings: ScoutFinding[]; skipped: string[] } {
-  const r = spawnSync(bin, ["scan", "source", "-r", dir, "--format", "json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(bin, ["scan", "source", "-r", "--no-ignore", dir, "--format", "json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.error) throw new Error(`could not run ${bin}: ${r.error.message}`);
   if (r.status !== 0 && r.status !== 1) throw new Error(`${bin} exited ${r.status}: ${r.stderr.slice(0, 500)}`);
   return parseOsvScannerJson(JSON.parse(r.stdout));

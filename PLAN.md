@@ -125,3 +125,4 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 - 2026-12-22, T-033 (partial), claude: static refuter (named imports, property and dynamic access, re-exports) and a Tirion refuter that parses `{refuted, counterexample, checked}`.
 - 2026-12-22, T-035 and T-036, claude: `lucubra night` on runOmegaDurableTaskEpoch with one SqliteDurableRunStore record per night; plug-test kills it inside the record step and the restart replays finished steps, takes over the killed one, and writes no duplicate leaf.
 - 2026-12-22, T-031, T-041, T-042 (partial), claude: VEX feed with vexctl round trip, morning report (md and html), upgrade fixer on lc/<id>/<sha7> through rungs 1 to 4. All of this was built outside Tirion, in a cloud Claude Code session.
+- 2026-12-22, T-042 (fix), claude: runOsvScanner passes --no-ignore, so the repro rung can scan fix worktrees under the git-ignored wt/ folder; before this every live upgrade was refused at repro.
