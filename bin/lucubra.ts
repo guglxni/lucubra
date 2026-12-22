@@ -27,6 +27,8 @@ commands:
            --tirion auto|on|off   add the Tirion refuter when signed in (default: auto)
            --offline              skip the KEV and EPSS downloads
            --pull                 git pull --ff-only before each cycle
+           --fix off|local|pr     upgrade affected packages on a local branch through the ladder,
+                                  and with pr also push it and open a pull request (default: local)
            --jelly-bin <path>     Jelly binary if it is not on PATH (or set LUCUBRA_JELLY)
            --date <YYYY-MM-DD>    night to run or resume (default: the UTC date six hours ago)
   report   rebuild report/<date>.md and .html from runs/<date>.summary.json

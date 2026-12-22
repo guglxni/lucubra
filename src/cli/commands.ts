@@ -58,6 +58,7 @@ export async function nightCommand(argv: string[]): Promise<number> {
       pull: { type: "boolean", default: false },
       "pause-in": { type: "string" },
       "jelly-bin": { type: "string" },
+      fix: { type: "string", default: "local" },
     },
     strict: true,
   });
@@ -76,6 +77,9 @@ export async function nightCommand(argv: string[]): Promise<number> {
   const date = values.date ?? nightDate();
   const targetDir = join(root, config.target.dir);
   const jellyBin = values["jelly-bin"] ?? process.env["LUCUBRA_JELLY"];
+  const fix = values.fix as "off" | "local" | "pr";
+  if (!["off", "local", "pr"].includes(fix)) { console.error("--fix is off, local or pr"); return 2; }
+  const gh = /github\.com\/([^/]+)\/([^/#?]+)/.exec(config.repoUrl);
   const deps: NightDeps = {
     root,
     config,
@@ -88,6 +92,9 @@ export async function nightCommand(argv: string[]): Promise<number> {
     tirion,
     tirionReady: () => tirionReady(),
     ...(jellyBin ? { bins: { jelly: jellyBin } } : {}),
+    fix,
+    ...(gh ? { github: { owner: gh[1]!, repo: gh[2]!.replace(/\.git$/, "") } } : {}),
+    ...(values["osv-json"] ? {} : { scanBranch: async (dir: string) => runOsvScanner(dir).findings }),
     ...(values["pause-in"] ? { pauseInStep: values["pause-in"] } : {}),
   };
   const res = await runNight(deps, {
@@ -148,7 +155,7 @@ export async function plugTestCommand(argv: string[]): Promise<number> {
   const root = resolve(values.root!);
   const bin = resolve(join(import.meta.dirname, "..", "..", "bin", "lucubra.ts"));
   const date = values.date ?? nightDate();
-  const common = ["night", "--root", root, "--date", date, "--tirion", "off", ...(values.key ? ["--key", values.key] : []), ...(values["osv-json"] ? ["--osv-json", resolve(values["osv-json"])] : []), ...(values.offline ? ["--offline"] : [])];
+  const common = ["night", "--root", root, "--date", date, "--tirion", "off", "--fix", "off", ...(values.key ? ["--key", values.key] : []), ...(values["osv-json"] ? ["--osv-json", resolve(values["osv-json"])] : []), ...(values.offline ? ["--offline"] : [])];
   const before = existsSync(join(root, "evidence")) ? leafCount(root) : 0;
   const headsBefore = existsSync(join(root, "evidence")) ? new EvidenceLog(root).treeHeads() : [];
 

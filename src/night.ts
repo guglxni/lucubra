@@ -43,6 +43,7 @@ import { buildVexDocument, buildVexStatement, serializeVex, type VexStatement } 
 import { vexctlRoundTrip, grypeWithVex, type ToolCheck, type GrypeSummary } from "./vex/tools.ts";
 import { BudgetLedger } from "./budget.ts";
 import { writeReport } from "./report/morning.ts";
+import { upgradeFix, type UpgradeResult } from "./fixer/upgrade.ts";
 import type { Exec } from "./util/exec.ts";
 
 export interface NightConfig {
@@ -70,6 +71,12 @@ export interface NightDeps {
   tirionReady?: () => Promise<{ ready: boolean; detail: string }>;
   exec?: Exec;
   bins?: { jelly?: string; vitest?: string; vexctl?: string; grype?: string; tirion?: string };
+  /** What to do with affected findings that have a published fix: nothing, a local branch through the ladder, or also a pull request. */
+  fix?: "off" | "local" | "pr";
+  /** Rescan a worktree's target app (OSV-Scanner) for the upgrade repro rung. */
+  scanBranch?: (targetDir: string) => Promise<ScoutFinding[]>;
+  /** GitHub owner and repo for fix pull requests. */
+  github?: { owner: string; repo: string };
   /** Test hook for plug-test: hang inside this step, after its side effects, until killed. */
   pauseInStep?: string;
   commit?: () => string;
@@ -113,6 +120,7 @@ export interface NightSummary {
   grype: GrypeSummary;
   budget: { capUsd: number; spentUsd: number };
   tirion: string;
+  fixes: UpgradeResult[];
 }
 
 const PLAN_TASK = "lucubra-plan";
@@ -179,7 +187,7 @@ export function latestStatements(log: EvidenceLog, trusted: readonly KeyObject[]
     const r = verifyEnvelope(leaf.envelope, trusted);
     if (!r.ok) continue;
     const parsed = Statement.safeParse(JSON.parse(r.payload.toString("utf8")));
-    if (!parsed.success || parsed.data.predicate.kind === "withdrawal") continue;
+    if (!parsed.success || parsed.data.predicate.kind !== "assessment") continue;
     out.set(parsed.data.predicate.finding.id, { statement: parsed.data, leaf: leaf.index });
   }
   return out;
@@ -368,6 +376,43 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
         },
       },
       {
+        stepId: "fix", stepKind: "activity", metadata: meta,
+        handler: async (ctx) => {
+          const mode = deps.fix ?? "local";
+          const rows = ctx.priorResults["record"] as unknown as FindingRow[];
+          const results: UpgradeResult[] = [];
+          if (mode === "off") return { result: [] };
+          const before = triage.items.map((i) => i.finding.id);
+          const done = new Set<string>();
+          for (const leaf of log.leaves()) {
+            const r = verifyEnvelope(leaf.envelope, [deps.publicKey]);
+            if (!r.ok) continue;
+            const st = Statement.safeParse(JSON.parse(r.payload.toString("utf8")));
+            if (st.success && st.data.predicate.kind === "fix") done.add(st.data.predicate.statementId);
+          }
+          for (const row of rows) {
+            const item = triage.items.find((i) => i.finding.id === row.id);
+            if (row.decision !== "affected" || !item?.finding.fixedVersion || done.has(row.statementId)) continue;
+            const res = await upgradeFix({
+              root, targetDir, baseSha, finding: item.finding, before,
+              scanBranch: deps.scanBranch ?? (async () => { throw new Error("no scanner for the branch (offline run)"); }),
+              ...(deps.exec ? { exec: deps.exec } : {}),
+              openPr: mode === "pr" && deps.github ? deps.github : null,
+            });
+            results.push(res);
+            log.append(signStatement(buildStatement(cfg.repoUrl, baseSha, {
+              kind: "fix", statementId: row.statementId, finding: findingRef(item.finding, item.finding.package ? { name: item.finding.package.name, version: item.finding.package.version } : undefined),
+              decision: res.passed ? "deferred" : "refused",
+              ladder: res.ladder.map((r) => ({ rung: r.rung, pass: r.pass, ...(r.artifactSha256 ? { artifactSha256: r.artifactSha256 } : {}) })),
+              ...(res.pullRequest ? { pullRequest: res.pullRequest } : {}),
+              reason: res.detail,
+              run: { omegaRunId: nightId, step: "fix", idempotencyKey: `lc:${row.id}:${sha7}` },
+            }), deps.privateKey));
+          }
+          return { result: JSON.parse(JSON.stringify(results)) };
+        },
+      },
+      {
         stepId: "publish", stepKind: "activity", metadata: meta,
         handler: async (ctx) => {
           const rows = ctx.priorResults["record"] as unknown as FindingRow[];
@@ -404,6 +449,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             vexFile: cfg.vexFile, vexctl, grype,
             budget: { capUsd: cfg.budgetUsd, spentUsd: tirionRes.ledger.entries.reduce((s, e) => s + e.usd, 0) },
             tirion: tirionRes.detail,
+            fixes: (ctx.priorResults["fix"] as unknown as UpgradeResult[]) ?? [],
           };
           mkdirSync(join(root, "runs"), { recursive: true });
           writeFileSync(join(root, "runs", `${opts.date}.summary.json`), JSON.stringify(summary, null, 2) + "\n");

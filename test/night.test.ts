@@ -28,6 +28,7 @@ const config: NightConfig = {
 function scratch(): string {
   const root = mkdtempSync(join(tmpdir(), "lc-night-"));
   cpSync(join(TARGET, "src"), join(root, "target-app", "src"), { recursive: true });
+  cpSync(join(TARGET, "test"), join(root, "target-app", "test"), { recursive: true });
   for (const f of ["package.json", "package-lock.json"]) cpSync(join(TARGET, f), join(root, "target-app", f));
   symlinkSync(join(TARGET, "node_modules"), join(root, "target-app", "node_modules"));
   cpSync(join(REPO, "prompts"), join(root, "prompts"), { recursive: true });
@@ -45,6 +46,16 @@ const exec: Exec = async (cmd, args, opts) => {
     return { code: 0, stdout: "", stderr: "" };
   }
   if (cmd === "vexctl" || cmd === "grype") return { code: null, stdout: "", stderr: "", spawnError: "ENOENT" };
+  if (cmd === "npm" && args[0] === "install") {
+    // Stand-in for the registry: bump the pinned version in package.json only.
+    const [name, version] = args[1]!.split("@") as [string, string];
+    const pj = join(opts!.cwd!, "package.json");
+    const doc = JSON.parse(readFileSync(pj, "utf8"));
+    doc.dependencies[name] = version;
+    writeFileSync(pj, JSON.stringify(doc, null, 2) + "\n");
+    if (!existsSync(join(opts!.cwd!, "node_modules"))) symlinkSync(join(TARGET, "node_modules"), join(opts!.cwd!, "node_modules"));
+    return { code: 0, stdout: "", stderr: "" };
+  }
   return defaultExec(cmd, args, opts);
 };
 
@@ -57,6 +68,7 @@ function deps(root: string, clock: { t: number }, over: Partial<NightDeps> = {})
     kev: async () => new Map(),
     epss: async () => new Map(),
     tirion: "off",
+    fix: "off",
     exec,
     ...over,
   };
@@ -82,6 +94,29 @@ describe.skipIf(!hasTarget)("lucubra night on the seeded target app", () => {
     expect(existsSync(join(root, "report/2026-12-22.md"))).toBe(true);
     expect(reportMarkdown(res.summary!)).toContain("| GHSA-c2qf-rxjj-qqgw (CVE-2022-25883) | semver@7.5.1 | Affected, fix needed |");
   }, 180_000);
+
+  it("upgrades the affected package on a branch and refuses it when the branch cannot be rescanned", async () => {
+    const root = scratch();
+    const clock = { t: Date.parse("2026-12-22T19:30:00Z") };
+    const d = deps(root, clock, { fix: "local" });
+    const res = await runCycle(d, { date: "2026-12-22", cycle: 0, log: new RunLog(root, "2026-12-22", d.now) });
+    const fx = res.summary!.fixes;
+    expect(fx).toHaveLength(1);
+    expect(fx[0]).toMatchObject({ findingId: "GHSA-c2qf-rxjj-qqgw", branch: `lc/GHSA-c2qf-rxjj-qqgw/${res.baseSha.slice(0, 7)}`, passed: false, stoppedAt: "repro" });
+    expect(fx[0]!.ladder[0]).toMatchObject({ rung: "diff_policy", pass: true });
+    const pj = JSON.parse(execFileSync("git", ["show", `${fx[0]!.branch}:target-app/package.json`], { cwd: root, encoding: "utf8" }));
+    expect(pj.dependencies.semver).toBe("7.5.2");
+    const kinds = new EvidenceLog(root).leaves().map((l) => JSON.parse(Buffer.from(l.envelope.payload, "base64").toString("utf8")).predicate);
+    expect(kinds.filter((p) => p.kind === "fix")).toMatchObject([{ decision: "refused", statementId: expect.stringMatching(/^lc-stmt:GHSA-c2qf-rxjj-qqgw:/) }]);
+    expect(verifyLog(root, [d.publicKey]).ok).toBe(true);
+
+    // With a scanner that shows the advisory gone, a later attempt passes through coverage.
+    const root2 = scratch();
+    const scanned = deps(root2, clock, { fix: "local", scanBranch: async () => (await scoutFromFile(OSV)()).findings.filter((f) => f.finding.id !== "GHSA-c2qf-rxjj-qqgw") });
+    const ok = await runCycle(scanned, { date: "2026-12-22", cycle: 0, log: new RunLog(root2, "2026-12-22", scanned.now) });
+    expect(ok.summary!.fixes[0], JSON.stringify(ok.summary!.fixes[0]!.ladder)).toMatchObject({ passed: true, stoppedAt: null });
+    expect(ok.summary!.fixes[0]!.ladder.map((r) => r.rung)).toEqual(["diff_policy", "repro", "suite", "coverage"]);
+  }, 240_000);
 
   it("retries a failed step as a new attempt instead of replaying the failure", async () => {
     const root = scratch();

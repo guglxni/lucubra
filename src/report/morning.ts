@@ -35,6 +35,10 @@ export function reportMarkdown(s: NightSummary): string {
     const ev = f.oracles.map((o) => `${o.oracle}: ${o.verdict}`).join("; ");
     lines.push(`| ${f.rank} | ${f.id}${f.aliases.length ? ` (${f.aliases.join(", ")})` : ""} | ${f.package}@${f.version} | ${LABEL[f.decision] ?? f.decision}${f.justification ? ` (${f.justification})` : ""} | ${ev} | ${f.leaf ?? "-"} |`);
   }
+  if (s.fixes?.length) {
+    lines.push("", "## Fixes", "");
+    for (const x of s.fixes) lines.push(`- **${x.findingId}:** branch \`${x.branch}\`, ${x.passed ? "ladder passed" : `refused at ${x.stoppedAt ?? "setup"}`}${x.pullRequest ? `, pull request #${x.pullRequest}` : ""}. ${x.detail}`);
+  }
   lines.push("", "## Why", "");
   for (const f of s.findings) lines.push(`- **${f.id}:** ${f.reason}`);
   if (s.skipped.length) {
