@@ -2,6 +2,8 @@
 
 *Lucubra* comes from "lucubrate" (Latin *lucubrare*), to work through the night by lamplight; a lucubration is the careful written work that comes out of that night, which is what the morning report and its signed evidence pack are.
 
+[![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=guglxni_lucubra&metric=alert_status)](https://sonarcloud.io/summary/overall?id=guglxni_lucubra)
+
 **An overnight exploitability desk.** Every night, every new advisory that touches your dependencies, and every earlier answer whose evidence has gone stale, gets one signed answer by morning:
 
 - a **fix** merged through [Tirion](https://github.com/tirioncode/tirion) and a green [SonarQube Cloud](https://www.sonarsource.com/products/sonarqube/cloud/) quality gate (OpenVEX status `fixed`), or
