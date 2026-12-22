@@ -38,6 +38,9 @@ export function fillTemplate(template: string, values: Record<string, string>): 
   return template.replace(/\{\{(\w+)\}\}/g, (m, k: string) => (k in values ? values[k]! : m));
 }
 
+/** Tools the fixer never gets. Names from `tirion permissions tools`, checked against 0.6.0. */
+export const EDIT_DENIED_TOOLS = ["shell", "webfetch", "websearch", "vortex_*", "browser_*", "mcp__*"] as const;
+
 export type TirionAccess = "read" | "edit";
 
 export async function runTirion(opts: {
@@ -48,7 +51,8 @@ export async function runTirion(opts: {
   timeoutSec?: number;
   /**
    * "read": ask mode with the shell tool denied, for reviewers.
-   * "edit": the shell tool denied, but file edits allowed, for the fixer.
+   * "edit": file edits inside the workspace only, for the fixer. No shell, web, browser or MCP tools;
+   * anything else that would need approval still ends the run (fail-on-ask).
    * Omitted: no extra flags.
    */
   access?: TirionAccess;
@@ -64,7 +68,7 @@ export async function runTirion(opts: {
   const accessArgs = opts.access === "read"
     ? ["--mode", "ask", "--deny-tool", "shell"]
     : opts.access === "edit"
-      ? ["--deny-tool", "shell"]
+      ? ["--access", "workspace", ...EDIT_DENIED_TOOLS.flatMap((t) => ["--deny-tool", t])]
       : [];
   const r = await exec(opts.bin ?? "tirion", [
     "-p", `@${promptFile}`,

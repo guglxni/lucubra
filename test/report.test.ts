@@ -318,6 +318,15 @@ describe("morning report", () => {
     expect(md).toContain("main gate OK; 3 open issues");
   });
 
+  it("admits when Tirion could not write a fix and npm did it instead", () => {
+    const s = summary({
+      fixes: [fix({ findingId: "GHSA-a", author: "npm", tirionRuns: 1, detail: "ladder passed; tirion could not write the fix: provider timed out; more" })],
+    });
+    const wrong = reportMarkdown(s, readShift(cleanLog)).split("## What went wrong")[1]!.split("## What we let you sleep through")[0]!;
+    expect(wrong).toContain("Tirion could not write the fix for GHSA-a (provider timed out), so it is a plain npm upgrade with no new test.");
+    expect(wrong).not.toContain("dull night");
+  });
+
   it("puts red and unknown gates under What went wrong", () => {
     const s = summary({
       fixes: [fix({ findingId: "GHSA-red", author: "npm", ladder: [{ rung: "gate", pass: false, detail: "quality gate ERROR" }] })],

@@ -13,4 +13,4 @@ Do exactly this:
 4. Do not touch lock files, tests that exist in base commit {{baseSha7}}, or anything else.
 5. Finish with one JSON object: {"changed": ["path", ...], "why": "..."}.
 
-You have no shell. Do not run commands. Lucubra runs npm install and every check after you finish.
+You have no shell and no network. The version above is already checked, so do not look it up. Do not run commands. Lucubra runs npm install and every check after you finish.

@@ -247,6 +247,12 @@ function pauseIfAsked(deps: NightDeps, step: string): Promise<void> {
   return new Promise(() => { /* hang until killed */ });
 }
 
+/** Tirion's own cost for a run, or our higher estimate when it reports none. */
+function recordTirion(ledger: BudgetLedger, step: string, usd: number | null): void {
+  if (usd === null) ledger.record(step, DEFAULT_COST_USD.assess, "estimate; Tirion did not report a cost");
+  else ledger.record(step, usd, "reported by Tirion");
+}
+
 /**
  * One SonarQube query for one finding. The oracle turns an API error into
  * "unknown"; this wrapper is the last line of defence so a SonarQube outage can
@@ -534,7 +540,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               ...(deps.exec ? { exec: deps.exec } : {}),
             });
             verdicts.push({ findingId: f.id, verdict: r.verdict });
-            ledger.record(`tirion-refute:${f.id}`, DEFAULT_COST_USD.assess, "estimate; Tirion did not report a cost");
+            recordTirion(ledger, `tirion-refute:${f.id}`, r.usd ?? null);
           }
           return { result: JSON.parse(JSON.stringify({ ran: true, ready: true, detail: ready.detail, verdicts, ledger: ledger.state() })) };
         },
@@ -677,7 +683,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               results.push({ findingId: row.id, branch: fixBranch(row.id, baseSha), commit: null, passed: false, stoppedAt: null, ladder: [], pullRequest: null, detail: "the upgrade could not be completed; see fix.failed in the run log", author: "npm", tirionSession: null, tirionRuns: reservedTirionRuns });
               continue;
             }
-            for (let run = 0; run < (res.tirionRuns ?? 0); run++) ledger.record(`fix:${row.id}:${run + 1}`, DEFAULT_COST_USD.assess, "estimate; Tirion did not report a cost");
+            for (let run = 0; run < (res.tirionRuns ?? 0); run++) recordTirion(ledger, `fix:${row.id}:${run + 1}`, res.tirionUsd?.[run] ?? null);
             results.push(res);
             log.append(signStatement(buildStatement(cfg.repoUrl, baseSha, {
               kind: "fix", statementId: row.statementId, finding: findingRef(item.finding, item.finding.package ? { name: item.finding.package.name, version: item.finding.package.version } : undefined),

@@ -417,6 +417,12 @@ function wrongItems(s: NightSummary, shift: ShiftFacts | null, timeZone?: string
     items.push(`Refused upgrade for ${fix.findingId}: ${sentence(tidy(why, 100))}`);
   }
 
+  for (const fix of s.fixes) {
+    if (fix.author !== "npm" || !fix.tirionRuns) continue;
+    const why = /tirion could not write the fix: ([^;]+)/.exec(fix.detail)?.[1];
+    items.push(`Tirion could not write the fix for ${fix.findingId}${why ? ` (${tidy(why, 80)})` : ""}, so it is a plain npm upgrade with no new test.`);
+  }
+
   if (!s.sonarTaint.ran) {
     const detail = tidy(s.sonarTaint.detail || "no detail recorded", 120);
     if (/not configured/i.test(detail)) {

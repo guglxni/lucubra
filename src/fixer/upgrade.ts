@@ -42,6 +42,8 @@ export interface UpgradeResult {
   author?: "tirion" | "npm";
   tirionSession?: string | null;
   tirionRuns?: number;
+  /** Cost of each Tirion run as Tirion reported it; null where it did not say. */
+  tirionUsd?: (number | null)[];
 }
 
 export interface UpgradeOptions {
@@ -481,6 +483,7 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
   let author: "tirion" | "npm" = "npm";
   let tirionSession: string | null = null;
   let tirionRuns = 0;
+  const tirionUsd: (number | null)[] = [];
   let tirionFailure: string | null = null;
   let installed = pkg.version;
 
@@ -536,6 +539,7 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
     } catch (e) {
       res = { ok: false, changed: [], why: "", sessionId: null, error: e instanceof Error ? e.message : String(e) };
     }
+    tirionUsd.push(res.usd ?? null);
     if (res.sessionId) tirionSession = res.sessionId;
     if (!res.ok) {
       tirionFailure = `tirion could not write the fix: ${res.error ?? "unknown error"}`;
@@ -578,6 +582,7 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
     author,
     tirionSession,
     tirionRuns,
+    tirionUsd,
     ...over,
   });
 
@@ -593,7 +598,7 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
       return resultWith({ commit: null, stoppedAt: "tirion", detail: first.detail, author, tirionSession, tirionRuns });
     }
     const failure = await applyVersion(f.fixedVersion, first);
-    if (failure) return { ...base, commit: null, author, tirionSession, tirionRuns, detail: `${failure}${tirionFailure ? `; ${tirionFailure}` : ""}` };
+    if (failure) return { ...base, commit: null, author, tirionSession, tirionRuns, tirionUsd, detail: `${failure}${tirionFailure ? `; ${tirionFailure}` : ""}` };
     installed = f.fixedVersion;
     attempts = 1;
     tried.push(installed);

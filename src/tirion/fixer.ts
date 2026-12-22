@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import type { Finding } from "../contracts.ts";
+import { usdFromTirionUsage } from "../budget.ts";
 import type { Exec } from "../util/exec.ts";
 import { fillTemplate, lastJson, runTirion } from "./headless.ts";
 
@@ -42,6 +43,8 @@ export interface TirionFixResult {
   changed: string[];
   why: string;
   sessionId: string | null;
+  /** What Tirion says the run cost, or null when it does not say. */
+  usd?: number | null;
   error?: string;
   lastMessage?: string;
 }
@@ -93,25 +96,28 @@ export async function tirionFix(opts: TirionFixOptions): Promise<TirionFixResult
     ...(opts.exec ? { exec: opts.exec } : {}),
   });
   const sessionId = run.result?.session_id ?? null;
+  const usd = usdFromTirionUsage(run.result?.usage);
   if (!run.ok) {
     return {
       ok: false,
       changed: [],
       why: "",
       sessionId,
+      usd,
       error: run.error ?? "tirion run failed",
       lastMessage: run.lastMessage,
     };
   }
   try {
     const answer = FixerAnswer.parse(lastJson(run.lastMessage));
-    return { ok: true, changed: answer.changed, why: answer.why, sessionId, lastMessage: run.lastMessage };
+    return { ok: true, changed: answer.changed, why: answer.why, sessionId, usd, lastMessage: run.lastMessage };
   } catch (e) {
     return {
       ok: false,
       changed: [],
       why: "",
       sessionId,
+      usd,
       error: `fixer answer was not in the expected shape: ${e instanceof Error ? e.message : String(e)}`,
       lastMessage: run.lastMessage,
     };

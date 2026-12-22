@@ -80,6 +80,11 @@ describe("Tirion headless", () => {
     expect(args).toContain("shell");
     expect(args).not.toContain("--mode");
     expect(args).not.toContain("ask");
+    // Edits stay inside the worktree, and anything else that needs approval ends the run.
+    expect(args[args.indexOf("--access") + 1]).toBe("workspace");
+    expect(args[args.indexOf("--prompt-permission-mode") + 1]).toBe("fail-on-ask");
+    expect(args.filter((_, i) => args[i - 1] === "--deny-tool")).toEqual(["shell", "webfetch", "websearch", "vortex_*", "browser_*", "mcp__*"]);
+    expect(args).not.toContain("--allow-network");
   });
 
   it("reads readiness from tirion doctor", async () => {
@@ -215,5 +220,8 @@ describe("budget ledger", () => {
     expect(new BudgetLedger(l.state()).spent()).toBeCloseTo(0.6);
     expect(usdFromTirionUsage({ cost_usd: 0.12 })).toBe(0.12);
     expect(usdFromTirionUsage({ tokens: 5 })).toBeNull();
+    // Shape from a real Tirion 0.6.0 run on 23 Dec 2026.
+    expect(usdFromTirionUsage({ session: { input_tokens: 148866, output_tokens: 6836, estimated_usd_micros: 54661 } })).toBeCloseTo(0.054661, 6);
+    expect(usdFromTirionUsage({ session: { estimated_usd_micros: -1 } })).toBeNull();
   });
 });
