@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { loadPrivateKey } from "../audit/dsse.ts";
+import { loadPrivateKey, loadPublicKey } from "../audit/dsse.ts";
 import { EvidenceLog } from "../audit/log.ts";
 import { consistencyProof, fromHex, verifyConsistency } from "../audit/merkle.ts";
 import { verifyLog } from "../audit/verify.ts";
@@ -15,6 +15,8 @@ import { loadKev } from "../scout/kev.ts";
 import { loadEpssForCves } from "../scout/epss.ts";
 import { runOsvScanner } from "../scout/osv.ts";
 import { runNight, scoutFromFile, type NightConfig, type NightDeps, type NightSummary } from "../night.ts";
+import { beliefAsOf, beliefHistory, openBeliefs, rebuildFromLog } from "../memory/beliefs.ts";
+import { createWebhookServer, type SonarAnalysis } from "../trigger/webhook.ts";
 import { writeReport } from "../report/morning.ts";
 import { tirionReady } from "../tirion/headless.ts";
 
@@ -77,6 +79,7 @@ export async function nightCommand(argv: string[]): Promise<number> {
   const date = values.date ?? nightDate();
   const targetDir = join(root, config.target.dir);
   const jellyBin = values["jelly-bin"] ?? process.env["LUCUBRA_JELLY"];
+  const sonarToken = process.env["SONARQUBE_TOKEN"]?.trim();
   const fix = values.fix as "off" | "local" | "pr";
   if (!["off", "local", "pr"].includes(fix)) { console.error("--fix is off, local or pr"); return 2; }
   const gh = /github\.com\/([^/]+)\/([^/#?]+)/.exec(config.repoUrl);
@@ -96,6 +99,7 @@ export async function nightCommand(argv: string[]): Promise<number> {
     ...(gh ? { github: { owner: gh[1]!, repo: gh[2]!.replace(/\.git$/, "") } } : {}),
     ...(values["osv-json"] ? {} : { scanBranch: async (dir: string) => runOsvScanner(dir).findings }),
     ...(values["pause-in"] ? { pauseInStep: values["pause-in"] } : {}),
+    ...(sonarToken ? { sonarToken } : {}),
   };
   const res = await runNight(deps, {
     date,
@@ -112,6 +116,208 @@ export async function nightCommand(argv: string[]): Promise<number> {
   const n = (d: string) => s.findings.filter((f) => f.decision === d).length;
   console.log(`night ${date}: ${res.cycles.length} cycle(s); ${n("not_affected")} not affected, ${n("affected")} affected, ${n("under_investigation")} under investigation; log ${s.verify.ok ? "verifies" : "FAILS"} at ${s.treeHead?.size ?? 0} leaves; report/${date}.md`);
   return s.verify.ok ? 0 : 1;
+}
+
+/**
+ * asof: rebuild the bitemporal belief index from the signed log, then answer
+ * what Lucubra believed about one advisory at a past instant. Only the public
+ * key is used; the signing key is never read.
+ */
+export async function asofCommand(argv: string[]): Promise<number> {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      root: { type: "string", default: "." },
+      id: { type: "string" },
+      at: { type: "string" },
+      history: { type: "boolean", default: false },
+    },
+    strict: true,
+  });
+  const root = resolve(values.root!);
+  const id = values.id;
+  if (!id) {
+    console.error("asof needs --id <advisory>");
+    return 2;
+  }
+  if (!values.history && !values.at) {
+    console.error("asof needs --at <ISO time>, or --history for every belief");
+    return 2;
+  }
+  const pubFile = join(root, "keys", "lucubra.pub");
+  if (!existsSync(pubFile)) {
+    console.error(`no public key at ${pubFile}`);
+    return 2;
+  }
+  let publicKey;
+  try {
+    publicKey = loadPublicKey(readFileSync(pubFile, "utf8"));
+  } catch (e) {
+    console.error(`cannot read ${pubFile}: ${e instanceof Error ? e.message : String(e)}`);
+    return 2;
+  }
+  const memory = openBeliefs(join(root, ".omega", "beliefs.json"));
+  try {
+    await rebuildFromLog(memory, new EvidenceLog(root), publicKey);
+    if (values.history) {
+      const all = await beliefHistory(memory, id);
+      if (all.length === 0) {
+        console.log(`no beliefs for ${id}`);
+        return 0;
+      }
+      console.log(JSON.stringify(all, null, 2));
+      return 0;
+    }
+    const at = values.at!;
+    if (Number.isNaN(Date.parse(at))) {
+      console.error(`--at is not a valid ISO time: ${at}`);
+      return 2;
+    }
+    const belief = await beliefAsOf(memory, id, at);
+    if (!belief) {
+      console.log(`no belief for ${id} at ${at}`);
+      return 0;
+    }
+    console.log(JSON.stringify(belief, null, 2));
+    return 0;
+  } catch (e) {
+    console.error(`asof failed: ${e instanceof Error ? e.message : String(e)}`);
+    return 1;
+  } finally {
+    memory.close();
+  }
+}
+
+/**
+ * serve: the signed SonarQube webhook listener. A SUCCESS analysis for the
+ * configured project starts one night cycle under webhook-<UTC date>. Runs are
+ * serialised: an analysis that arrives during a run is queued once.
+ */
+export async function serveCommand(argv: string[]): Promise<number> {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      root: { type: "string", default: "." },
+      config: { type: "string", default: "lucubra.config.json" },
+      key: { type: "string" },
+      port: { type: "string", default: "8787" },
+      "osv-json": { type: "string" },
+      offline: { type: "boolean", default: false },
+      tirion: { type: "string", default: "auto" },
+      fix: { type: "string", default: "local" },
+    },
+    strict: true,
+  });
+  const secret = process.env["LUCUBRA_WEBHOOK_SECRET"];
+  if (!secret) {
+    console.error("LUCUBRA_WEBHOOK_SECRET is not set; refusing to start the webhook listener");
+    return 2;
+  }
+  const port = Number(values.port);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    console.error("--port must be an integer from 0 to 65535");
+    return 2;
+  }
+  const tirion = values.tirion as NightDeps["tirion"];
+  if (!["off", "auto", "on"].includes(tirion)) { console.error("--tirion is off, auto or on"); return 2; }
+  const fix = values.fix as "off" | "local" | "pr";
+  if (!["off", "local", "pr"].includes(fix)) { console.error("--fix is off, local or pr"); return 2; }
+  const root = resolve(values.root!);
+  let config: NightConfig;
+  try {
+    config = loadConfig(join(root, values.config!));
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 2;
+  }
+  const kp = keyPath(values.key);
+  if (!existsSync(kp)) {
+    console.error(`no signing key at ${kp}; make one with docs/SETUP.md section 8 or pass --key`);
+    return 2;
+  }
+  const privateKey = loadPrivateKey(readFileSync(kp, "utf8"));
+  const publicKey = createPublicKey(privateKey);
+  const targetDir = join(root, config.target.dir);
+  const projectKey = config.sonar?.projectKey;
+  const gh = /github\.com\/([^/]+)\/([^/#?]+)/.exec(config.repoUrl);
+  if (!projectKey) console.error("warning: no sonar.projectKey in the config, so no webhook analysis will start a night");
+
+  const runWebhookNight = async (date: string): Promise<void> => {
+    const feedDay = new Date().toISOString().slice(0, 10);
+    const cacheDir = join(root, ".cache");
+    const sonarToken = process.env["SONARQUBE_TOKEN"]?.trim();
+    const deps: NightDeps = {
+      root,
+      config,
+      privateKey,
+      publicKey,
+      now: () => new Date(),
+      scout: values["osv-json"] ? scoutFromFile(resolve(values["osv-json"]!)) : async () => runOsvScanner(targetDir),
+      kev: values.offline ? async () => new Map() : () => loadKev(cacheDir, feedDay),
+      epss: values.offline ? async () => new Map() : (cves) => loadEpssForCves(cves, cacheDir, feedDay),
+      tirion,
+      tirionReady: () => tirionReady(),
+      fix,
+      ...(gh ? { github: { owner: gh[1]!, repo: gh[2]!.replace(/\.git$/, "") } } : {}),
+      ...(values["osv-json"] ? {} : { scanBranch: async (dir: string) => runOsvScanner(dir).findings }),
+      ...(sonarToken ? { sonarToken } : {}),
+    };
+    try {
+      const res = await runNight(deps, { date, hours: 0, intervalMin: 30 });
+      const last = res.cycles.at(-1);
+      console.log(`webhook night ${date}: ${res.cycles.length} cycle(s), ${last?.summary ? `${last.summary.findings.length} finding(s)` : "no summary"}`);
+    } catch (e) {
+      console.error(`webhook night ${date} failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  // One run at a time. An analysis that arrives during a run is queued once;
+  // further arrivals during the same run do not add more work.
+  let running = false;
+  let queuedDate: string | null = null;
+  const drain = async (first: string): Promise<void> => {
+    if (running) {
+      if (queuedDate === null) queuedDate = first;
+      return;
+    }
+    running = true;
+    try {
+      let next: string | null = first;
+      while (next !== null) {
+        queuedDate = null;
+        await runWebhookNight(next);
+        next = queuedDate;
+      }
+    } finally {
+      running = false;
+    }
+  };
+
+  const server = createWebhookServer({
+    secret,
+    host: "127.0.0.1",
+    port,
+    onAnalysis: (analysis: SonarAnalysis) => {
+      if (analysis.status !== "SUCCESS") return;
+      if (!projectKey || analysis.projectKey !== projectKey) return;
+      void drain(`webhook-${new Date().toISOString().slice(0, 10)}`);
+    },
+  });
+  try {
+    if (!server.listening) {
+      await new Promise<void>((resolve, reject) => {
+        server.once("listening", () => resolve());
+        server.once("error", reject);
+      });
+    }
+  } catch (e) {
+    console.error(`webhook server failed: ${e instanceof Error ? e.message : String(e)}`);
+    return 1;
+  }
+  const address = server.address();
+  const bound = typeof address === "object" && address !== null ? address.port : port;
+  console.log(`lucubra webhook listening on http://127.0.0.1:${bound}/webhooks/sonarqube`);
+  return 0;
 }
 
 /** Rebuild report/<date>.md and .html from the night's journaled summary in the run log. */

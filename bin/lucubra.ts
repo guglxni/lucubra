@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { loadPublicKey } from "../src/audit/dsse.ts";
 import { verifyLog } from "../src/audit/verify.ts";
-import { nightCommand, plugTestCommand, reportCommand } from "../src/cli/commands.ts";
+import { asofCommand, nightCommand, plugTestCommand, reportCommand, serveCommand } from "../src/cli/commands.ts";
 
 const USAGE = `usage: lucubra <command> [options]
 
@@ -31,7 +31,15 @@ commands:
                                   and with pr also push it and open a pull request (default: local)
            --jelly-bin <path>     Jelly binary if it is not on PATH (or set LUCUBRA_JELLY)
            --date <YYYY-MM-DD>    night to run or resume (default: the UTC date six hours ago)
-  report   rebuild report/<date>.md and .html from runs/<date>.summary.json
+  asof     rebuild the belief index from the signed log, then show what held at a past instant
+           --root <path> --id <advisory> --at <ISO time>
+           --history              print every belief for the advisory, oldest first
+           (uses only keys/lucubra.pub under --root; no private key is read)
+	  serve    start the signed SonarQube webhook listener on 127.0.0.1
+	           --root <path> --port <n> (default: 8787) --key <path>
+	           --osv-json <file> --offline --tirion auto|on|off --fix off|local|pr
+	           (needs LUCUBRA_WEBHOOK_SECRET; a SUCCESS analysis for sonar.projectKey runs one night)
+	  report   rebuild report/<date>.md and .html from runs/<date>.summary.json
            --root <path> --date <YYYY-MM-DD>
   plug-test kill a night with SIGKILL mid-step, restart it, check nothing was duplicated
            --root <path> --key <path> --osv-json <file> --offline --step <id> (default: record)
@@ -72,6 +80,10 @@ async function main(argv: string[]): Promise<number> {
       return reportCommand(rest);
     case "plug-test":
       return plugTestCommand(rest);
+    case "asof":
+      return asofCommand(rest);
+    case "serve":
+      return serveCommand(rest);
     case undefined:
     case "help":
     case "--help":

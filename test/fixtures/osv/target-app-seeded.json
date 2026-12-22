@@ -118,6 +118,41 @@
                 ],
                 "severity": "MODERATE"
               }
+            },
+            {
+              "id": "GHSA-xxjr-mmjv-4gpg",
+              "aliases": [
+                "CVE-2025-13465"
+              ],
+              "summary": "Prototype pollution in lodash unset, omit and pullAt",
+              "affected": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "lodash",
+                    "purl": "pkg:npm/lodash"
+                  },
+                  "ranges": [
+                    {
+                      "type": "SEMVER",
+                      "events": [
+                        {
+                          "introduced": "0"
+                        },
+                        {
+                          "fixed": "4.17.22"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "database_specific": {
+                "cwe_ids": [
+                  "CWE-1321"
+                ],
+                "severity": "HIGH"
+              }
             }
           ],
           "groups": [
@@ -150,6 +185,16 @@
                 "GHSA-29mw-wpgm-hmr9"
               ],
               "max_severity": "5.3"
+            },
+            {
+              "ids": [
+                "GHSA-xxjr-mmjv-4gpg"
+              ],
+              "aliases": [
+                "CVE-2025-13465",
+                "GHSA-xxjr-mmjv-4gpg"
+              ],
+              "max_severity": "7.5"
             }
           ],
           "dependency_groups": [
@@ -200,6 +245,41 @@
                 ],
                 "severity": "HIGH"
               }
+            },
+            {
+              "id": "GHSA-rfgr-cjwv-66j6",
+              "aliases": [
+                "CVE-2026-137201"
+              ],
+              "summary": "semver vulnerable to Regular Expression Denial of Service in range parsing",
+              "affected": [
+                {
+                  "package": {
+                    "ecosystem": "npm",
+                    "name": "semver",
+                    "purl": "pkg:npm/semver"
+                  },
+                  "ranges": [
+                    {
+                      "type": "SEMVER",
+                      "events": [
+                        {
+                          "introduced": "7.0.0"
+                        },
+                        {
+                          "fixed": "7.8.6"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "database_specific": {
+                "cwe_ids": [
+                  "CWE-1333"
+                ],
+                "severity": "HIGH"
+              }
             }
           ],
           "groups": [
@@ -210,6 +290,16 @@
               "aliases": [
                 "CVE-2022-25883",
                 "GHSA-c2qf-rxjj-qqgw"
+              ],
+              "max_severity": "7.5"
+            },
+            {
+              "ids": [
+                "GHSA-rfgr-cjwv-66j6"
+              ],
+              "aliases": [
+                "CVE-2026-137201",
+                "GHSA-rfgr-cjwv-66j6"
               ],
               "max_severity": "7.5"
             }

@@ -26,6 +26,8 @@ export function reportMarkdown(s: NightSummary): string {
   lines.push(`- **Affected, fix needed:** ${count(s, "affected")}`);
   lines.push(`- **Under investigation:** ${count(s, "under_investigation")}`);
   lines.push(`- **Evidence log:** ${s.verify.ok ? "verifies" : "FAILS verification"}, ${s.treeHead ? `${s.treeHead.size} leaves, root \`${s.treeHead.rootHash.slice(0, 16)}...\`` : "no tree head"}`);
+  lines.push(`- **SonarQube taint:** ${s.sonarTaint?.detail ?? "not configured"}`);
+  lines.push(`- **Belief index:** ${s.beliefs?.detail ?? "not rebuilt"}`);
   lines.push(`- **VEX feed:** \`${s.vexFile}\`; ${s.vexctl.detail}`);
   lines.push(`- **Grype:** ${s.grype.detail}${s.grype.suppressed.length ? ` (suppressed: ${s.grype.suppressed.join(", ")})` : ""}`);
   lines.push(`- **Spend:** $${s.budget.spentUsd.toFixed(2)} of $${s.budget.capUsd.toFixed(2)}; Tirion: ${s.tirion}`, "");
@@ -81,6 +83,8 @@ tr.why td{color:#555;font-size:.9em;border-bottom:2px solid #ccc}.not_affected t
 <div class="card"><b>${count(s, "under_investigation")}</b> under investigation</div>
 <div class="card">log ${s.verify.ok ? "verifies" : "FAILS"}, ${s.treeHead?.size ?? 0} leaves</div>
 </div>
+<p>SonarQube taint: ${esc(s.sonarTaint?.detail ?? "not configured")}</p>
+<p>Belief index: ${esc(s.beliefs?.detail ?? "not rebuilt")}</p>
 <p>VEX feed <code>${esc(s.vexFile)}</code>: ${esc(s.vexctl.detail)}. ${esc(s.grype.detail)}.</p>
 <table><thead><tr><th>Rank</th><th>Advisory</th><th>Package</th><th>Decision</th><th>Evidence</th><th>Leaf</th></tr></thead><tbody>
 ${rows}

@@ -55,7 +55,7 @@ describe.skipIf(!existsSync(join(TARGET, "node_modules", "semver")))("lucubra pl
     const key = join(root, "test.key");
     writeFileSync(key, generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }));
     const r = spawnSync(process.execPath, ["--no-warnings", "bin/lucubra.ts", "plug-test", "--key", key, "--osv-json", "test/fixtures/osv/target-app-seeded.json", "--offline"], { cwd: root, encoding: "utf8", env: { ...process.env, PATH: `/nonexistent:${process.env["PATH"]}` } });
-    expect(r.stdout).toMatch(/PASS: resumed after SIGKILL, 5 leaves, no duplicates, log verifies/);
+    expect(r.stdout).toMatch(/PASS: resumed after SIGKILL, 7 leaves, no duplicates, log verifies/);
     expect(r.status).toBe(0);
     expect(readFileSync(join(root, "runs", `${nightDate()}.jsonl`), "utf8")).toContain("night.resume");
   }, 240_000);
