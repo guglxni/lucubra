@@ -147,7 +147,13 @@ describe("morning report", () => {
     expect(md).toContain("Merge branch lc/GHSA-c2qf-rxjj-qqgw/abcdef1 for GHSA-c2qf-rxjj-qqgw (semver@7.5.2): the ladder passed.");
     expect(md).toContain("## What went wrong\n\n- Nothing broke: 1 cycle completed, no failures recorded.");
     expect(md).toContain("## What we let you sleep through");
-    expect(md.split("## What we let you sleep through")[1]!.split("## Who did what")[0]!.match(/^- /gm)).toHaveLength(5);
+    const sleep = md.split("## What we let you sleep through")[1]!.split("## Who did what")[0]!;
+    expect(sleep.match(/^- /gm)).toHaveLength(2);
+    expect(sleep).toContain("lodash 4.17.20: 4 alerts");
+    expect(sleep).toContain("GHSA-35jh-r3h4-6jhm");
+    expect(sleep).toContain("GHSA-xxjr-mmjv-4gpg");
+    expect(sleep).toContain("minimist 1.2.5: 1 alert");
+    expect(sleep).toContain("The app never calls template.");
     expect(md).toContain("3 independent checks agreed.");
     for (const role of ["Scout:", "Triage:", "Tracer:", "Prober:", "Refuter:", "Tirion:", "Fixer:", "Auditor:"]) {
       expect(md).toContain(`- ${role}`);
@@ -181,14 +187,14 @@ describe("morning report", () => {
     ].join("\n");
     const shift = readShift(jsonl);
     const s = summary({ findings: cleanFindings, fixes: cleanFixes });
-    const md = reportMarkdown(s, shift);
-    const html = reportHtml(s, shift);
-    const text = reportText(s, shift, "2026-12-22");
+    const md = reportMarkdown(s, shift, "UTC");
+    const html = reportHtml(s, shift, "UTC");
+    const text = reportText(s, shift, "2026-12-22", "UTC");
 
     expect(shift.failedSteps[0]).toMatchObject({ step: "tracer", count: 2 });
     expect(shift.restarts).toEqual([{ at: "2026-12-22T19:31:00.000Z", secondsSincePrevious: 57 }]);
     expect(md).toContain("Failed step tracer 2 times: first error: jelly died at [path]");
-    expect(md).toContain("Restart at 19:31:00 UTC, 57s after the previous event.");
+    expect(md).toContain("Restart at 7:31 PM UTC, 57s after the previous event.");
     expect(md).toContain("Fixer could not complete 1 upgrade. First error: disk full at [path]");
     expect(md).toContain("So far,");
     for (const output of [md, html, text]) {
@@ -273,7 +279,7 @@ describe("morning report", () => {
     }
     const chat = readFileSync(join(root, "report/2026-12-22.txt"), "utf8");
     expect(chat.length).toBeLessThanOrEqual(1200);
-    expect(chat).toContain("Seven alerts came in");
+    expect(chat).toContain("So far, seven alerts came in");
     expect(chat).toContain("Needs you:");
     expect(chat).toContain("What went wrong:");
     expect(chat).toContain("Full report: report/2026-12-22.md");
