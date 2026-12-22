@@ -10,5 +10,9 @@
     "scanDirs": ["src"]
   },
   "vexFile": "vex/lucubra.openvex.json",
-  "budgetUsd": 2
+  "budgetUsd": 4,
+  "sonar": {
+    "projectKey": "guglxni_lucubra",
+    "branch": "main"
+  }
 }

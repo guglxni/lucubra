@@ -100,6 +100,7 @@ describe("night label boundaries", () => {
       "probe",
       "refute",
       "sonar-taint",
+      "sonar-gate",
       "tirion-refute",
       "record",
       "fix",

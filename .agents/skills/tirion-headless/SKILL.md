@@ -14,6 +14,8 @@ tirion -p @<task-file.md> --cd <worktree> --format result-json \
 
 Add `--mode ask` for read-only review (Critic). Add `--allow-network` only for the Prober when it must fetch an advisory's fix commit test, never for the Fixer.
 
+For the Fixer add `--access workspace` (edits inside the worktree only) and deny `shell`, `webfetch`, `websearch`, `vortex_*`, `browser_*` and `mcp__*`. Tool names come from `tirion permissions tools`; without `--access workspace` a fresh worktree stops at the first edit (checked on 0.6.0, 23 Dec 2026).
+
 ## Steps in code (`src/fixer/tirion.ts`)
 
 1. Build the task file from a template in `prompts/` (finding, symbol, acceptance, do-not-touch list). Keep it short.

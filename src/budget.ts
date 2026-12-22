@@ -48,5 +48,11 @@ export function usdFromTirionUsage(usage: Record<string, unknown> | undefined): 
     const v = usage[k];
     if (typeof v === "number" && Number.isFinite(v) && v >= 0) return v;
   }
+  // Tirion 0.6: usage.session.estimated_usd_micros, its own estimate from public model prices.
+  const session = usage["session"];
+  if (session && typeof session === "object") {
+    const micros = (session as Record<string, unknown>)["estimated_usd_micros"];
+    if (typeof micros === "number" && Number.isFinite(micros) && micros >= 0) return micros / 1e6;
+  }
   return null;
 }

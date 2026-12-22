@@ -125,6 +125,7 @@ export async function nightCommand(argv: string[]): Promise<number> {
     ...(osvJson ? {} : { scanBranch: async (dir: string) => runOsvScanner(dir).findings }),
     ...(values["pause-in"] ? { pauseInStep: values["pause-in"] } : {}),
     ...(sonarToken ? { sonarToken } : {}),
+    offline: values.offline,
   };
   const res = await runNight(deps, {
     date,
@@ -304,6 +305,7 @@ export async function serveCommand(argv: string[]): Promise<number> {
       ...(gh ? { github: { owner: gh[1]!, repo: gh[2]!.replace(/\.git$/, "") } } : {}),
       ...(osvJson ? {} : { scanBranch: async (dir: string) => runOsvScanner(dir).findings }),
       ...(sonarToken ? { sonarToken } : {}),
+      offline: values.offline,
     };
     try {
       const res = await runNight(deps, { date, hours: 0, intervalMin: 30 });

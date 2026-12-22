@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { canonicalJson } from "../src/audit/canonical.ts";
 import { Finding } from "../src/contracts.ts";
 import { isTaintRule, lineUsesPackage, sonarTaintFromFindings, sonarTaintVerdict } from "../src/oracle/sonar-taint.ts";
+import { sonarGateFor, type NightConfig, type NightDeps } from "../src/night.ts";
 import {
   fetchOpenIssues,
   issueFile,
@@ -74,6 +75,26 @@ describe("SonarQube issue intake", () => {
   it("rejects a response that is not api/issues/search JSON", () => {
     expect(() => parseIssuesPage({ issues: [{ key: "x" }] })).toThrow(/api\/issues\/search/);
     expect(() => parseIssuesPage({ errors: [{ msg: "bad project" }] })).toThrow(/bad project/);
+  });
+});
+
+describe("SonarQube gate step", () => {
+  it("turns an API error into an unknown summary instead of failing the night", async () => {
+    const token = "secret-sonar-token";
+    const deps = {
+      offline: false,
+      sonarToken: token,
+      sonarFetch: async () => {
+        throw new Error(`request failed with ${token}`);
+      },
+    } as unknown as NightDeps;
+    const cfg = { sonar: { projectKey: "p", branch: "main" } } as unknown as NightConfig;
+    const result = await sonarGateFor(deps, cfg);
+    expect(result).toMatchObject({ ran: false, status: "unknown", openIssues: {} });
+    expect(result.detail).toContain("gate request failed");
+    expect(result.detail).toContain("open issues request failed");
+    expect(result.detail).not.toContain(token);
+    expect(result.detail).toContain("[redacted]");
   });
 });
 
@@ -245,17 +266,20 @@ describe("SonarQube taint oracle", () => {
     expect(v.detail).toMatch(/no npm package/);
   });
 
-  it("is unknown with the reason when the token is missing", async () => {
+  it("asks without a token when none is set, and is still unknown when SonarQube refuses", async () => {
+    const tokens: (string | undefined)[] = [];
     const v = await sonarTaintVerdict(lodash, {
       ...ctx,
       projectKey: "lucubra-target",
       token: "  ",
-      fetchText: async () => {
-        throw new Error("must not be called");
+      fetchText: async (_url, token) => {
+        tokens.push(token);
+        throw new Error("SonarQube returned 401");
       },
     });
-    expect(v).toMatchObject({ verdict: "unknown", evidenceRef: "sonar:no-token" });
-    expect(v.detail).toMatch(/token/i);
+    expect(tokens).toEqual([undefined]);
+    expect(v.verdict).toBe("unknown");
+    expect(v.detail).toMatch(/401/);
   });
 
   it("is unknown with the reason on an API error, and never exposes the token", async () => {

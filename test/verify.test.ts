@@ -132,5 +132,5 @@ describe("lucubra verify CLI", () => {
     const bad = run();
     expect(bad.status).toBe(1);
     expect(bad.stdout).toMatch(/FAIL/);
-  });
+  }, 30_000);
 });

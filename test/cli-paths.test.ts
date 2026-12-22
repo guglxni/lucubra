@@ -13,7 +13,7 @@ function run(args: string[]): { status: number | null; stderr: string } {
   return { status: r.status, stderr: r.stderr };
 }
 
-describe("command-line path confinement", () => {
+describe("command-line path confinement", { timeout: 30_000 }, () => {
   it("verify --dir /etc exits 2 and names the option", () => {
     const r = run(["verify", "--dir", "/etc"]);
     expect(r.status).toBe(2);

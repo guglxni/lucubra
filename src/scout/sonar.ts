@@ -12,19 +12,20 @@ import { sha256Hex } from "../verify/artifact.ts";
 
 export const SONAR_API_BASE = "https://sonarcloud.io";
 
-export type SonarFetch = (url: string, token: string) => Promise<string>;
+export type SonarFetch = (url: string, token?: string) => Promise<string>;
 
 function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-function redact(text: string, token: string): string {
+function redact(text: string, token?: string): string {
   return token ? text.split(token).join("[redacted]") : text;
 }
 
-/** Same Bearer style as the gate rung. The token never appears in the URL or an error. */
+/** Same Bearer style as the gate rung, and only when a token is configured. */
 export const defaultSonarFetch: SonarFetch = async (url, token) => {
-  const res = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
+  const t = token?.trim();
+  const res = await fetch(url, t ? { headers: { authorization: `Bearer ${t}` } } : {});
   if (!res.ok) throw new Error(`SonarQube returned ${res.status} for ${url}`);
   return res.text();
 };
@@ -164,7 +165,7 @@ export function mapIssuesToFindings(
 export interface FetchOpenIssuesOptions {
   projectKey: string;
   branch?: string;
-  token: string;
+  token?: string;
   fetchText?: SonarFetch;
   base?: string;
   pageSize?: number;

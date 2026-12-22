@@ -40,10 +40,11 @@ import { runProbes, probeVerdict } from "./probe/run.ts";
 import { refuterVerdict } from "./oracle/refuter.ts";
 import { sonarTaintVerdict } from "./oracle/sonar-taint.ts";
 import { tirionRefuterVerdict } from "./tirion/refuter.ts";
+import { tirionFix, type TirionFix } from "./tirion/fixer.ts";
 import { promote } from "./vex/promote.ts";
 import { buildVexDocument, buildVexStatement, serializeVex, type VexStatement } from "./vex/openvex.ts";
 import { vexctlRoundTrip, grypeWithVex, type ToolCheck, type GrypeSummary } from "./vex/tools.ts";
-import { BudgetLedger } from "./budget.ts";
+import { BudgetLedger, type LedgerState } from "./budget.ts";
 import { writeReport } from "./report/morning.ts";
 import { upgradeFix, type UpgradeResult } from "./fixer/upgrade.ts";
 import { openBeliefs, rebuildFromLog } from "./memory/beliefs.ts";
@@ -51,6 +52,8 @@ import type { Exec } from "./util/exec.ts";
 import { nightLabel } from "./util/label.ts";
 import { byCodeUnit } from "./util/order.ts";
 import { systemBin } from "./util/bin.ts";
+import { fetchOpenIssues, type SonarFetch } from "./scout/sonar.ts";
+import { gateRungForBranch } from "./verify/gate.ts";
 
 export interface NightConfig {
   repoUrl: string;
@@ -88,8 +91,16 @@ export interface NightDeps {
   /** Test hook for plug-test: hang inside this step, after its side effects, until killed. */
   pauseInStep?: string;
   commit?: () => string;
-  /** SonarQube token, read from SONARQUBE_TOKEN by the CLI. Never logged. */
+  /** SonarQube token, read from SONARQUBE_TOKEN by the CLI. Never logged. Optional for public projects. */
   sonarToken?: string;
+  /** Injected SonarQube Web API fetch shared by the gate and issue calls. */
+  sonarFetch?: SonarFetch;
+  /** Injected sleep for the fix step's gate polling. */
+  sleep?: (ms: number) => Promise<void>;
+  /** Optional override for the Tirion fixer, for tests. */
+  tirionFix?: TirionFix;
+  /** Offline runs must not call the SonarQube Web API. */
+  offline?: boolean;
 }
 
 export interface CycleResult {
@@ -118,10 +129,20 @@ export interface FindingRow {
 }
 
 export interface SonarTaintSummary {
-  /** False when the step was not configured or had no token; then verdicts is empty. */
+  /** False when the step was not configured or the run is offline; then verdicts is empty. */
   ran: boolean;
   detail: string;
   verdicts: { findingId: string; verdict: OracleVerdict }[];
+}
+
+export interface SonarGateSummary {
+  /** False when the step was not configured, offline, or both API calls failed. */
+  ran: boolean;
+  /** Raw quality gate status, or "unknown" when the gate did not answer. */
+  status: string;
+  detail: string;
+  /** Open issue count per SonarQube severity. */
+  openIssues: Record<string, number>;
 }
 
 export interface BeliefIndexSummary {
@@ -146,6 +167,8 @@ export interface NightSummary {
   tirion: string;
   fixes: UpgradeResult[];
   sonarTaint: SonarTaintSummary;
+  /** Absent in summaries written before the sonar-gate step existed. */
+  sonarGate?: SonarGateSummary;
   beliefs: BeliefIndexSummary;
 }
 
@@ -163,6 +186,7 @@ export const DURABLE_STEP_IDS = [
   "probe",
   "refute",
   "sonar-taint",
+  "sonar-gate",
   "tirion-refute",
   "record",
   "fix",
@@ -223,10 +247,16 @@ function pauseIfAsked(deps: NightDeps, step: string): Promise<void> {
   return new Promise(() => { /* hang until killed */ });
 }
 
+/** Tirion's own cost for a run, or our higher estimate when it reports none. */
+function recordTirion(ledger: BudgetLedger, step: string, usd: number | null): void {
+  if (usd === null) ledger.record(step, DEFAULT_COST_USD.assess, "estimate; Tirion did not report a cost");
+  else ledger.record(step, usd, "reported by Tirion");
+}
+
 /**
- * One SonarQube query for one finding. The oracle already turns a missing token
- * or an API error into "unknown"; this wrapper is the last line of defence so a
- * SonarQube outage can never fail the durable night.
+ * One SonarQube query for one finding. The oracle turns an API error into
+ * "unknown"; this wrapper is the last line of defence so a SonarQube outage can
+ * never fail the durable night.
  */
 async function sonarTaintFor(deps: NightDeps, cfg: NightConfig, targetDir: string, baseSha: string, finding: Finding): Promise<OracleVerdict> {
   const sonar = cfg.sonar!;
@@ -258,6 +288,63 @@ async function sonarTaintFor(deps: NightDeps, cfg: NightConfig, targetDir: strin
       "night.sonar-taint",
     );
   }
+}
+
+/**
+ * Main-branch SonarQube gate and open issue counts. Both calls are best effort:
+ * an API error is reported in the summary and never fails the night.
+ */
+export async function sonarGateFor(deps: NightDeps, cfg: NightConfig): Promise<SonarGateSummary> {
+  const sonar = cfg.sonar;
+  if (!sonar?.projectKey) {
+    return { ran: false, status: "unknown", detail: "SonarQube gate is not configured: sonar.projectKey is missing", openIssues: {} };
+  }
+  if (deps.offline) {
+    return { ran: false, status: "unknown", detail: "offline run: SonarQube gate was not queried", openIssues: {} };
+  }
+  const branch = sonar.branch ?? "main";
+  const token = deps.sonarToken?.trim() || undefined;
+  const fetchText = deps.sonarFetch;
+  const redact = (text: string) => (token ? text.split(token).join("[redacted]") : text);
+
+  let status = "unknown";
+  let gateDetail = "";
+  let gateOk = false;
+  try {
+    const r = await gateRungForBranch(sonar.projectKey, branch, token, fetchText);
+    status = r.pass ? "OK" : (/^quality gate (WARN|ERROR|NONE)\b/.exec(r.detail)?.[1] ?? "ERROR");
+    gateDetail = r.detail;
+    gateOk = true;
+  } catch (e) {
+    gateDetail = `gate request failed: ${redact(e instanceof Error ? e.message : String(e))}`;
+  }
+
+  const openIssues: Record<string, number> = {};
+  let issuesDetail = "";
+  let issuesOk = false;
+  try {
+    const result = await fetchOpenIssues({
+      projectKey: sonar.projectKey,
+      branch,
+      ...(token ? { token } : {}),
+      ...(fetchText ? { fetchText } : {}),
+    });
+    for (const issue of result.issues) {
+      const severity = issue.severity ?? "UNKNOWN";
+      openIssues[severity] = (openIssues[severity] ?? 0) + 1;
+    }
+    issuesDetail = `${result.issues.length} open issue(s)`;
+    issuesOk = true;
+  } catch (e) {
+    issuesDetail = `open issues request failed: ${redact(e instanceof Error ? e.message : String(e))}`;
+  }
+
+  return {
+    ran: gateOk || issuesOk,
+    status: gateOk ? status : "unknown",
+    detail: `branch ${branch}: ${gateDetail || "gate unavailable"}; ${issuesDetail}`,
+    openIssues,
+  };
 }
 
 /**
@@ -390,13 +477,12 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
         stepId: "sonar-taint", stepKind: "activity", metadata: meta,
         handler: async () => {
           const sonar = cfg.sonar;
-          const token = deps.sonarToken?.trim();
           if (!sonar?.projectKey) {
             const result: SonarTaintSummary = { ran: false, detail: "SonarQube taint is not configured: sonar.projectKey is missing", verdicts: [] };
             return { result };
           }
-          if (!token) {
-            const result: SonarTaintSummary = { ran: false, detail: "SONARQUBE_TOKEN is not set, so SonarQube taint was not queried", verdicts: [] };
+          if (deps.offline) {
+            const result: SonarTaintSummary = { ran: false, detail: "offline run: SonarQube taint was not queried", verdicts: [] };
             return { result };
           }
           try {
@@ -420,12 +506,28 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
         },
       },
       {
+        stepId: "sonar-gate", stepKind: "activity", metadata: meta,
+        handler: async () => {
+          try {
+            return { result: await sonarGateFor(deps, cfg) };
+          } catch (e) {
+            const result: SonarGateSummary = {
+              ran: false,
+              status: "unknown",
+              detail: `SonarQube gate step failed: ${e instanceof Error ? e.message : String(e)}`,
+              openIssues: {},
+            };
+            return { result };
+          }
+        },
+      },
+      {
         stepId: "tirion-refute", stepKind: "activity", metadata: meta,
         handler: async (ctx) => {
           const ledger = new BudgetLedger({ capUsd: cfg.budgetUsd, entries: [] });
-          if (!tirionWanted) return { result: { ran: false, detail: "tirion refuter is off", verdicts: [], ledger: ledger.state() } as never };
+          if (!tirionWanted) return { result: { ran: false, ready: false, detail: "tirion refuter is off", verdicts: [], ledger: ledger.state() } as never };
           const ready = deps.tirionReady ? await deps.tirionReady() : { ready: false, detail: "no readiness check" };
-          if (!ready.ready) return { result: { ran: false, detail: `tirion not ready: ${ready.detail}`, verdicts: [], ledger: ledger.state() } as never };
+          if (!ready.ready) return { result: { ran: false, ready: false, detail: `tirion not ready: ${ready.detail}`, verdicts: [], ledger: ledger.state() } as never };
           const verdicts: { findingId: string; verdict: OracleVerdict }[] = [];
           for (const [i, f] of assessIds.entries()) {
             const forF = (["tracer", "probe", "refute"] as const).map((k) => (ctx.priorResults[k] as unknown as OracleVerdict[])[i]!);
@@ -438,9 +540,9 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               ...(deps.exec ? { exec: deps.exec } : {}),
             });
             verdicts.push({ findingId: f.id, verdict: r.verdict });
-            ledger.record(`tirion-refute:${f.id}`, DEFAULT_COST_USD.assess, "estimate; Tirion did not report a cost");
+            recordTirion(ledger, `tirion-refute:${f.id}`, r.usd ?? null);
           }
-          return { result: JSON.parse(JSON.stringify({ ran: true, detail: ready.detail, verdicts, ledger: ledger.state() })) };
+          return { result: JSON.parse(JSON.stringify({ ran: true, ready: true, detail: ready.detail, verdicts, ledger: ledger.state() })) };
         },
       },
       {
@@ -529,7 +631,11 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           const mode = deps.fix ?? "local";
           const rows = ctx.priorResults["record"] as unknown as FindingRow[];
           const results: UpgradeResult[] = [];
-          if (mode === "off") return { result: [] };
+          const priorTirion = ctx.priorResults["tirion-refute"] as unknown as { ran?: boolean; ready?: boolean; ledger?: LedgerState } | undefined;
+          const ledger = new BudgetLedger(priorTirion?.ledger ?? { capUsd: cfg.budgetUsd, entries: [] });
+          if (mode === "off") return { result: { results: [], ledger: ledger.state() } };
+          const tirionReady = tirionWanted && (priorTirion?.ready ?? priorTirion?.ran ?? false);
+          const fixTirion = deps.tirionFix ?? tirionFix;
           const before = triage.items.map((i) => i.finding.id);
           const done = new Set<string>();
           for (const leaf of log.leaves()) {
@@ -538,9 +644,18 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             const st = Statement.safeParse(JSON.parse(r.payload.toString("utf8")));
             if (st.success && st.data.predicate.kind === "fix") done.add(st.data.predicate.statementId);
           }
-          for (const row of rows) {
+          // Work the affected findings in rank order.
+          const ordered = [...rows].sort((a, b) => a.rank - b.rank);
+          for (const row of ordered) {
             const item = triage.items.find((i) => i.finding.id === row.id);
             if (row.decision !== "affected" || !item?.finding.fixedVersion || done.has(row.statementId)) continue;
+            const useTirion = tirionReady && ledger.fits(DEFAULT_COST_USD.assess);
+            let reservedTirionRuns = 0;
+            const mayRunTirion = (): boolean => {
+              if (!ledger.fits(DEFAULT_COST_USD.assess * (reservedTirionRuns + 1))) return false;
+              reservedTirionRuns++;
+              return true;
+            };
             const attempt = {
               root, targetDir, baseSha, finding: item.finding, before,
               scanBranch: deps.scanBranch ?? (async () => { throw new Error("no scanner for the branch (offline run)"); }),
@@ -548,6 +663,11 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               ...(deps.bins?.git ? { gitBin: deps.bins.git } : {}),
               ...(deps.bins?.gh ? { ghBin: deps.bins.gh } : {}),
               openPr: mode === "pr" && deps.github ? deps.github : null,
+              mode,
+              ...(cfg.sonar?.projectKey ? { sonar: { projectKey: cfg.sonar.projectKey, ...(deps.sonarToken?.trim() ? { token: deps.sonarToken.trim() } : {}) } } : {}),
+              ...(deps.sonarFetch ? { gateFetch: deps.sonarFetch } : {}),
+              ...(deps.sleep ? { sleep: deps.sleep } : {}),
+              ...(useTirion ? { tirion: fixTirion, repo: cfg.repoUrl, promptsDir: join(root, "prompts"), tirionOutDir: join(root, "prompts", "out"), mayRunTirion } : {}),
             };
             let res: UpgradeResult;
             try {
@@ -557,9 +677,13 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               // The full error stays in the local run log; the signed statement carries no machine details.
               // No fix statement is written, so a later assessment tries again.
               opts.log.write("fix.failed", { finding: row.id, error: e instanceof Error ? e.message : String(e) });
-              results.push({ findingId: row.id, branch: fixBranch(row.id, baseSha), commit: null, passed: false, stoppedAt: null, ladder: [], pullRequest: null, detail: "the upgrade could not be completed; see fix.failed in the run log" });
+              for (let run = 0; run < reservedTirionRuns; run++) {
+                ledger.record(`fix:${row.id}:${run + 1}`, DEFAULT_COST_USD.assess, "estimate; Tirion did not report a cost");
+              }
+              results.push({ findingId: row.id, branch: fixBranch(row.id, baseSha), commit: null, passed: false, stoppedAt: null, ladder: [], pullRequest: null, detail: "the upgrade could not be completed; see fix.failed in the run log", author: "npm", tirionSession: null, tirionRuns: reservedTirionRuns });
               continue;
             }
+            for (let run = 0; run < (res.tirionRuns ?? 0); run++) recordTirion(ledger, `fix:${row.id}:${run + 1}`, res.tirionUsd?.[run] ?? null);
             results.push(res);
             log.append(signStatement(buildStatement(cfg.repoUrl, baseSha, {
               kind: "fix", statementId: row.statementId, finding: findingRef(item.finding, item.finding.package ? { name: item.finding.package.name, version: item.finding.package.version } : undefined),
@@ -570,7 +694,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               run: { omegaRunId: nightId, step: "fix", idempotencyKey: `lc:${row.id}:${sha7}` },
             }), deps.privateKey));
           }
-          return { result: JSON.parse(JSON.stringify(results)) };
+          return { result: JSON.parse(JSON.stringify({ results, ledger: ledger.state() })) };
         },
       },
       {
@@ -602,18 +726,27 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           const vexctl = await vexctlRoundTrip(vexPath, { ...(deps.exec ? { exec: deps.exec } : {}), ...(deps.bins?.vexctl ? { bin: deps.bins.vexctl } : {}) });
           const grype = await grypeWithVex(targetDir, vexPath, { ...(deps.exec ? { exec: deps.exec } : {}), ...(deps.bins?.grype ? { bin: deps.bins.grype } : {}) });
           const v = verifyLog(root, [deps.publicKey]);
-          const tirionRes = ctx.priorResults["tirion-refute"] as unknown as { detail: string; ledger: { capUsd: number; entries: { usd: number }[] } };
+          const tirionRes = (ctx.priorResults["tirion-refute"] as unknown as { detail: string; ledger: LedgerState } | undefined)
+            ?? { detail: "tirion refuter did not run", ledger: { capUsd: cfg.budgetUsd, entries: [] } };
+          const rawFix = ctx.priorResults["fix"] as unknown as { results?: UpgradeResult[]; ledger?: LedgerState } | UpgradeResult[] | undefined;
+          const fixes = Array.isArray(rawFix) ? rawFix : rawFix?.results ?? [];
+          // The fix ledger starts from the tirion-refute ledger, so it already
+          // includes the refuter spend and adds the Tirion fix runs.
+          const spendLedger = !Array.isArray(rawFix) && rawFix?.ledger ? rawFix.ledger : tirionRes.ledger;
           const sonarTaint = (ctx.priorResults["sonar-taint"] as unknown as SonarTaintSummary | undefined)
             ?? { ran: false, detail: "SonarQube taint step did not run", verdicts: [] };
+          const sonarGate = (ctx.priorResults["sonar-gate"] as unknown as SonarGateSummary | undefined)
+            ?? { ran: false, status: "unknown", detail: "SonarQube gate step did not run", openIssues: {} };
           const summary: NightSummary = {
             date: opts.date, baseSha, generatedAt: deps.now().toISOString(), findings: rows, skipped: triage.dropped,
             treeHead: { size: sth.size, rootHash: sth.rootHash, timestamp: sth.timestamp },
             verify: { ok: v.ok, failures: v.failures, warnings: v.warnings },
             vexFile: cfg.vexFile, vexctl, grype,
-            budget: { capUsd: cfg.budgetUsd, spentUsd: tirionRes.ledger.entries.reduce((s, e) => s + e.usd, 0) },
+            budget: { capUsd: cfg.budgetUsd, spentUsd: spendLedger.entries.reduce((s, e) => s + e.usd, 0) },
             tirion: tirionRes.detail,
-            fixes: (ctx.priorResults["fix"] as unknown as UpgradeResult[]) ?? [],
+            fixes,
             sonarTaint,
+            sonarGate,
             // Replaced by runCycle after the log is complete; a replayed publish must not be trusted for this.
             beliefs: { path: join(".omega", "beliefs.json"), ok: false, detail: "belief index has not been rebuilt yet" },
           };

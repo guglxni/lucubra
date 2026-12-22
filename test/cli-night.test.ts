@@ -15,7 +15,10 @@ describe("config and dates", () => {
   it("loads the repo's config with a default budget", () => {
     const c = loadConfig(join(REPO, "lucubra.config.json"));
     expect(c.target.routesExport).toBe("routes");
-    expect(c.budgetUsd).toBe(2);
+    expect(c.budgetUsd).toBe(4);
+    const bare = join(mkdtempSync(join(tmpdir(), "lc-config-")), "c.json");
+    writeFileSync(bare, JSON.stringify({ ...c, budgetUsd: undefined }));
+    expect(loadConfig(bare).budgetUsd).toBe(2);
     expect(today(new Date("2026-12-22T23:59:00Z"))).toBe("2026-12-22");
     // A night that starts at 1 AM IST and ends at 7:30 AM IST keeps one date.
     expect(nightDate(new Date("2026-12-22T19:30:00Z"))).toBe("2026-12-22");
