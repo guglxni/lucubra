@@ -11,7 +11,7 @@ The crew runs unattended on [Omega](https://github.com/future-agi/omega) (Future
 
 Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift) (17 to 23 December 2026, closes Wed 23 Dec 11:59 PM IST).
 
-> Status: documentation suite only. Code is built task by task with Tirion from [PLAN.md](PLAN.md).
+> Status: working. The night runs end to end on the seeded target app. [What is built and what is not yet](#what-is-built-and-what-is-not-yet) lists every part, and [Tools used](#tools-used) says which tool built which files.
 
 ---
 
@@ -54,16 +54,15 @@ Read in this order if you are a person. AI coding agents start at [AGENTS.md](AG
 
 | Agent | Runs as | Job |
 | --- | --- | --- |
-| Scout | Omega step | Pulls advisories from OSV-Scanner and issues from SonarQube; orders the queue KEV first, then EPSS per dollar |
-| Triage | Omega step | Fast path for dev-only or unshipped packages; idempotency keys; approval policy |
-| Tracer | Omega step plus Tirion (`.tirion/agents/tracer.md`) | Jelly call graph: is the vulnerable function reachable from any entry point |
-| Prober | Tirion headless (`prober.md`) | Writes a probe test that drives every route toward the vulnerable call, checked by mutation |
-| Justifier and Refuter | Tirion read-only, Omega debate society | Argue the reason; the Refuter tries to break every not-affected claim |
-| Fixer and Mitigator | Tirion headless (`fixer.md`) | Upgrade or guard in an isolated worktree when the code is affected |
-| Verifier | Omega step plus Tirion Critic | Eight-rung ladder ending in a green SonarQube gate and a merge |
-| Auditor | Omega step | Promotion through the ground-truth contract, OpenVEX, DSSE signing, Merkle log |
-| Reporter | Omega step | Morning report: statements, re-proofs, withdrawals, questions, spend |
-| Learner | Omega dream job | Turns refuted claims and failed fixes into lessons for the next night |
+| Scout | Omega durable step | Pulls advisories from OSV-Scanner; ranks them KEV first, then EPSS |
+| Triage | Omega durable step | Fast path for dev-only or unshipped packages; idempotency keys |
+| Tracer | Omega durable step | Jelly call graph: is the vulnerable function reachable from any entry point |
+| Prober | Omega durable step | Generates a Vitest probe that drives every route and watches the vulnerable functions |
+| Refuter | Omega durable step, then Tirion headless and read only | Tries to break every not-affected claim; one counterexample blocks it |
+| Taint | Omega durable step | Asks SonarQube Cloud for taint issues that end in a vulnerable call (only when a project and token are configured) |
+| Fixer | Omega durable step | Upgrades the package on its own branch and takes it through the ladder |
+| Auditor | Omega durable step | Omega ground-truth promotion, OpenVEX, DSSE signing, Merkle log |
+| Reporter | Omega durable step | Morning report: statements, withdrawals, spend |
 
 ## How it runs
 
@@ -86,27 +85,40 @@ node bin/lucubra.ts verify --dir . --key keys/lucubra.pub
 # morning report, rebuilt from the night's summary
 node bin/lucubra.ts report
 
-# scanner noise before and after the feed
-grype dir:target-app --vex vex/lucubra.openvex.json --show-suppressed
+# what did we believe about an advisory at a past moment, and every answer since
+node bin/lucubra.ts asof --id GHSA-35jh-r3h4-6jhm --at 2026-12-22T20:00:00Z
+node bin/lucubra.ts asof --id GHSA-35jh-r3h4-6jhm --history
+
+# start a night when SonarQube Cloud finishes an analysis (signed webhook, 127.0.0.1 only)
+LUCUBRA_WEBHOOK_SECRET=... node bin/lucubra.ts serve --port 8787
+
+# scanner noise before and after (a night writes the .grype-view.json file)
+grype dir:target-app
+grype dir:target-app --vex vex/lucubra.openvex.grype-view.json --show-suppressed
 ```
 
-On the seeded target app a night answers: the three lodash advisories are not affected (only `get` is used; Jelly, the probe and the refuter agree), semver's range ReDoS is affected (a route passes the caller's range to `satisfies`) and gets an upgrade branch through the ladder, and minimist is not affected because it is dev-only. See [target-app/GROUND_TRUTH.md](target-app/GROUND_TRUTH.md).
+The published feed says "not affected" about this app only. Grype 0.124 matches a directory scan on the package itself, so each night also writes a local, unsigned view of the feed for Grype. Do not publish that view: "lodash is not affected" is not true everywhere.
+
+On the seeded target app a night answers: the four lodash advisories are not affected (only `get` is used; Jelly, the probe and the refuter agree), semver's two range ReDoS advisories are affected (a route passes the caller's range to `satisfies`) and get an upgrade branch through the ladder, and minimist is not affected because it is dev-only. See [target-app/GROUND_TRUTH.md](target-app/GROUND_TRUTH.md).
 
 ### What is built and what is not yet
 
 | Part | State |
 | --- | --- |
-| Scout, triage, fast path, KEV and EPSS ranking | Built; live OSV-Scanner run happens on the Mac |
+| Scout, triage, fast path, KEV and EPSS ranking | Built; runs live with OSV-Scanner |
 | Tracer (Jelly 0.13.0), probe (generated Vitest), static refuter | Built and tested on the target app |
-| Tirion refuter | Built; runs when Tirion is signed in (`--tirion auto`) |
+| Tirion refuter | Built; read only, runs when Tirion is signed in (`--tirion auto`) |
 | Omega promotion contract and durable night (`runOmegaDurableTaskEpoch`, `SqliteDurableRunStore`) | Built; plug-test passes |
 | OpenVEX feed, signed in-toto statements, Merkle log, verify | Built; vexctl v0.4.4 loads the feed |
 | Upgrade fixer, ladder rungs 1 to 4 | Built; rung 5 (Stryker) and the SonarQube gate rung are built but not wired into the night yet |
-| SonarQube taint oracle, webhook trigger, Omega debate society, Learner | Not built |
+| Belief memory on Omega's `FileMemoryStore`, rebuilt from the signed log; `asof` | Built and tested |
+| SonarQube taint oracle | Built and tested on recorded API responses; not yet run against a live project |
+| SonarQube webhook trigger (`serve`) | Built and tested locally with signed requests; plain `node:http`, because the published Omega packages do not export their webhook registry |
+| Omega debate society, Learner, Tirion-written fixes, mutation and critic rungs | Not built |
 
 ## Tools used
 
-Required by the hackathon: **Tirion** (main build tool), **SonarQube Cloud** (quality gate on `main`), **Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`).
+Required by the hackathon: **Tirion** (build tool for the work listed below, and part of the crew at run time), **SonarQube Cloud** (quality gate on `main`), **Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`).
 
 Other tools and AI tools (the hackathon asks that every one be listed here; add any new one in the same pull request that introduces it):
 
@@ -123,7 +135,7 @@ Other tools and AI tools (the hackathon asks that every one be listed here; add 
 | [SonarSource/sonarqube-mcp-server](https://github.com/SonarSource/sonarqube-mcp-server) | SonarQube tools for the crew | see repo |
 | [SonarSource/sonarqube-scan-action](https://github.com/SonarSource/sonarqube-scan-action) | CI analysis with coverage | LGPL-3.0 |
 | [steven1518/vex-bench](https://github.com/steven1518/vex-bench) | Calibration night benchmark | MIT |
-| AI tools | Claude (Anthropic) researched and wrote this documentation suite. Tirion was not signed in on any machine before 22 Dec 2026, so the code so far was built outside Tirion, in Claude Code cloud sessions: on 18 Dec `src/contracts.ts`, `src/audit/`, `src/scout/`, `src/triage/`, `src/verify/`, `src/vex/`; on 22 Dec `target-app/`, `src/oracle/`, `src/probe/`, `src/tirion/`, `src/fixer/`, `src/night.ts`, `src/report/`, `src/budget.ts`, `src/cli/`, `scripts/` and their tests. At run time Tirion is part of the crew (the refuter, through `tirion -p ... --format result-json`) once it is signed in; the model provider is named in the `runs/` logs. | n/a |
+| AI tools | Claude (Anthropic) researched and wrote this documentation suite. Tirion was not signed in on any machine before 22 Dec 2026, so the first part of the code was built outside Tirion, in Claude Code cloud sessions: on 18 Dec `src/contracts.ts`, `src/audit/`, `src/scout/`, `src/triage/`, `src/verify/`, `src/vex/`; on 22 Dec `target-app/`, `src/oracle/`, `src/probe/`, `src/tirion/`, `src/fixer/`, `src/night.ts`, `src/report/`, `src/budget.ts`, `src/cli/`, `scripts/` and their tests. From the evening of 22 Dec, Tirion (model: Amazon Ergo 1.0 on Bedrock) built `src/scout/sonar.ts`, `src/oracle/sonar-taint.ts`, `src/trigger/`, `src/memory/beliefs.ts`, the `asof` and `serve` commands, the Grype view, the read-only refuter mode and their tests, from written tasks; Claude Code wrote the tasks, reviewed and tested the results, made small corrections and merged them. Each of those commits names its Tirion session. At run time Tirion is part of the crew (the refuter, through `tirion -p ... --format result-json`) once it is signed in; the model provider is named in the `runs/` logs. | n/a |
 
 ## License
 

@@ -184,6 +184,14 @@ describe("SonarQube taint oracle", () => {
     }
   });
 
+  it("finds the file when the SonarQube project root is above the target app", () => {
+    const dir = appWith("const rendered = _.template(input);", 'import _ from "lodash";');
+    const nested = sonarFindings().map((x) => (x.file ? { ...x, file: `target-app/${x.file}` } : x));
+    const opts = { ...ctx, targetDir: dir, responseSha256: "a".repeat(64) };
+    expect(sonarTaintFromFindings(lodash, nested, opts).verdict).toBe("unknown");
+    expect(sonarTaintFromFindings(lodash, nested, { ...opts, targetPath: "target-app" }).verdict).toBe("reachable");
+  });
+
   it("is unknown for another lodash function on the tainted line", () => {
     const dir = appWith("const owner = _.get(pkg, 'owner.team', 'unassigned');", 'import _ from "lodash";');
     const v = sonarTaintFromFindings(lodash, sonarFindings(), { ...ctx, targetDir: dir, responseSha256: "b".repeat(64) });

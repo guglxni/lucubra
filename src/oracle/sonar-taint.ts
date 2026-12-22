@@ -217,6 +217,12 @@ function callsEntryPoint(line: string, bindings: PackageBindings, entryPoint: st
   return false;
 }
 
+/** SonarQube paths start at the project root; the oracle reads files from the target app's folder. */
+function fileInTarget(file: string, targetPath?: string): string {
+  const prefix = targetPath ? `${targetPath.replace(/^\.\//, "").replace(/\/+$/, "")}/` : "";
+  return prefix && file.startsWith(prefix) ? file.slice(prefix.length) : file;
+}
+
 function linesCallingEntryPoints(
   targetDir: string,
   file: string,
@@ -247,6 +253,8 @@ function linesCallingEntryPoints(
 }
 
 export interface TaintVerdictContext {
+  /** Path of the target app inside the SonarQube project, for example "target-app". */
+  targetPath?: string;
   baseSha: string;
   now: Date;
   /** App checkout used to read the lines a SonarQube issue points at. Defaults to cwd. */
@@ -311,7 +319,7 @@ export function sonarTaintFromFindings(f: Finding, sonarFindings: readonly Findi
   const targetDir = ctx.targetDir ?? process.cwd();
   for (const issue of taint) {
     if (!issue.file || !issue.lines) continue;
-    const hits = linesCallingEntryPoints(targetDir, issue.file, issue.lines, packageName, sym.entryPoints);
+    const hits = linesCallingEntryPoints(targetDir, fileInTarget(issue.file, ctx.targetPath), issue.lines, packageName, sym.entryPoints);
     if (hits.length) {
       const called = [...new Set(hits.flatMap((h) => h.entryPoints))]
         .map((entryPoint) => (entryPoint === "default" ? `${packageName}()` : `${packageName}.${entryPoint}`))

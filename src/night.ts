@@ -217,6 +217,7 @@ async function sonarTaintFor(deps: NightDeps, cfg: NightConfig, targetDir: strin
       baseSha,
       now: deps.now(),
       targetDir,
+      targetPath: cfg.target.dir,
       projectKey: sonar.projectKey,
       ...(sonar.branch ? { branch: sonar.branch } : {}),
       token: deps.sonarToken,
