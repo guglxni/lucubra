@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { OracleVerdict, parseHandOff, type VexJustification } from "../contracts.ts";
 import type { ScoutFinding } from "../scout/osv.ts";
+import { repoPath } from "../util/paths.ts";
 
 export interface FastPathContext {
   baseSha: string;
@@ -14,6 +15,8 @@ export interface FastPathContext {
   bundledPackages?: ReadonlySet<string>;
   /** Path of the bundle evidence (metafile) for the evidence reference. */
   bundleEvidence?: string;
+  /** Checkout root; paths under it are written relative to it. */
+  root?: string;
 }
 
 export interface FastPathResult {
@@ -23,11 +26,11 @@ export interface FastPathResult {
 
 const PROD_GROUPS = new Set(["prod", "production", ""]);
 
-function fileRef(path: string): string {
+function fileRef(path: string, root?: string): string {
   try {
-    return `${path}#sha256:${createHash("sha256").update(readFileSync(path)).digest("hex")}`;
+    return `${repoPath(path, root)}#sha256:${createHash("sha256").update(readFileSync(path)).digest("hex")}`;
   } catch {
-    return path;
+    return repoPath(path, root);
   }
 }
 
@@ -40,12 +43,12 @@ export function fastPath(sf: ScoutFinding, ctx: FastPathContext): FastPathResult
   if (!pkg) return null;
   const observedAt = (ctx.now ?? new Date()).toISOString();
   let detail: string | null = null;
-  let evidenceRef = fileRef(sf.sourcePath);
+  let evidenceRef = fileRef(sf.sourcePath, ctx.root);
   if (isDevOnly(sf.dependencyGroups)) {
-    detail = `${pkg.name}@${pkg.version} is only in the dev dependency group of ${sf.sourcePath}; it is not shipped`;
+    detail = `${pkg.name}@${pkg.version} is only in the dev dependency group of ${repoPath(sf.sourcePath, ctx.root)}; it is not shipped`;
   } else if (ctx.bundledPackages && !ctx.bundledPackages.has(pkg.name)) {
     detail = `${pkg.name}@${pkg.version} is in the lockfile but not in the production bundle`;
-    if (ctx.bundleEvidence) evidenceRef = fileRef(ctx.bundleEvidence);
+    if (ctx.bundleEvidence) evidenceRef = fileRef(ctx.bundleEvidence, ctx.root);
   }
   if (!detail) return null;
   const verdict = parseHandOff(

@@ -52,6 +52,8 @@ describe("Jelly tracer", () => {
     expect(jellyVerdict(template, run, ctx).verdict).toBe("not_reachable");
     expect(jellyVerdict(range, run, ctx)).toMatchObject({ verdict: "reachable", kind: "static_analysis" });
     expect(jellyVerdict(unknown, run, ctx).verdict).toBe("unknown");
+    const absolute = { ...run, matches: { ...run.matches, [range.id]: ["/home/me/app/src/routes.ts:28:27:33:4"] } };
+    expect(jellyVerdict(range, absolute, { ...ctx, root: "/home/me/app" }).detail).toBe("call graph reaches it at src/routes.ts:28:27:33:4");
     const broken = await runJelly({ targetDir: TARGET, entry: "src/server.ts", findings: [template], workDir: work, exec: async () => ({ code: null, stdout: "", stderr: "", spawnError: "ENOENT" }) });
     expect(jellyVerdict(template, broken, ctx)).toMatchObject({ verdict: "unknown", detail: "jelly did not start: ENOENT" });
   });

@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { OracleVerdict, parseHandOff, type Finding } from "../contracts.ts";
 import { symbolsFor } from "../scout/symbols.ts";
 import { defaultExec, type Exec } from "../util/exec.ts";
+import { repoPath } from "../util/paths.ts";
 
 /** The pinned devDependency, if installed; otherwise whatever `jelly` is on PATH. */
 export const JELLY_BIN = (() => {
@@ -91,7 +92,7 @@ export async function runJelly(opts: {
   }
 }
 
-export function jellyVerdict(f: Finding, run: JellyRun & { covered: Set<string> }, ctx: { baseSha: string; now: Date }): OracleVerdict {
+export function jellyVerdict(f: Finding, run: JellyRun & { covered: Set<string> }, ctx: { baseSha: string; now: Date; root?: string }): OracleVerdict {
   const base = { oracle: "jelly" as const, kind: "static_analysis" as const, observedAt: ctx.now.toISOString(), baseSha: ctx.baseSha };
   let v: Omit<OracleVerdict, keyof typeof base>;
   if (!run.covered.has(f.id)) v = { verdict: "unknown", evidenceRef: "jelly:no-entry-points", detail: "no curated entry points for this advisory" };
@@ -100,7 +101,7 @@ export function jellyVerdict(f: Finding, run: JellyRun & { covered: Set<string> 
     const locs = run.matches[f.id] ?? [];
     const ref = `jelly:sha256:${run.reportSha256}`;
     v = locs.length
-      ? { verdict: "reachable", evidenceRef: ref, detail: `call graph reaches it at ${locs.slice(0, 3).join(", ")}` }
+      ? { verdict: "reachable", evidenceRef: ref, detail: `call graph reaches it at ${locs.slice(0, 3).map((l) => repoPath(l, ctx.root)).join(", ")}` }
       : { verdict: "not_reachable", evidenceRef: ref, detail: "no call-graph path from the entry module to the vulnerable functions" };
   }
   return parseHandOff(OracleVerdict, { ...base, ...v }, "oracle.jelly");

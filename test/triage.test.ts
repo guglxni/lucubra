@@ -137,6 +137,9 @@ describe("fast path", () => {
     expect(r!.justification).toBe("component_not_present");
     expect(OracleVerdict.parse(r!.verdict).oracle).toBe("fastpath");
     expect(r!.verdict.detail).toMatch(/dev dependency group/);
+    const local = fastPath({ ...osv[2]!, sourcePath: "/home/me/app/package-lock.json" }, { baseSha: BASE, now, root: "/home/me/app" });
+    expect(local!.verdict.detail).toContain("group of package-lock.json;");
+    expect(local!.verdict.evidenceRef).toBe("package-lock.json");
   });
 
   it("leaves production packages alone unless the bundle lacks them", () => {

@@ -324,7 +324,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             // The deterministic oracles cost nothing, so every finding is assessed; the budget
             // caps only the Tirion refuter, which the tirion-refute step charges to the ledger.
             const costs = { ...DEFAULT_COST_USD, assess: 0 };
-            const fp = new Map(scout.findings.map((s) => [s.finding.id + "|" + s.finding.package?.name, fastPath(s, { baseSha, now })]));
+            const fp = new Map(scout.findings.map((s) => [s.finding.id + "|" + s.finding.package?.name, fastPath(s, { baseSha, now, root })]));
             const ranked = rankFindings(
               scout.findings.map((s) => ({ finding: Finding.parse(s.finding), path: fp.get(s.finding.id + "|" + s.finding.package?.name) ? "fastpath" as const : "assess" as const })),
               new Map(enrich.kev), new Map(enrich.epss), costs,
@@ -353,7 +353,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
         stepId: "tracer", stepKind: "activity", metadata: meta,
         handler: async () => {
           const run = await runJelly({ targetDir, entry: cfg.target.entry, findings: assessIds, workDir: join(targetDir, ".lucubra"), ...(deps.bins?.jelly ? { bin: deps.bins.jelly } : {}), ...(deps.exec ? { exec: deps.exec } : {}) });
-          return { result: JSON.parse(JSON.stringify(assessIds.map((f) => jellyVerdict(f, run, ctxNow())))) };
+          return { result: JSON.parse(JSON.stringify(assessIds.map((f) => jellyVerdict(f, run, { ...ctxNow(), root })))) };
         },
       },
       {
