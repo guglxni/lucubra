@@ -423,6 +423,12 @@ function wrongItems(s: NightSummary, shift: ShiftFacts | null, timeZone?: string
     items.push(`Tirion could not write the fix for ${fix.findingId}${why ? ` (${tidy(why, 80)})` : ""}, so it is a plain npm upgrade with no new test.`);
   }
 
+  for (const fix of s.fixes) {
+    if (fix.author === "tirion" && fix.detail.includes("does not prove the fix")) {
+      items.push(`Tirion's new test for ${fix.findingId} also passes on the old version, so it does not prove the fix.`);
+    }
+  }
+
   if (!s.sonarTaint.ran) {
     const detail = tidy(s.sonarTaint.detail || "no detail recorded", 120);
     if (/not configured/i.test(detail)) {

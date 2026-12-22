@@ -445,7 +445,9 @@ describe("upgradeFix with real git and a Tirion author", { timeout: 30_000 }, ()
     expect(r.detail).toContain("the new test fails on the old version");
     expect(h.state.oldVersionRuns[0]?.version).toBe("4.17.20");
     expect(h.state.oldVersionRuns[0]?.files).toContain("test/regression.test.ts");
-    expect(h.state.npmCi[0]?.args).toEqual(["ci", "--ignore-scripts"]);
+    // First the worktree, so Tirion can read the old package; then the scratch copy for the old-version check.
+    expect(h.state.npmCi[0]?.cwd).toBe(join(h.wt, "target-app"));
+    expect(h.state.npmCi[1]?.args).toEqual(["ci", "--ignore-scripts"]);
     expect(show(h, r.commit!, "target-app/test/regression.test.ts")).toContain("regression");
     expect(gitCmd(h.wt, ["log", "-1", "--format=%B"])).toContain("Written by Tirion, session s-happy.");
   });
@@ -460,6 +462,42 @@ describe("upgradeFix with real git and a Tirion author", { timeout: 30_000 }, ()
     const r = await upgradeFix(h.options);
     expect(r.passed).toBe(true);
     expect(r.detail).toContain("the new test also passes on the old version, so it does not prove the fix");
+  });
+
+  it("sends a test that proves nothing back to Tirion once, and keeps the better one", async () => {
+    let run = 0;
+    const h = realHarness({
+      tirion: async (opts) => {
+        run++;
+        writeTirionFix(opts, "4.17.21", "regression.test.ts");
+        writeFileSync(join(opts.targetDir, "test", "regression.test.ts"), `// attempt ${run}\n`);
+        if (run === 2) h.state.oldReport = FAIL_REPORT;
+        return { ok: true, changed: [], why: "fixed", sessionId: `s-${run}` };
+      },
+    });
+    const r = await upgradeFix(h.options);
+    expect(h.state.tirionCalls[1]?.correction?.rung).toBe("old_version_test");
+    expect(r).toMatchObject({ passed: true, author: "tirion", tirionSession: "s-2", tirionRuns: 2 });
+    expect(r.detail).toContain("the new test fails on the old version");
+    expect(show(h, r.commit!, "target-app/test/regression.test.ts")).toContain("attempt 2");
+  });
+
+  it("keeps the first change when the better test breaks the ladder", async () => {
+    let run = 0;
+    const h = realHarness({
+      tirion: async (opts) => {
+        run++;
+        writeTirionFix(opts, "4.17.21", "regression.test.ts");
+        writeFileSync(join(opts.targetDir, "test", "regression.test.ts"), `// attempt ${run}\n`);
+        return { ok: true, changed: [], why: "fixed", sessionId: `s-${run}` };
+      },
+      vitest: async () => (run === 1 ? PASS_REPORT : FAIL_REPORT),
+    });
+    const r = await upgradeFix(h.options);
+    expect(r).toMatchObject({ passed: true, stoppedAt: null, tirionRuns: 2, tirionSession: "s-1" });
+    expect(r.detail).toContain("does not prove the fix");
+    expect(show(h, r.commit!, "target-app/test/regression.test.ts")).toContain("attempt 1");
+    expect(gitCmd(h.wt, ["rev-parse", "HEAD"])).toBe(r.commit);
   });
 
   it("refuses a wrong package version and restores the worktree", async () => {

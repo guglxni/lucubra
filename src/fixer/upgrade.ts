@@ -348,6 +348,8 @@ async function waitForPullRequestGate(opts: {
   };
 }
 
+const TEST_PROVES_NOTHING = "the new test also passes on the old version, so it does not prove the fix";
+
 /** New test files on the branch, relative to the target app. */
 function addedTestFiles(git: Git, wt: string, baseSha: string, commit: string, targetRel: string): string[] {
   let out: string;
@@ -415,7 +417,7 @@ async function newTestOnOldVersion(opts: {
     if (result.numTotalTests === 0) return "could not check the new test on the old version: vitest ran no tests";
     return result.numFailedTests > 0 || !result.success
       ? "the new test fails on the old version"
-      : "the new test also passes on the old version, so it does not prove the fix";
+      : TEST_PROVES_NOTHING;
   } catch (e) {
     return `could not check the new test on the old version: ${e instanceof Error ? e.message : String(e)}`;
   } finally {
@@ -593,6 +595,10 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
   if (!restart) {
     // A killed run may have left Tirion's half-made edits behind.
     restoreWorktree(git, wt);
+    if (o.tirion && existsSync(join(wtTarget, "package-lock.json"))) {
+      // Tirion reads the installed (old) package; without it, it looks for the source outside the worktree.
+      await exec("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: wtTarget, timeoutMs: 10 * 60_000 });
+    }
     const first = await tryTirion(f.fixedVersion, null);
     if (first.kind === "refused") {
       return resultWith({ commit: null, stoppedAt: "tirion", detail: first.detail, author, tirionSession, tirionRuns });
@@ -742,23 +748,43 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
     }
   }
 
+  const proveNewTest = async (): Promise<string | null> =>
+    author === "tirion" && ladder.results.some((r) => r.rung === "suite" && r.pass)
+      ? newTestOnOldVersion({ git, exec, wt, wtTarget, baseSha: o.baseSha, targetRel: rel, tests: addedTestFiles(git, wt, o.baseSha, commit, rel) })
+      : null;
+  let oldVersionNote = await proveNewTest();
+
+  // A test that also passes on the vulnerable version proves nothing, so Tirion
+  // gets its one remaining run to write a better one. The first commit already
+  // passed the ladder and stays the result unless the new commit passes too.
+  if (oldVersionNote === TEST_PROVES_NOTHING && ladder.passed && !restart && tirionRuns < 2) {
+    const kept = { commit, ladder, note: oldVersionNote };
+    const second = await tryTirion(installed, {
+      rung: "old_version_test",
+      detail: `your new test also passes on ${pkg.name}@${pkg.version}, the vulnerable version, so it does not prove the fix. Read the vulnerable code in node_modules/${pkg.name}, then change the input so that the test fails there and passes on ${installed}. Keep the rest of the change.`,
+    });
+    if (second.kind === "ok" && hasChanges() && (await applyVersion(installed, second)) === null && hasChanges()) {
+      commit = commitVersion(installed, true);
+      await scan();
+      diff = git(["diff", "-U0", `${o.baseSha}..${commit}`], wt);
+      ladder = await runLadder(rungsFor(diff));
+      oldVersionNote = await proveNewTest();
+      if (!ladder.passed) {
+        git(["reset", "-q", "--hard", kept.commit], wt);
+        ({ commit, ladder } = kept);
+        oldVersionNote = kept.note;
+      }
+    } else {
+      restoreWorktree(git, wt);
+    }
+    // Credit the session whose commit is on the branch, not one whose work was dropped.
+    tirionSession = readTirionSession(git, wt, o.baseSha, commit) ?? tirionSession;
+  }
+
   let pullRequest: number | null = null;
   let detail = ladder.passed
     ? `ladder passed through coverage on ${branch}; ${versionNoteText}`
     : `refused at ${ladder.stoppedAt}: ${ladder.results.at(-1)?.detail}; ${versionNoteText}`;
-
-  const suitePassed = ladder.results.some((r) => r.rung === "suite" && r.pass);
-  const oldVersionNote = author === "tirion" && suitePassed
-    ? await newTestOnOldVersion({
-        git,
-        exec,
-        wt,
-        wtTarget,
-        baseSha: o.baseSha,
-        targetRel: rel,
-        tests: addedTestFiles(git, wt, o.baseSha, commit, rel),
-      })
-    : null;
 
   if (mode === "local") {
     detail += "; the gate has not judged this branch because it was not pushed (local mode)";
