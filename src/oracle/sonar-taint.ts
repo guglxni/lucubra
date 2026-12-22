@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { OracleVerdict, parseHandOff, type Finding } from "../contracts.ts";
 import { fetchOpenIssues, type SonarFetch } from "../scout/sonar.ts";
+import { symbolsFor } from "../scout/symbols.ts";
 
 const TAINT_REPOSITORIES = new Set(["jssecurity", "tssecurity"]);
 
@@ -30,29 +31,199 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Bindings and named imports that bring the package into a source file. */
-function packageBindings(text: string, packageName: string): { bindings: Set<string>; names: Set<string> } {
-  const pkg = escapeRegExp(packageName);
-  const bindings = new Set<string>();
-  const names = new Set<string>();
-  for (const m of text.matchAll(new RegExp(`import\\s+(?:\\*\\s+as\\s+)?(\\w+)\\s*(?:,\\s*\\{[^}]*\\})?\\s*from\\s*["']${pkg}(?:/[^"']*)?["']`, "g"))) bindings.add(m[1]!);
-  for (const m of text.matchAll(new RegExp(`(?:const|let|var)\\s+(\\w+)\\s*=\\s*require\\(\\s*["']${pkg}(?:/[^"']*)?["']\\s*\\)`, "g"))) bindings.add(m[1]!);
-  for (const m of text.matchAll(new RegExp(`import\\s*(?:\\w+\\s*,\\s*)?\\{([^}]*)\\}\\s*from\\s*["']${pkg}(?:/[^"']*)?["']`, "g"))) {
-    for (const part of m[1]!.split(",")) {
-      const name = part.trim().split(/\s+as\s+/)[0];
-      if (name) names.add(name);
-    }
-  }
-  for (const m of text.matchAll(new RegExp(`(?:const|let|var)\\s*\\{([^}]*)\\}\\s*=\\s*require\\(\\s*["']${pkg}(?:/[^"']*)?["']\\s*\\)`, "g"))) {
-    for (const part of m[1]!.split(",")) {
-      const name = part.trim().split(/\s*:\s*/)[0];
-      if (name) names.add(name);
-    }
-  }
-  return { bindings, names };
+interface PackageBindings {
+  /** Default imports and plain require: callable, and entry points hang off them. */
+  values: Set<string>;
+  /** Namespace imports and submodule defaults: entry points hang off them. */
+  namespaces: Set<string>;
+  /** Local name to exported name, for named imports and destructured require. */
+  named: Map<string, string>;
+  /** Local name to the submodule path of a default import or require. */
+  submodules: Map<string, string>;
 }
 
-function linesUsingPackage(targetDir: string, file: string, range: [number, number], packageName: string): number[] {
+function emptyBindings(): PackageBindings {
+  return { values: new Set(), namespaces: new Set(), named: new Map(), submodules: new Map() };
+}
+
+function namedPairs(clause: string, separator: "as" | ":"): [string, string][] {
+  const pairs: [string, string][] = [];
+  for (const raw of clause.split(",")) {
+    let part = raw.trim().replace(/\s*=\s*[\s\S]*$/, "").trim();
+    if (!part || /^type\b/.test(part)) continue;
+    const aliased = separator === "as"
+      ? /^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/.exec(part)
+      : /^([A-Za-z_$][\w$]*)\s*:\s*([A-Za-z_$][\w$]*)$/.exec(part);
+    if (aliased) pairs.push([aliased[1]!, aliased[2]!]);
+    else if (/^[A-Za-z_$][\w$]*$/.test(part)) pairs.push([part, part]);
+  }
+  return pairs;
+}
+
+function importClauseBindings(clause: string, out: PackageBindings): void {
+  let rest = clause.trim();
+  if (/^type\s+/.test(rest)) return;
+  const open = rest.indexOf("{");
+  if (open !== -1) {
+    const close = rest.indexOf("}", open);
+    if (close === -1) return;
+    for (const [imported, local] of namedPairs(rest.slice(open + 1, close), "as")) {
+      if (imported === "default") out.values.add(local);
+      else out.named.set(local, imported);
+    }
+    rest = `${rest.slice(0, open)} ${rest.slice(close + 1)}`;
+  }
+  const defaultName = /^([A-Za-z_$][\w$]*)\s*(?:,|$)/.exec(rest.trim());
+  if (defaultName) out.values.add(defaultName[1]!);
+  const namespace = /\*\s*as\s+([A-Za-z_$][\w$]*)/.exec(rest);
+  if (namespace) out.namespaces.add(namespace[1]!);
+}
+
+/**
+ * Replace comments, strings, template literals and regex literals with spaces,
+ * preserving offsets and newlines. Binding scans use the original text, but
+ * only matches that start in this mask are real code.
+ */
+function maskNonCode(text: string): string {
+  const out = text.split("");
+  const blank = (i: number) => {
+    if (text[i] !== "\n" && text[i] !== "\r") out[i] = " ";
+  };
+  const regexCanStart = (slash: number): boolean => {
+    let j = slash - 1;
+    while (j >= 0 && /\s/.test(text[j]!)) j--;
+    if (j < 0) return true;
+    if ("([{=,:;!&|?+-*%^~<>".includes(text[j]!)) return true;
+    const word = /[A-Za-z]+$/.exec(text.slice(0, j + 1))?.[0];
+    return word !== undefined && ["return", "case", "throw", "else", "do", "typeof", "instanceof", "in", "of", "yield", "await", "delete", "void", "new"].includes(word);
+  };
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i]!;
+    const next = text[i + 1];
+    if (c === "/" && next === "/") {
+      blank(i); blank(i + 1); i += 2;
+      while (i < text.length && text[i] !== "\n") { blank(i); i++; }
+      continue;
+    }
+    if (c === "/" && next === "*") {
+      blank(i); blank(i + 1); i += 2;
+      while (i < text.length) {
+        if (text[i] === "*" && text[i + 1] === "/") { blank(i); blank(i + 1); i += 2; break; }
+        blank(i); i++;
+      }
+      continue;
+    }
+    if (c === "'" || c === '"' || c === "`") {
+      const quote = c;
+      blank(i); i++;
+      while (i < text.length) {
+        if (text[i] === "\\") {
+          blank(i);
+          if (text[i + 1] !== undefined && text[i + 1] !== "\n" && text[i + 1] !== "\r") blank(i + 1);
+          i += 2;
+          continue;
+        }
+        if (text[i] === quote) { blank(i); i++; break; }
+        blank(i); i++;
+      }
+      continue;
+    }
+    if (c === "/" && regexCanStart(i)) {
+      blank(i); i++;
+      let inClass = false;
+      while (i < text.length && text[i] !== "\n") {
+        if (text[i] === "\\") {
+          blank(i);
+          if (text[i + 1] !== undefined) blank(i + 1);
+          i += 2;
+          continue;
+        }
+        blank(i);
+        if (text[i] === "[") inClass = true;
+        else if (text[i] === "]") inClass = false;
+        else if (text[i] === "/" && !inClass) {
+          i++;
+          while (i < text.length && /[A-Za-z]/.test(text[i]!)) { blank(i); i++; }
+          break;
+        }
+        i++;
+      }
+      continue;
+    }
+    i++;
+  }
+  return out.join("");
+}
+
+/** Return the submodule path, "" for the package itself, or null when it is another package. */
+function packageSubpath(specifier: string, packageName: string): string | null {
+  if (specifier === packageName) return "";
+  const prefix = `${packageName}/`;
+  return specifier.startsWith(prefix) ? specifier.slice(prefix.length) : null;
+}
+
+/** Bindings and named imports that bring the package into a source file. */
+function packageBindings(text: string, codeMask: string, packageName: string): PackageBindings {
+  const out = emptyBindings();
+  const startsInCode = (index: number) => index >= 0 && /[A-Za-z_$]/.test(codeMask[index] ?? "");
+  for (const m of text.matchAll(/\bimport\s+([^";']*?)\s+from\s*["']([^"']+)["']/g)) {
+    if (!startsInCode(m.index)) continue;
+    const subpath = packageSubpath(m[2]!, packageName);
+    if (subpath === null) continue;
+    const bindings = emptyBindings();
+    importClauseBindings(m[1]!, bindings);
+    if (subpath !== "") {
+      for (const local of bindings.values) { bindings.values.delete(local); bindings.namespaces.add(local); bindings.submodules.set(local, subpath); }
+    }
+    for (const b of bindings.values) out.values.add(b);
+    for (const b of bindings.namespaces) out.namespaces.add(b);
+    for (const [local, imported] of bindings.named) out.named.set(local, imported);
+    for (const [local, path] of bindings.submodules) out.submodules.set(local, path);
+  }
+  for (const m of text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\s*\(\s*["']([^"']+)["']\s*\)/g)) {
+    if (!startsInCode(m.index)) continue;
+    const subpath = packageSubpath(m[2]!, packageName);
+    if (subpath === null) continue;
+    if (subpath === "") out.values.add(m[1]!);
+    else {
+      out.namespaces.add(m[1]!);
+      out.submodules.set(m[1]!, subpath);
+    }
+  }
+  for (const m of text.matchAll(/\b(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\s*\(\s*["']([^"']+)["']\s*\)/g)) {
+    if (!startsInCode(m.index)) continue;
+    if (packageSubpath(m[2]!, packageName) === null) continue;
+    for (const [imported, local] of namedPairs(m[1]!, ":")) {
+      if (imported === "default") out.values.add(local);
+      else out.named.set(local, imported);
+    }
+  }
+  return out;
+}
+
+function callsEntryPoint(line: string, bindings: PackageBindings, entryPoint: string): boolean {
+  const id = String.raw`(?<![A-Za-z0-9_$.])`;
+  const directCall = (local: string) => new RegExp(`${id}${escapeRegExp(local)}\\s*(?:\\?\\s*\\.\s*)?\\(`).test(line);
+  if (entryPoint === "default") {
+    for (const local of bindings.values) if (directCall(local)) return true;
+    return false;
+  }
+  const propertyCall = (object: string) => new RegExp(`${id}${escapeRegExp(object)}\\s*(?:\\?\\s*\\.\s*|\\s*\\.\s*)${escapeRegExp(entryPoint)}(?![A-Za-z0-9_$])\\s*(?:\\?\\s*\\.\s*)?\\(`).test(line);
+  for (const local of bindings.values) if (propertyCall(local)) return true;
+  for (const local of bindings.namespaces) if (propertyCall(local)) return true;
+  for (const [local, imported] of bindings.named) if (imported === entryPoint && directCall(local)) return true;
+  for (const [local, subpath] of bindings.submodules) if (subpath === entryPoint && directCall(local)) return true;
+  return false;
+}
+
+function linesCallingEntryPoints(
+  targetDir: string,
+  file: string,
+  range: [number, number],
+  packageName: string,
+  entryPoints: readonly string[],
+): { line: number; entryPoints: string[] }[] {
   const root = resolve(targetDir);
   const path = resolve(root, file);
   if (path !== root && !path.startsWith(root + sep)) return [];
@@ -62,18 +233,16 @@ function linesUsingPackage(targetDir: string, file: string, range: [number, numb
   } catch {
     return [];
   }
-  const lines = text.split(/\r?\n/);
-  const { bindings, names } = packageBindings(text, packageName);
-  const uses = (line: string) => {
-    if (lineUsesPackage(line, packageName)) return true;
-    for (const b of bindings) if (new RegExp(`\\b${escapeRegExp(b)}\\s*(?:\\.|\\?\\.|\\()`).test(line)) return true;
-    for (const n of names) if (new RegExp(`\\b${escapeRegExp(n)}\\s*\\(`).test(line)) return true;
-    return false;
-  };
-  const hits: number[] = [];
+  const code = maskNonCode(text);
+  const lines = code.split(/\r?\n/);
+  const bindings = packageBindings(text, code, packageName);
+  const hits: { line: number; entryPoints: string[] }[] = [];
   const from = Math.max(1, range[0]);
   const to = Math.min(lines.length, range[1]);
-  for (let n = from; n <= to; n++) if (uses(lines[n - 1]!)) hits.push(n);
+  for (let n = from; n <= to; n++) {
+    const called = entryPoints.filter((entryPoint) => callsEntryPoint(lines[n - 1]!, bindings, entryPoint));
+    if (called.length) hits.push({ line: n, entryPoints: called });
+  }
   return hits;
 }
 
@@ -125,18 +294,35 @@ export function sonarTaintFromFindings(f: Finding, sonarFindings: readonly Findi
     );
   }
 
+  const sym = symbolsFor(f.id, f.aliases);
+  if (!sym || sym.entryPoints.length === 0 || sym.package !== packageName) {
+    return parseHandOff(
+      OracleVerdict,
+      {
+        ...base,
+        verdict: "unknown",
+        evidenceRef,
+        detail: `SonarQube reported ${taint.length} taint issue(s), but advisory ${f.id} has no curated entry points for ${packageName}`,
+      },
+      "oracle.sonar-taint",
+    );
+  }
+
   const targetDir = ctx.targetDir ?? process.cwd();
   for (const issue of taint) {
     if (!issue.file || !issue.lines) continue;
-    const hits = linesUsingPackage(targetDir, issue.file, issue.lines, packageName);
+    const hits = linesCallingEntryPoints(targetDir, issue.file, issue.lines, packageName, sym.entryPoints);
     if (hits.length) {
+      const called = [...new Set(hits.flatMap((h) => h.entryPoints))]
+        .map((entryPoint) => (entryPoint === "default" ? `${packageName}()` : `${packageName}.${entryPoint}`))
+        .join(", ");
       return parseHandOff(
         OracleVerdict,
         {
           ...base,
           verdict: "reachable",
           evidenceRef,
-          detail: `SonarQube taint issue ${issue.id} (${issue.rule}) at ${issue.file}:${hits.join(",")} uses ${packageName}`,
+          detail: `SonarQube taint issue ${issue.id} (${issue.rule}) at ${issue.file}:${hits.map((h) => h.line).join(",")} calls ${called}`,
         },
         "oracle.sonar-taint",
       );
@@ -149,7 +335,7 @@ export function sonarTaintFromFindings(f: Finding, sonarFindings: readonly Findi
       ...base,
       verdict: "unknown",
       evidenceRef,
-      detail: `SonarQube reported ${taint.length} taint issue(s), but none on a line that uses ${packageName}`,
+      detail: `SonarQube reported ${taint.length} taint issue(s), but none on a line that uses ${packageName} entry point(s) ${sym.entryPoints.join(", ")}`,
     },
     "oracle.sonar-taint",
   );

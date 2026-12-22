@@ -138,8 +138,8 @@ describe("SonarQube taint oracle", () => {
     expect(lineUsesPackage("const x = leftPad(input);", "left-pad")).toBe(false);
   });
 
-  it("is reachable when a taint issue sits on a line that uses the advisory package", () => {
-    const dir = appWith("const rendered = lodash.template(input);");
+  it("is reachable when a taint issue sits on a line that calls a curated entry point", () => {
+    const dir = appWith("const rendered = _.template(input);", 'import _ from "lodash";');
     const v = sonarTaintFromFindings(lodash, sonarFindings(), {
       ...ctx,
       targetDir: dir,
@@ -162,7 +162,10 @@ describe("SonarQube taint oracle", () => {
       ['import _ from "lodash";', "const rendered = _.template(input);"],
       ['import * as _ from "lodash";', "const rendered = _.template(input);"],
       ['import { template } from "lodash";', "const rendered = template(input);"],
+      ['import { template as t } from "lodash";', "const rendered = t(input);"],
+      ['const _ = require("lodash");', "const rendered = _.template(input);"],
       ['const { template } = require("lodash");', "const rendered = template(input);"],
+      ['const { template: t } = require("lodash");', "const rendered = t(input);"],
     ] as const) {
       const dir = appWith(sink, firstLine);
       const v = sonarTaintFromFindings(lodash, sonarFindings(), { ...ctx, targetDir: dir, responseSha256: "c".repeat(64) });
@@ -170,11 +173,43 @@ describe("SonarQube taint oracle", () => {
     }
   });
 
-  it("is unknown, never not_reachable, when a taint issue is away from the package", () => {
-    const dir = appWith("const rendered = safeTemplate(input);");
+  it("is unknown for another lodash function on the tainted line", () => {
+    const dir = appWith("const owner = _.get(pkg, 'owner.team', 'unassigned');", 'import _ from "lodash";');
     const v = sonarTaintFromFindings(lodash, sonarFindings(), { ...ctx, targetDir: dir, responseSha256: "b".repeat(64) });
     expect(v.verdict).toBe("unknown");
-    expect(v.detail).toMatch(/none on a line that uses lodash/);
+    expect(v.detail).toMatch(/entry point/);
+  });
+
+  it("is unknown when only a comment or string mentions a call", () => {
+    for (const sink of [
+      "// lodash.template(input);",
+      'const rendered = "_.template(input)";',
+      "const rendered = 'lodash.template(input)';",
+    ]) {
+      const dir = appWith(sink, 'import _ from "lodash";');
+      const v = sonarTaintFromFindings(lodash, sonarFindings(), { ...ctx, targetDir: dir, responseSha256: "b".repeat(64) });
+      expect(v.verdict, sink).toBe("unknown");
+    }
+  });
+
+  it("does not treat an import written in a comment as a binding", () => {
+    const dir = appWith("const rendered = _.template(input);", '// import _ from "lodash";');
+    const v = sonarTaintFromFindings(lodash, sonarFindings(), { ...ctx, targetDir: dir, responseSha256: "b".repeat(64) });
+    expect(v.verdict).toBe("unknown");
+  });
+
+  it("is unknown when the advisory has no curated entry points", () => {
+    const uncurated = Finding.parse({
+      source: "osv",
+      id: "GHSA-zzzz-zzzz-zzzz",
+      aliases: [],
+      severity: "7.5",
+      package: { ecosystem: "npm", name: "lodash", version: "4.17.20" },
+    });
+    const dir = appWith("const rendered = _.template(input);", 'import _ from "lodash";');
+    const v = sonarTaintFromFindings(uncurated, sonarFindings(), { ...ctx, targetDir: dir, responseSha256: "b".repeat(64) });
+    expect(v.verdict).toBe("unknown");
+    expect(v.detail).toMatch(/no curated entry points/);
   });
 
   it("is unknown with a reported-none detail when SonarQube returns no taint issues", () => {
@@ -220,7 +255,7 @@ describe("SonarQube taint oracle", () => {
   });
 
   it("fetches issues and returns a reachable verdict with a response hash", async () => {
-    const dir = appWith("const rendered = lodash.template(input);");
+    const dir = appWith("const rendered = _.template(input);", 'import _ from "lodash";');
     const v = await sonarTaintVerdict(lodash, {
       ...ctx,
       projectKey: "lucubra-target",
