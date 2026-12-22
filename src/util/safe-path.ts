@@ -50,51 +50,55 @@ function rootsMessage(roots: readonly string[]): string {
   return `allowed roots: ${list}; set ${ALLOWED_ROOTS_ENV} (separated by ${JSON.stringify(delimiter)}) to allow another folder`;
 }
 
-/** Real paths of the existing folders a command-line path may live under. */
-export function allowedRoots(): string[] {
+interface AllowedRoot { given: string; real: string }
+
+function rootEntries(): AllowedRoot[] {
   const candidates = [process.cwd(), join(homedir(), ".lucubra"), tmpdir()];
   const extra = process.env[ALLOWED_ROOTS_ENV];
   if (extra) candidates.push(...extra.split(delimiter));
-  const roots: string[] = [];
+  const entries: AllowedRoot[] = [];
   for (const candidate of candidates) {
     if (!candidate) continue;
     try {
       const real = realpathSync(candidate);
       if (!statSync(real).isDirectory()) continue;
-      if (!roots.includes(real)) roots.push(real);
+      entries.push({ given: resolve(candidate), real });
     } catch {
       // A folder that does not exist is not an allowed root.
     }
   }
-  return roots;
+  return entries;
 }
 
+/** Real paths of the existing folders a command-line path may live under. */
+export function allowedRoots(): string[] {
+  return [...new Set(rootEntries().map((r) => r.real))];
+}
+
+const prefixOf = (folder: string): string => (folder.endsWith(sep) ? folder : folder + sep);
+
 /**
- * Resolve `value` and refuse it when it is outside the allowed roots. Returns
- * the checked real path, or throws an Error naming the option, the allowed
+ * Resolve `value` and refuse it when it is outside the allowed roots. The path
+ * as written is checked before the file system is touched, then its real path
+ * is checked again, so a symlink inside an allowed folder cannot lead out.
+ * Returns the real path, or throws an Error naming the option, the allowed
  * roots and LUCUBRA_ALLOWED_ROOTS.
  */
 export function confinePath(value: string, label: string): string {
-  const roots = allowedRoots();
+  const roots = rootEntries();
   if (value.includes("\0")) {
-    throw new Error(`refused ${label} ${JSON.stringify(value)}: path contains a NUL character; ${rootsMessage(roots)}`);
+    throw new Error(`refused ${label} ${JSON.stringify(value)}: path contains a NUL character; ${rootsMessage(allowedRoots())}`);
   }
-  const real = realPathAllowMissing(resolve(value));
-  let allowed = false;
-  for (const base of roots) {
-    if (base === sep) {
-      if (real.startsWith(sep)) {
-        allowed = true;
-        break;
+  const written = resolve(value);
+  for (const root of roots) {
+    if (written === root.given || written === root.real) return root.real;
+    if (written.startsWith(prefixOf(root.given)) || written.startsWith(prefixOf(root.real))) {
+      const real = realPathAllowMissing(written);
+      for (const target of roots) {
+        if (real === target.real) return target.real;
+        if (real.startsWith(prefixOf(target.real))) return real;
       }
-      continue;
     }
-    if (!(real === base || real.startsWith(base + sep))) continue;
-    allowed = true;
-    break;
   }
-  if (!allowed) {
-    throw new Error(`refused ${label} ${JSON.stringify(value)}: ${real} is outside the allowed roots; ${rootsMessage(roots)}`);
-  }
-  return real;
+  throw new Error(`refused ${label} ${JSON.stringify(value)}: it is outside the allowed roots; ${rootsMessage(allowedRoots())}`);
 }

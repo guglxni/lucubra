@@ -97,8 +97,10 @@ export function maskNonCode(text: string): string {
     if (j < 0) return true;
     if ("([{=,:;!&|?+-*%^~<>".includes(text[j]!)) return true;
     // The longest keyword is 10 characters; 32 is enough to tell it from a longer word.
-    const word = /[A-Za-z]+$/.exec(text.slice(Math.max(0, j + 1 - 32), j + 1))?.[0];
-    return word !== undefined && ["return", "case", "throw", "else", "do", "typeof", "instanceof", "in", "of", "yield", "await", "delete", "void", "new"].includes(word);
+    let start = j + 1;
+    while (start > 0 && j + 1 - start < 32 && /[A-Za-z]/.test(text[start - 1]!)) start--;
+    const word = text.slice(start, j + 1);
+    return ["return", "case", "throw", "else", "do", "typeof", "instanceof", "in", "of", "yield", "await", "delete", "void", "new"].includes(word);
   };
   let i = 0;
   while (i < text.length) {
