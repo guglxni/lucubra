@@ -176,6 +176,19 @@ describe("serial queue", () => {
     expect(runs).toEqual([1, 2]);
   });
 
+  it("still runs the queued trigger when the run in flight fails", async () => {
+    const runs: number[] = [];
+    const trigger = createSerialQueue(async (n: number) => {
+      runs.push(n);
+      await new Promise((resolve) => setImmediate(resolve));
+      if (n === 1) throw new Error("run failed");
+    });
+    const first = trigger(1);
+    await trigger(2);
+    await expect(first).rejects.toThrow("run failed");
+    expect(runs).toEqual([1, 2]);
+  });
+
   it("does not let a failing run block the next one", async () => {
     const runs: number[] = [];
     const trigger = createSerialQueue(async (n: number) => {

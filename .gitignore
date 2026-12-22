@@ -15,3 +15,4 @@ wt/
 target-app/.lucubra/
 runs/*.out
 runs/*.err
+vex/*.grype-view.json
