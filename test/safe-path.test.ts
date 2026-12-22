@@ -90,4 +90,19 @@ describe("confinePath", () => {
       rmSync(holder, { recursive: true, force: true });
     }
   });
+
+  it("refuses a path that climbs out of an allowed folder with ..", () => {
+    expect(() => confinePath(join(tmpdir(), "..", "..", "..", "..", "..", "..", "etc", "hosts"), "--dir")).toThrow(/--dir/);
+    expect(() => confinePath("../../../../../../../../etc/hosts", "--dir")).toThrow(/outside the allowed roots/);
+  });
+
+  it("refuses a dangling symlink whose target lies outside", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lc-safe-dangling-"));
+    symlinkSync("/etc/lc-does-not-exist", join(dir, "new"));
+    try {
+      expect(() => confinePath(join(dir, "new"), "--root")).toThrow(/--root/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

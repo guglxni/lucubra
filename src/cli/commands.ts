@@ -78,15 +78,16 @@ export async function nightCommand(argv: string[]): Promise<number> {
     configPath = confinePath(join(root, values.config!), "--config");
     kp = values.key !== undefined ? keyPath(confinePath(values.key, "--key")) : keyPath(undefined);
     const osvArg = values["osv-json"];
-    osvJson = osvArg ? confinePath(osvArg, "--osv-json") : undefined;
+    osvJson = osvArg ? confinePath(osvArg, "--osv-json") : process.env["LUCUBRA_OSV_JSON"] || undefined;
     jellyBin = values["jelly-bin"] ? confinePath(values["jelly-bin"]!, "--jelly-bin") : process.env["LUCUBRA_JELLY"];
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
     return 2;
   }
+  let date = nightDate();
   if (values.date !== undefined) {
     try {
-      nightLabel(values.date);
+      date = nightLabel(values.date);
     } catch (e) {
       console.error(e instanceof Error ? e.message : String(e));
       return 2;
@@ -102,7 +103,6 @@ export async function nightCommand(argv: string[]): Promise<number> {
   const tirion = values.tirion as NightDeps["tirion"];
   if (!["off", "auto", "on"].includes(tirion)) { console.error("--tirion is off, auto or on"); return 2; }
   const cacheDir = join(root, ".cache");
-  const date = values.date ?? nightDate();
   const targetDir = join(root, config.target.dir);
   const sonarToken = process.env["SONARQUBE_TOKEN"]?.trim();
   const fix = values.fix as "off" | "local" | "pr";
@@ -420,14 +420,13 @@ export async function plugTestCommand(argv: string[]): Promise<number> {
     console.error(`--step must be one of: ${DURABLE_STEP_IDS.join(", ")}`);
     return 2;
   }
+  // The child starts in the checked root; paths this process already checked go through its environment.
+  const childEnv = { ...process.env, LUCUBRA_KEY: resolve(kp), ...(osvJson ? { LUCUBRA_OSV_JSON: osvJson } : {}) };
   const common = [
     "night",
-    `--root=${root}`,
     `--date=${date}`,
     "--tirion", "off",
     "--fix", "off",
-    ...(values.key ? [`--key=${kp}`] : []),
-    ...(osvJson ? [`--osv-json=${osvJson}`] : []),
     ...(values.offline ? ["--offline"] : []),
   ];
   const before = existsSync(join(root, "evidence")) ? leafCount(root) : 0;
@@ -435,7 +434,7 @@ export async function plugTestCommand(argv: string[]): Promise<number> {
 
   console.log(`plug-test: starting a night and killing it inside the ${step} step`);
   const killed = await new Promise<{ pid: number; code: number | null; signal: NodeJS.Signals | null }>((done) => {
-    const child = spawn(process.execPath, [bin, ...common, `--pause-in=${step}`], { cwd: root, stdio: ["ignore", "ignore", "pipe"] });
+    const child = spawn(process.execPath, [bin, ...common, `--pause-in=${step}`], { cwd: root, env: childEnv, stdio: ["ignore", "ignore", "pipe"] });
     let err = "";
     child.stderr.on("data", (d) => {
       err += d;
@@ -451,7 +450,7 @@ export async function plugTestCommand(argv: string[]): Promise<number> {
   console.log(`plug-test: killed pid ${killed.pid} with SIGKILL; ${midLeaves - before} leaf/leaves were written before the kill`);
 
   const restart = await new Promise<number | null>((done) => {
-    const child = spawn(process.execPath, [bin, ...common], { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
+    const child = spawn(process.execPath, [bin, ...common], { cwd: root, env: childEnv, stdio: ["ignore", "inherit", "inherit"] });
     child.on("exit", (code) => done(code));
   });
   const log = new EvidenceLog(root);
