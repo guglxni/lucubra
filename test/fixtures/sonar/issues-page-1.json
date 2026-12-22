@@ -1,0 +1,38 @@
+{
+  "paging": { "pageIndex": 1, "pageSize": 2, "total": 3 },
+  "issues": [
+    {
+      "key": "AY-taint-lodash",
+      "rule": "jssecurity:S5131",
+      "severity": "CRITICAL",
+      "component": "lucubra-target:src/routes.ts",
+      "project": "lucubra-target",
+      "line": 42,
+      "textRange": { "startLine": 42, "endLine": 42, "startOffset": 4, "endOffset": 44 },
+      "status": "OPEN",
+      "message": "Make sure that this dynamic injection is safe.",
+      "type": "VULNERABILITY",
+      "flows": []
+    },
+    {
+      "key": "AY-bug-util",
+      "rule": "javascript:S1234",
+      "severity": "MAJOR",
+      "component": "lucubra-target:src/util.ts",
+      "project": "lucubra-target",
+      "line": 7,
+      "status": "OPEN",
+      "message": "Refactor this function.",
+      "type": "CODE_SMELL",
+      "flows": []
+    }
+  ],
+  "components": [
+    { "key": "lucubra-target:src/routes.ts", "qualifier": "FIL", "name": "routes.ts", "longName": "src/routes.ts", "path": "src/routes.ts" },
+    { "key": "lucubra-target:src/util.ts", "qualifier": "FIL", "name": "util.ts", "longName": "src/util.ts", "path": "src/util.ts" }
+  ],
+  "rules": [
+    { "key": "jssecurity:S5131", "name": "Code injection", "lang": "js", "status": "READY" },
+    { "key": "javascript:S1234", "name": "Refactor this", "lang": "js", "status": "READY" }
+  ]
+}

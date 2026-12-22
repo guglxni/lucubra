@@ -1,0 +1,23 @@
+{
+  "paging": { "pageIndex": 2, "pageSize": 2, "total": 3 },
+  "issues": [
+    {
+      "key": "AY-taint-other",
+      "rule": "tssecurity:S5883",
+      "severity": "BLOCKER",
+      "component": "lucubra-target:src/other.ts",
+      "project": "lucubra-target",
+      "line": 3,
+      "status": "OPEN",
+      "message": "Make sure that this filesystem access is safe.",
+      "type": "VULNERABILITY",
+      "flows": []
+    }
+  ],
+  "components": [
+    { "key": "lucubra-target:src/other.ts", "qualifier": "FIL", "name": "other.ts", "longName": "src/other.ts", "path": "src/other.ts" }
+  ],
+  "rules": [
+    { "key": "tssecurity:S5883", "name": "Path traversal", "lang": "ts", "status": "READY" }
+  ]
+}
