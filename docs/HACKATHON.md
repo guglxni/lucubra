@@ -6,44 +6,43 @@ Facts from the [Night Shift page](https://www.wemakedevs.org/hackathons/nightshi
 
 Build a small team of AI agents that handles a repetitive developer chore overnight. Build it with Tirion, run it on Omega, keep the code clean with SonarQube Cloud.
 
-## Hard requirements
+## Rules, read again on 23 Dec 2026
 
-| Requirement | How Lucubra meets it | PLAN task |
-| --- | --- | --- |
-| Public GitHub repo, started during the hackathon | `guglxni/lucubra`, first commit 18 Dec 2026; made public at submission | T-054 |
-| README explains the agents, how to run, and lists other AI tools used | README sections "Crew", "How to run", "Tools" | T-050 |
-| SonarQube Cloud project link, gate passing on `main` | `.github/workflows/sonar.yml` | T-002, T-052 |
-| Run log of 6 hours or more, unattended, in a row (answering an agent counts as touching it) | `runs/<date>.jsonl` from the official night | T-038 |
-| Demo video, 3 minutes or less: Tirion building, agents at work, pull-the-plug test | Script in [DEMO.md](DEMO.md) | T-051 |
-| Feedback form | Submitted by a person | T-053 |
-| Tirion is the main build tool | All features built in Tirion sessions; Tirion also runs as six headless agents | all |
-| Omega packages from `@future-agi/omega-core`, `-sdk`, `-memory`, never `@omega/*` | REQUIREMENTS section 2 | T-001 |
-| Node 22.18 or newer | `engines` in package.json | T-001 |
-| Team of up to 4, all registered; no employer code | Team check | none |
-| Finalists may have judges run the plug test | `lucubra plug-test` works from a clean clone | T-036 |
+From the [rules page](https://www.wemakedevs.org/hackathons/nightshift/rules). State is what is true today, not what is planned.
+
+| Rule | State in this repo |
+| --- | --- |
+| Solo or a team of up to 4, one team each | A person confirms this |
+| Code, agents and SonarQube project created 17 to 23 December | First commit 18 Dec 2026; SonarQube project created 22 Dec 2026 |
+| Built with Tirion, agents run on Omega | Every step of the night is an Omega durable step. Tirion built part of the code; the README says which part, and which part Claude Code built |
+| Public repo, open-source license, README, no secrets | Public, Apache-2.0; the signing key lives outside the repo |
+| `main` passes the event's SonarQube quality gate; the gate may not be changed or weakened | See the badge in the README. Findings are fixed in code, never suppressed |
+| 6 hours or more unattended, with a log | `runs/<date>.jsonl` |
+| Video of 3 minutes or less with Tirion, the agents running and the pull-the-plug test; feedback form | Script in [DEMO.md](DEMO.md); a person records and submits |
+| No employer code, data or secrets | A person confirms this |
+| No faked logs, staged demos or recycled projects | Failed nights are kept and reported as failed |
 
 Deadline: **Wed 23 Dec 2026, 11:59 PM IST**.
 
 ## Judging (100 points)
 
-| Criterion | Points | Our evidence |
+| Criterion | Points | What the judges ask for |
 | --- | --- | --- |
-| Use of Tirion and SonarQube | 25 | Headless agents with result-json, hooks, custom agents, skills; SonarQube gate, taint oracle, MCP reads and write-back |
-| Use of Omega | 25 | Durable run, crew, society debate, bitemporal memory, ground-truth contract, budgets, approvals, webhook, tracing, dream run |
-| Tools working together (tie-break) | 20 | Webhook to Omega to Tirion to SonarQube re-analysis to Omega promotion to SonarQube status |
-| Would a real team leave it running | 20 | KEV/EPSS queue under budget, re-proof, approvals, plug test, Grype consumes the feed |
-| Demo | 10 | Grype count drop, plug pull, statement flip |
+| Tirion and SonarQube | 25 | Tirion central to the build, SonarQube issues found and fixed where you can see it, the gate passing on real code |
+| Omega | 25 | Clear roles that hand work to each other, progress saved, no finished work repeated after a restart, a long unattended run with a readable log |
+| Tools working together (tie-break) | 20 | Best level: Omega agents hand every code change to Tirion, and nothing merges until SonarQube passes it |
+| Would a real team leave it running | 20 | A real chore, and work that can be trusted |
+| Demo | 10 | Clear, 3 minutes or less, both tools, the pull-the-plug test |
 
-## Prizes
+For the top finalists the judges run the pull-the-plug test themselves: `node bin/lucubra.ts plug-test`.
 
-| Prize | Award |
-| --- | --- |
-| Best use of Tirion and Omega together | $1,500 |
-| Best use of Tirion | $1,000 |
-| Best use of Omega | $1,000 |
-| Best Morning Report | AirPods 5 for each team member |
-| Best social post | Keychron keyboard (posts on X and LinkedIn tagging Sonar, Future AGI, WeMakeDevs, before close) |
-| Draw for starring the Omega repo | Apple HomeView |
+## Bonus prizes
+
+| Prize | What is judged | Our entry |
+| --- | --- | --- |
+| Best Morning Report | Clear, useful, honest about what went wrong, fun to read; shown in the demo | `report/<date>.html`, `.md` and a short `.txt` |
+| Best social media post | One post on X and one on LinkedIn, both saying it is for the Night Shift hackathon and tagging all three; links go in the submission, posts up before the deadline | A person posts. X: @SonarSource, @FutureAGI_, @WeMakeDevs. LinkedIn: Sonar, Future AGI, WeMakeDevs |
+| HomeView draw | Omega starred on GitHub before the deadline | A person stars it |
 
 ## Links
 
@@ -59,4 +58,4 @@ Deadline: **Wed 23 Dec 2026, 11:59 PM IST**.
 - Submit the feedback form.
 - Post on X and LinkedIn from your own accounts.
 - Star the Omega repo from the registered GitHub account.
-- Approve making the repo public.
+- Record the demo video.
