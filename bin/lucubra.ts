@@ -35,11 +35,11 @@ commands:
            --root <path> --id <advisory> --at <ISO time>
            --history              print every belief for the advisory, oldest first
            (uses only keys/lucubra.pub under --root; no private key is read)
-	  serve    start the signed SonarQube webhook listener on 127.0.0.1
-	           --root <path> --port <n> (default: 8787) --key <path>
-	           --osv-json <file> --offline --tirion auto|on|off --fix off|local|pr
-	           (needs LUCUBRA_WEBHOOK_SECRET; a SUCCESS analysis for sonar.projectKey runs one night)
-	  report   rebuild report/<date>.md and .html from runs/<date>.summary.json
+  serve    start the signed SonarQube webhook listener on 127.0.0.1
+           --root <path> --port <n> (default: 8787) --key <path>
+           --osv-json <file> --offline --tirion auto|on|off --fix off|local|pr
+           (needs LUCUBRA_WEBHOOK_SECRET; a SUCCESS analysis for sonar.projectKey runs one night)
+  report   rebuild report/<date>.md and .html from runs/<date>.summary.json
            --root <path> --date <YYYY-MM-DD>
   plug-test kill a night with SIGKILL mid-step, restart it, check nothing was duplicated
            --root <path> --key <path> --osv-json <file> --offline --step <id> (default: record)

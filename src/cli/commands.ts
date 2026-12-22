@@ -16,6 +16,7 @@ import { loadEpssForCves } from "../scout/epss.ts";
 import { runOsvScanner } from "../scout/osv.ts";
 import { runNight, scoutFromFile, type NightConfig, type NightDeps, type NightSummary } from "../night.ts";
 import { beliefAsOf, beliefHistory, openBeliefs, rebuildFromLog } from "../memory/beliefs.ts";
+import { createSerialQueue } from "../trigger/queue.ts";
 import { createWebhookServer, type SonarAnalysis } from "../trigger/webhook.ts";
 import { writeReport } from "../report/morning.ts";
 import { tirionReady } from "../tirion/headless.ts";
@@ -273,25 +274,7 @@ export async function serveCommand(argv: string[]): Promise<number> {
 
   // One run at a time. An analysis that arrives during a run is queued once;
   // further arrivals during the same run do not add more work.
-  let running = false;
-  let queuedDate: string | null = null;
-  const drain = async (first: string): Promise<void> => {
-    if (running) {
-      if (queuedDate === null) queuedDate = first;
-      return;
-    }
-    running = true;
-    try {
-      let next: string | null = first;
-      while (next !== null) {
-        queuedDate = null;
-        await runWebhookNight(next);
-        next = queuedDate;
-      }
-    } finally {
-      running = false;
-    }
-  };
+  const triggerNight = createSerialQueue(runWebhookNight);
 
   const server = createWebhookServer({
     secret,
@@ -300,7 +283,7 @@ export async function serveCommand(argv: string[]): Promise<number> {
     onAnalysis: (analysis: SonarAnalysis) => {
       if (analysis.status !== "SUCCESS") return;
       if (!projectKey || analysis.projectKey !== projectKey) return;
-      void drain(`webhook-${new Date().toISOString().slice(0, 10)}`);
+      void triggerNight(`webhook-${new Date().toISOString().slice(0, 10)}`);
     },
   });
   try {
