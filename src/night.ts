@@ -242,8 +242,9 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             const scout = { skipped: raw.skipped, findings: raw.findings.filter((s) => { const k = `${s.finding.id}|${s.finding.package?.name}@${s.finding.package?.version}`; if (seen.has(k)) return false; seen.add(k); return true; }) };
             const enrich = ctx.priorResults["enrich"] as unknown as { kev: [string, KevEntry][]; epss: [string, EpssScore][] };
             const now = deps.now();
-            const tirionOn = deps.tirion !== "off";
-            const costs = { ...DEFAULT_COST_USD, assess: tirionOn ? DEFAULT_COST_USD.assess : 0 };
+            // The deterministic oracles cost nothing, so every finding is assessed; the budget
+            // caps only the Tirion refuter, which the tirion-refute step charges to the ledger.
+            const costs = { ...DEFAULT_COST_USD, assess: 0 };
             const fp = new Map(scout.findings.map((s) => [s.finding.id + "|" + s.finding.package?.name, fastPath(s, { baseSha, now })]));
             const ranked = rankFindings(
               scout.findings.map((s) => ({ finding: Finding.parse(s.finding), path: fp.get(s.finding.id + "|" + s.finding.package?.name) ? "fastpath" as const : "assess" as const })),
