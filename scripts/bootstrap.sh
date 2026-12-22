@@ -17,8 +17,8 @@ case "$cmd" in
     mkdir -p vendor-ref
     grep -qx 'vendor-ref/' .gitignore 2>/dev/null || echo 'vendor-ref/' >> .gitignore
     while read -r repo dir; do
-      [ -z "$repo" ] && continue
-      if [ -d "vendor-ref/$dir" ]; then echo "skip $repo"; continue; fi
+      [[ -z "$repo" ]] && continue
+      if [[ -d "vendor-ref/$dir" ]]; then echo "skip $repo"; continue; fi
       gh repo clone "$repo" "vendor-ref/$dir" -- --depth 1
     done <<'LIST'
 tirioncode/tirion tirion

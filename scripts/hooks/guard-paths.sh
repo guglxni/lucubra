@@ -19,7 +19,7 @@ mkdir -p .cache
 printf '%s\n' "$payload" >> .cache/hook-payloads.jsonl
 
 mode="${LC_GUARD_MODE:-}"
-[ -z "$mode" ] && exit 0
+[[ -z "$mode" ]] && exit 0
 
 block() { echo "lucubra guard ($mode): $1" >&2; exit 2; }
 

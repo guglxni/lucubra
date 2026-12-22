@@ -20,7 +20,9 @@ import { createSerialQueue } from "../trigger/queue.ts";
 import { createWebhookServer, type SonarAnalysis } from "../trigger/webhook.ts";
 import { writeReport } from "../report/morning.ts";
 import { tirionReady } from "../tirion/headless.ts";
+import { systemBin } from "../util/bin.ts";
 import { nightLabel } from "../util/label.ts";
+import { confinePath } from "../util/safe-path.ts";
 
 export function today(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -66,7 +68,22 @@ export async function nightCommand(argv: string[]): Promise<number> {
     },
     strict: true,
   });
-  const root = resolve(values.root!);
+  let root: string;
+  let configPath: string;
+  let kp: string;
+  let osvJson: string | undefined;
+  let jellyBin: string | undefined;
+  try {
+    root = confinePath(values.root!, "--root");
+    configPath = confinePath(join(root, values.config!), "--config");
+    kp = values.key !== undefined ? keyPath(confinePath(values.key, "--key")) : keyPath(undefined);
+    const osvArg = values["osv-json"];
+    osvJson = osvArg ? confinePath(osvArg, "--osv-json") : undefined;
+    jellyBin = values["jelly-bin"] ? confinePath(values["jelly-bin"]!, "--jelly-bin") : process.env["LUCUBRA_JELLY"];
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 2;
+  }
   if (values.date !== undefined) {
     try {
       nightLabel(values.date);
@@ -75,9 +92,8 @@ export async function nightCommand(argv: string[]): Promise<number> {
       return 2;
     }
   }
-  const config = loadConfig(join(root, values.config!));
+  const config = loadConfig(configPath);
   if (values["budget-usd"]) config.budgetUsd = Number(values["budget-usd"]);
-  const kp = keyPath(values.key);
   if (!existsSync(kp)) {
     console.error(`no signing key at ${kp}; make one with docs/SETUP.md section 8 or pass --key`);
     return 2;
@@ -88,7 +104,6 @@ export async function nightCommand(argv: string[]): Promise<number> {
   const cacheDir = join(root, ".cache");
   const date = values.date ?? nightDate();
   const targetDir = join(root, config.target.dir);
-  const jellyBin = values["jelly-bin"] ?? process.env["LUCUBRA_JELLY"];
   const sonarToken = process.env["SONARQUBE_TOKEN"]?.trim();
   const fix = values.fix as "off" | "local" | "pr";
   if (!["off", "local", "pr"].includes(fix)) { console.error("--fix is off, local or pr"); return 2; }
@@ -99,7 +114,7 @@ export async function nightCommand(argv: string[]): Promise<number> {
     privateKey,
     publicKey: createPublicKey(privateKey),
     now: () => new Date(),
-    scout: values["osv-json"] ? scoutFromFile(resolve(values["osv-json"])) : async () => runOsvScanner(targetDir),
+    scout: osvJson ? scoutFromFile(osvJson) : async () => runOsvScanner(targetDir),
     kev: values.offline ? async () => new Map() : () => loadKev(cacheDir, date),
     epss: values.offline ? async () => new Map() : (cves) => loadEpssForCves(cves, cacheDir, date),
     tirion,
@@ -107,7 +122,7 @@ export async function nightCommand(argv: string[]): Promise<number> {
     ...(jellyBin ? { bins: { jelly: jellyBin } } : {}),
     fix,
     ...(gh ? { github: { owner: gh[1]!, repo: gh[2]!.replace(/\.git$/, "") } } : {}),
-    ...(values["osv-json"] ? {} : { scanBranch: async (dir: string) => runOsvScanner(dir).findings }),
+    ...(osvJson ? {} : { scanBranch: async (dir: string) => runOsvScanner(dir).findings }),
     ...(values["pause-in"] ? { pauseInStep: values["pause-in"] } : {}),
     ...(sonarToken ? { sonarToken } : {}),
   };
@@ -115,7 +130,7 @@ export async function nightCommand(argv: string[]): Promise<number> {
     date,
     hours: Number(values.hours),
     intervalMin: Number(values["interval-min"]),
-    ...(values.pull ? { pull: () => { execFileSync("git", ["pull", "--ff-only"], { cwd: root, stdio: "ignore" }); } } : {}),
+    ...(values.pull ? { pull: () => { execFileSync(systemBin("git"), ["pull", "--ff-only"], { cwd: root, stdio: "ignore" }); } } : {}),
   });
   const last = res.cycles.at(-1);
   if (!last?.summary) {
@@ -144,7 +159,13 @@ export async function asofCommand(argv: string[]): Promise<number> {
     },
     strict: true,
   });
-  const root = resolve(values.root!);
+  let root: string;
+  try {
+    root = confinePath(values.root!, "--root");
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 2;
+  }
   const id = values.id;
   if (!id) {
     console.error("asof needs --id <advisory>");
@@ -218,6 +239,20 @@ export async function serveCommand(argv: string[]): Promise<number> {
     },
     strict: true,
   });
+  let root: string;
+  let configPath: string;
+  let kp: string;
+  let osvJson: string | undefined;
+  try {
+    root = confinePath(values.root!, "--root");
+    configPath = confinePath(join(root, values.config!), "--config");
+    kp = values.key !== undefined ? keyPath(confinePath(values.key, "--key")) : keyPath(undefined);
+    const osvArg = values["osv-json"];
+    osvJson = osvArg ? confinePath(osvArg, "--osv-json") : undefined;
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 2;
+  }
   const secret = process.env["LUCUBRA_WEBHOOK_SECRET"];
   if (!secret) {
     console.error("LUCUBRA_WEBHOOK_SECRET is not set; refusing to start the webhook listener");
@@ -232,15 +267,13 @@ export async function serveCommand(argv: string[]): Promise<number> {
   if (!["off", "auto", "on"].includes(tirion)) { console.error("--tirion is off, auto or on"); return 2; }
   const fix = values.fix as "off" | "local" | "pr";
   if (!["off", "local", "pr"].includes(fix)) { console.error("--fix is off, local or pr"); return 2; }
-  const root = resolve(values.root!);
   let config: NightConfig;
   try {
-    config = loadConfig(join(root, values.config!));
+    config = loadConfig(configPath);
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
     return 2;
   }
-  const kp = keyPath(values.key);
   if (!existsSync(kp)) {
     console.error(`no signing key at ${kp}; make one with docs/SETUP.md section 8 or pass --key`);
     return 2;
@@ -262,14 +295,14 @@ export async function serveCommand(argv: string[]): Promise<number> {
       privateKey,
       publicKey,
       now: () => new Date(),
-      scout: values["osv-json"] ? scoutFromFile(resolve(values["osv-json"]!)) : async () => runOsvScanner(targetDir),
+      scout: osvJson ? scoutFromFile(osvJson) : async () => runOsvScanner(targetDir),
       kev: values.offline ? async () => new Map() : () => loadKev(cacheDir, feedDay),
       epss: values.offline ? async () => new Map() : (cves) => loadEpssForCves(cves, cacheDir, feedDay),
       tirion,
       tirionReady: () => tirionReady(),
       fix,
       ...(gh ? { github: { owner: gh[1]!, repo: gh[2]!.replace(/\.git$/, "") } } : {}),
-      ...(values["osv-json"] ? {} : { scanBranch: async (dir: string) => runOsvScanner(dir).findings }),
+      ...(osvJson ? {} : { scanBranch: async (dir: string) => runOsvScanner(dir).findings }),
       ...(sonarToken ? { sonarToken } : {}),
     };
     try {
@@ -315,7 +348,13 @@ export async function serveCommand(argv: string[]): Promise<number> {
 /** Rebuild report/<date>.md and .html from the night's journaled summary in the run log. */
 export function reportCommand(argv: string[]): number {
   const { values } = parseArgs({ args: argv, options: { root: { type: "string", default: "." }, date: { type: "string" } }, strict: true });
-  const root = resolve(values.root!);
+  let root: string;
+  try {
+    root = confinePath(values.root!, "--root");
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 2;
+  }
   let date: string;
   try {
     date = nightLabel(values.date ?? nightDate());
@@ -328,8 +367,8 @@ export function reportCommand(argv: string[]): number {
     console.error(`no summary for ${date} at runs/${date}.summary.json; run lucubra night first`);
     return 1;
   }
-  const files = writeReport(root, JSON.parse(readFileSync(file, "utf8")) as NightSummary);
-  console.log(files.join("\n"));
+  writeReport(root, JSON.parse(readFileSync(file, "utf8")) as NightSummary);
+  console.log([join("report", `${date}.md`), join("report", `${date}.html`)].join("\n"));
   return 0;
 }
 
@@ -356,7 +395,18 @@ export async function plugTestCommand(argv: string[]): Promise<number> {
     },
     strict: true,
   });
-  const root = resolve(values.root!);
+  let root: string;
+  let kp: string;
+  let osvJson: string | undefined;
+  try {
+    root = confinePath(values.root!, "--root");
+    kp = values.key !== undefined ? keyPath(confinePath(values.key, "--key")) : keyPath(undefined);
+    const osvArg = values["osv-json"];
+    osvJson = osvArg ? confinePath(osvArg, "--osv-json") : undefined;
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 2;
+  }
   const bin = resolve(join(import.meta.dirname, "..", "..", "bin", "lucubra.ts"));
   let date: string;
   try {
@@ -365,21 +415,19 @@ export async function plugTestCommand(argv: string[]): Promise<number> {
     console.error(e instanceof Error ? e.message : String(e));
     return 2;
   }
-  const step = values.step!;
-  if (!(DURABLE_STEP_IDS as readonly string[]).includes(step)) {
+  const step = DURABLE_STEP_IDS.find((id) => id === values.step);
+  if (!step) {
     console.error(`--step must be one of: ${DURABLE_STEP_IDS.join(", ")}`);
     return 2;
   }
-  const kp = keyPath(values.key);
-  const childKey = values.key !== undefined && values.key !== "" ? resolve(kp) : kp;
   const common = [
     "night",
     `--root=${root}`,
     `--date=${date}`,
     "--tirion", "off",
     "--fix", "off",
-    ...(values.key ? [`--key=${childKey}`] : []),
-    ...(values["osv-json"] ? [`--osv-json=${resolve(values["osv-json"])}`] : []),
+    ...(values.key ? [`--key=${kp}`] : []),
+    ...(osvJson ? [`--osv-json=${osvJson}`] : []),
     ...(values.offline ? ["--offline"] : []),
   ];
   const before = existsSync(join(root, "evidence")) ? leafCount(root) : 0;
@@ -413,7 +461,7 @@ export async function plugTestCommand(argv: string[]): Promise<number> {
   if (restart !== 0) failures.push(`the restarted night exited ${restart}`);
   if (hashes.size !== leaves.length) failures.push(`${leaves.length - hashes.size} duplicate leaf/leaves`);
   if (leaves.length !== midLeaves) failures.push(`the restart wrote ${leaves.length - midLeaves} more leaf/leaves for the same answers`);
-  const pub = loadPublicKeyFromRoot(root, values.key);
+  const pub = loadPublicKeyFromRoot(root, kp);
   const v = verifyLog(root, [pub]);
   if (!v.ok) failures.push(...v.failures.map((f) => `verify: ${f}`));
   const heads = log.treeHeads();

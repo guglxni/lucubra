@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 import { loadPublicKey } from "../src/audit/dsse.ts";
 import { verifyLog } from "../src/audit/verify.ts";
 import { asofCommand, nightCommand, plugTestCommand, reportCommand, serveCommand } from "../src/cli/commands.ts";
+import { confinePath } from "../src/util/safe-path.ts";
 
 const USAGE = `usage: lucubra <command> [options]
 
@@ -57,8 +58,19 @@ function verifyCommand(argv: string[]): number {
     },
     strict: true,
   });
-  const key = loadPublicKey(readFileSync(values.key!, "utf8"));
-  const report = verifyLog(values.dir!, [key], { repoDir: values.repo, mainRef: values.main });
+  let dir: string;
+  let keyFile: string;
+  let repo: string | undefined;
+  try {
+    dir = confinePath(values.dir!, "--dir");
+    keyFile = confinePath(values.key!, "--key");
+    repo = values.repo !== undefined ? confinePath(values.repo, "--repo") : undefined;
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 2;
+  }
+  const key = loadPublicKey(readFileSync(keyFile, "utf8"));
+  const report = verifyLog(dir, [key], { repoDir: repo, mainRef: values.main });
   if (values.json) {
     console.log(JSON.stringify(report, null, 2));
   } else {

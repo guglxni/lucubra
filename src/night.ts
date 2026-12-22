@@ -50,6 +50,7 @@ import { openBeliefs, rebuildFromLog } from "./memory/beliefs.ts";
 import type { Exec } from "./util/exec.ts";
 import { nightLabel } from "./util/label.ts";
 import { byCodeUnit } from "./util/order.ts";
+import { systemBin } from "./util/bin.ts";
 
 export interface NightConfig {
   repoUrl: string;
@@ -77,7 +78,7 @@ export interface NightDeps {
   tirion: "off" | "auto" | "on";
   tirionReady?: () => Promise<{ ready: boolean; detail: string }>;
   exec?: Exec;
-  bins?: { jelly?: string; vitest?: string; vexctl?: string; grype?: string; tirion?: string };
+  bins?: { jelly?: string; vitest?: string; vexctl?: string; grype?: string; tirion?: string; git?: string; gh?: string };
   /** What to do with affected findings that have a published fix: nothing, a local branch through the ladder, or also a pull request. */
   fix?: "off" | "local" | "pr";
   /** Rescan a worktree's target app (OSV-Scanner) for the upgrade repro rung. */
@@ -186,8 +187,8 @@ function digest(v: unknown): string {
   return createHash("sha256").update(JSON.stringify(v)).digest("hex");
 }
 
-function gitHead(root: string): string {
-  return execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+function gitHead(root: string, bin?: string): string {
+  return execFileSync(bin ?? systemBin("git"), ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
 }
 
 function pidAlive(pid: unknown): boolean {
@@ -302,7 +303,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
   const root = deps.root;
   const cfg = deps.config;
   const targetDir = join(root, cfg.target.dir);
-  const baseSha = (deps.commit ?? (() => gitHead(root)))();
+  const baseSha = (deps.commit ?? (() => gitHead(root, deps.bins?.git)))();
   const sha7 = baseSha.slice(0, 7);
   const nightId = `night:${opts.date}`;
   mkdirSync(join(root, ".omega"), { recursive: true });
@@ -544,6 +545,8 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               root, targetDir, baseSha, finding: item.finding, before,
               scanBranch: deps.scanBranch ?? (async () => { throw new Error("no scanner for the branch (offline run)"); }),
               ...(deps.exec ? { exec: deps.exec } : {}),
+              ...(deps.bins?.git ? { gitBin: deps.bins.git } : {}),
+              ...(deps.bins?.gh ? { ghBin: deps.bins.gh } : {}),
               openPr: mode === "pr" && deps.github ? deps.github : null,
             };
             let res: UpgradeResult;
