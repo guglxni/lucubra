@@ -175,10 +175,10 @@ function priorAttempts(git: Git, wt: string, baseSha: string, commit: string, pa
 }
 
 /** Vitest JSON for the target app's own tests, rooted at the worktree's target. */
-export function targetVitest(exec: Exec = defaultExec): VitestRunner {
+export function targetVitest(exec: Exec = defaultExec, timeoutMs = 10 * 60_000): VitestRunner {
   return async (cwd, files) => {
     const out = join(mkdtempSync(join(tmpdir(), "lc-suite-")), "vitest.json");
-    const r = await exec(VITEST_BIN, ["run", "--root", cwd, "--reporter=json", "--outputFile", out, ...files], { cwd, timeoutMs: 10 * 60_000 });
+    const r = await exec(VITEST_BIN, ["run", "--root", cwd, "--reporter=json", "--outputFile", out, ...files], { cwd, timeoutMs });
     if (!existsSync(out)) throw new Error(r.spawnError ?? `vitest wrote no report (exit ${r.code}): ${r.stderr.trim().split("\n").slice(-2).join(" ")}`);
     return readFileSync(out, "utf8");
   };
@@ -348,6 +348,8 @@ async function waitForPullRequestGate(opts: {
   };
 }
 
+/** Tirion's tests finish in well under a second on the fixed version. */
+export const OLD_VERSION_TIMEOUT_MS = 90_000;
 const TEST_PROVES_NOTHING = "the new test also passes on the old version, so it does not prove the fix";
 
 /** New test files on the branch, relative to the target app. */
@@ -412,7 +414,15 @@ async function newTestOnOldVersion(opts: {
     if (ci.spawnError || ci.code !== 0) {
       return `could not check the new test on the old version: npm ci failed: ${ci.spawnError ?? ci.stderr.trim().split("\n").slice(-2).join(" ")}`;
     }
-    const raw = await targetVitest(opts.exec)(copy, opts.tests);
+    const started = Date.now();
+    let raw: string;
+    try {
+      raw = await targetVitest(opts.exec, OLD_VERSION_TIMEOUT_MS)(copy, opts.tests);
+    } catch (e) {
+      // The same test finished in the ladder's suite rung, so running out of time here is the bug itself.
+      if (Date.now() - started >= OLD_VERSION_TIMEOUT_MS) return `the new test does not finish on the old version within ${OLD_VERSION_TIMEOUT_MS / 1000} seconds`;
+      throw e;
+    }
     const result = parseVitestJson(raw);
     if (result.numTotalTests === 0) return "could not check the new test on the old version: vitest ran no tests";
     return result.numFailedTests > 0 || !result.success

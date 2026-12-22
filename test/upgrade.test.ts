@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Finding } from "../src/contracts.ts";
 import { defaultGit, upgradeFix, type UpgradeOptions } from "../src/fixer/upgrade.ts";
 import type { ScoutFinding } from "../src/scout/osv.ts";
@@ -462,6 +462,29 @@ describe("upgradeFix with real git and a Tirion author", { timeout: 30_000 }, ()
     const r = await upgradeFix(h.options);
     expect(r.passed).toBe(true);
     expect(r.detail).toContain("the new test also passes on the old version, so it does not prove the fix");
+  });
+
+  it("says so when the new test never finishes on the old version", async () => {
+    let clock = Date.now();
+    const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
+    try {
+      const h = realHarness({
+        tirion: async (opts) => {
+          writeTirionFix(opts, "4.17.21", "regression.test.ts");
+          return { ok: true, changed: [], why: "fixed", sessionId: "s-hang" };
+        },
+        execHook: async (cmd, _args, opts) => {
+          if (!cmd.endsWith("vitest")) return null;
+          clock += opts?.timeoutMs ?? 0;
+          return { code: 143, stdout: "", stderr: "" };
+        },
+      });
+      const r = await upgradeFix(h.options);
+      expect(r).toMatchObject({ passed: true, tirionRuns: 1 });
+      expect(r.detail).toContain("the new test does not finish on the old version within 90 seconds");
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it("sends a test that proves nothing back to Tirion once, and keeps the better one", async () => {
