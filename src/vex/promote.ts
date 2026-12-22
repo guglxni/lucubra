@@ -66,7 +66,7 @@ export async function promote(input: PromotionInput): Promise<PromotionOutcome> 
       kind: v.kind,
       trustTier: ORACLE_TRUST[v.oracle],
       independent: true,
-      role: v.oracle === "refuter" ? ("refuter" as const) : ("verifier" as const),
+      role: isRefuter(v) ? ("refuter" as const) : ("verifier" as const),
       run: () => ({
         checks: [
           {
@@ -97,12 +97,16 @@ export async function promote(input: PromotionInput): Promise<PromotionOutcome> 
   }
   // Omega counts the refuter toward the quorum. Lucubra also needs the two
   // verifier kinds, so jelly plus a refuter alone cannot promote.
-  const verifierKinds = new Set(counted.filter((v) => v.oracle !== "refuter" && ORACLE_TRUST[v.oracle] === "strong" && checkStatus(v) === "passed").map((v) => v.kind));
+  const verifierKinds = new Set(counted.filter((v) => !isRefuter(v) && ORACLE_TRUST[v.oracle] === "strong" && checkStatus(v) === "passed").map((v) => v.kind));
   const missing = REQUIRED_VERIFIER_KINDS.filter((k) => !verifierKinds.has(k));
   if (missing.length) {
     return { status: "under_investigation", reason: `quorum met but no ${missing.join(" or ")} verifier passed`, counted: names, excluded, receipt };
   }
   return { status: "not_affected", reason: quorumReason(receipt) ?? "quorum met", counted: names, excluded, receipt };
+}
+
+export function isRefuter(v: OracleVerdict): boolean {
+  return v.oracle === "refuter" || v.oracle === "tirion_refuter";
 }
 
 function quorumReason(r: GroundTruthReceipt): string | undefined {

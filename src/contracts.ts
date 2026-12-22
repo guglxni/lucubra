@@ -34,7 +34,7 @@ export const Finding = z.object({
 
 export const OracleKind = z.enum(["static_analysis", "execution", "model_judge", "external", "human_review"]);
 
-export const OracleName = z.enum(["jelly", "depcruise", "probe", "sonar_taint", "refuter", "fastpath"]);
+export const OracleName = z.enum(["jelly", "depcruise", "probe", "sonar_taint", "refuter", "tirion_refuter", "fastpath"]);
 
 export const OracleVerdict = z.object({
   oracle: OracleName,

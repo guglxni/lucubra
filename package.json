@@ -15,7 +15,9 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "lucubra": "node bin/lucubra.ts"
+    "lucubra": "node bin/lucubra.ts",
+    "setup:target": "npm ci --ignore-scripts --prefix target-app",
+    "night": "node --no-warnings bin/lucubra.ts night"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0",
@@ -24,6 +26,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@cs-au-dk/jelly": "0.13.0",
     "@types/node": "22.20.8",
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "7.1.2",

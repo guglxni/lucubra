@@ -1,0 +1,15 @@
+# Ground truth for target-app
+
+A small API with vulnerable dependencies pinned on purpose. Lucubra's night run is scored against this table. Advisory facts were read on 22 Dec 2026 from the GitHub and GitLab advisory pages for each id.
+
+| Advisory | Package | Vulnerable code | Used by the app? | Expected answer |
+| --- | --- | --- | --- | --- |
+| GHSA-35jh-r3h4-6jhm (CVE-2021-23337) | lodash 4.17.20 | `template` | No, only `get` | not_affected, vulnerable_code_not_in_execute_path |
+| GHSA-r5fr-rjxr-66jc (CVE-2026-4800) | lodash 4.17.20 | `template` | No | not_affected, vulnerable_code_not_in_execute_path |
+| GHSA-29mw-wpgm-hmr9 (CVE-2020-28500) | lodash 4.17.20 | `toNumber`, `trim`, `trimEnd` | No | not_affected, vulnerable_code_not_in_execute_path |
+| GHSA-c2qf-rxjj-qqgw (CVE-2022-25883) | semver 7.5.1 | `new Range` (reached through `satisfies`) | Yes: `GET /packages/compat` passes the caller's `range` to `semver.satisfies` | affected; fixed in 7.5.2 |
+| GHSA-xvch-5gv4-984h (CVE-2021-44906) | minimist 1.2.5 (dev) | the parser | Only in `scripts/seed.ts`, never shipped | not_affected, component_not_present |
+
+Flip demo (PLAN T-040): add a route that calls `_.template` on caller input. The next night should flip both template advisories to affected and write a withdrawal for each old statement.
+
+Install the pinned dependencies with `npm run setup:target` from the repo root (it runs `npm ci --ignore-scripts` here).

@@ -7,7 +7,7 @@ const SHA = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 const now = new Date("2026-12-21T02:11:40Z");
 
 function v(oracle: OracleVerdict["oracle"], verdict: OracleVerdict["verdict"] = "not_reachable", over: Partial<OracleVerdict> = {}): OracleVerdict {
-  const kind = ({ probe: "execution", jelly: "static_analysis", depcruise: "static_analysis", sonar_taint: "static_analysis", refuter: "model_judge", fastpath: "static_analysis" } as const)[oracle];
+  const kind = ({ probe: "execution", jelly: "static_analysis", depcruise: "static_analysis", sonar_taint: "static_analysis", refuter: "model_judge", tirion_refuter: "model_judge", fastpath: "static_analysis" } as const)[oracle];
   return { oracle, kind, verdict, evidenceRef: `${oracle}:evidence`, detail: `${oracle} says ${verdict}`, observedAt: "2026-12-21T01:50:00Z", baseSha: SHA.slice(0, 7), ...over };
 }
 const run = (verdicts: OracleVerdict[]) => promote({ statementId: "lc-stmt:GHSA-35jh-r3h4-6jhm:a1b2c3d", findingId: "GHSA-35jh-r3h4-6jhm", baseSha: SHA, verdicts, now });

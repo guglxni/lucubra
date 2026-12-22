@@ -1,0 +1,512 @@
+/**
+ * lucubra night (PLAN T-035): the overnight desk on Omega's durable task
+ * journal. One night is one Omega durable run record; each cycle runs two
+ * epochs through runOmegaDurableTaskEpoch, so a killed process resumes where it
+ * stopped and a finished step is never redone:
+ *
+ *   plan   (per cycle)            scout -> enrich -> triage
+ *   assess (per commit+findings)  tracer -> probe -> refute -> tirion-refute -> record -> publish -> report
+ *
+ * The assess epoch id is the commit plus a digest of the findings, so a cycle
+ * that sees nothing new replays in milliseconds and appends nothing. The leaf
+ * append is idempotent by leaf hash, so even a step killed after its side
+ * effect cannot write a duplicate leaf.
+ */
+import { createHash, type KeyObject } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import {
+  SqliteDurableRunStore,
+  SqliteOmegaDurableTaskJournalStore,
+  runOmegaDurableTaskEpoch,
+  type OmegaDurableTaskEpochReceipt,
+  type OmegaDurableTaskStepDefinition,
+} from "@future-agi/omega-core";
+import { Finding, OracleVerdict, type VexJustification } from "./contracts.ts";
+import { signStatement, buildStatement, statementId, Statement, type AssessmentPredicate } from "./audit/statement.ts";
+import { EvidenceLog } from "./audit/log.ts";
+import { verifyEnvelope } from "./audit/dsse.ts";
+import { verifyLog } from "./audit/verify.ts";
+import { parseOsvScannerJson, type ScoutFinding } from "./scout/osv.ts";
+import { symbolsFor } from "./scout/symbols.ts";
+import type { KevEntry } from "./scout/kev.ts";
+import type { EpssScore } from "./scout/epss.ts";
+import { rankFindings, selectWithinBudget, DEFAULT_COST_USD, type AssessPath } from "./triage/rank.ts";
+import { fastPath } from "./triage/fastpath.ts";
+import { runJelly, jellyVerdict } from "./oracle/jelly.ts";
+import { runProbes, probeVerdict } from "./probe/run.ts";
+import { refuterVerdict } from "./oracle/refuter.ts";
+import { tirionRefuterVerdict } from "./tirion/refuter.ts";
+import { promote } from "./vex/promote.ts";
+import { buildVexDocument, buildVexStatement, serializeVex, type VexStatement } from "./vex/openvex.ts";
+import { vexctlRoundTrip, grypeWithVex, type ToolCheck, type GrypeSummary } from "./vex/tools.ts";
+import { BudgetLedger } from "./budget.ts";
+import { writeReport } from "./report/morning.ts";
+import type { Exec } from "./util/exec.ts";
+
+export interface NightConfig {
+  repoUrl: string;
+  /** purl prefix for the OpenVEX product; the commit is appended. */
+  product: string;
+  author: string;
+  target: { dir: string; entry: string; routesModule: string; routesExport: string; scanDirs: string[] };
+  vexFile: string;
+  budgetUsd: number;
+}
+
+export interface NightDeps {
+  /** Folder that holds evidence/, vex/, runs/, report/ and .omega/. */
+  root: string;
+  config: NightConfig;
+  privateKey: KeyObject;
+  publicKey: KeyObject;
+  now: () => Date;
+  scout: () => Promise<{ findings: ScoutFinding[]; skipped: string[] }>;
+  kev: () => Promise<Map<string, KevEntry>>;
+  epss: (cves: string[]) => Promise<Map<string, EpssScore>>;
+  /** Whether a signed-in Tirion should add the model refuter. */
+  tirion: "off" | "auto" | "on";
+  tirionReady?: () => Promise<{ ready: boolean; detail: string }>;
+  exec?: Exec;
+  bins?: { jelly?: string; vitest?: string; vexctl?: string; grype?: string; tirion?: string };
+  /** Test hook for plug-test: hang inside this step, after its side effects, until killed. */
+  pauseInStep?: string;
+  commit?: () => string;
+}
+
+export interface CycleResult {
+  nightId: string;
+  cycle: number;
+  baseSha: string;
+  plan: OmegaDurableTaskEpochReceipt;
+  assess: OmegaDurableTaskEpochReceipt | null;
+  summary: NightSummary | null;
+}
+
+export interface FindingRow {
+  id: string;
+  aliases: string[];
+  package: string;
+  version: string;
+  path: AssessPath;
+  decision: string;
+  justification?: VexJustification;
+  reason: string;
+  oracles: { oracle: string; kind: string; verdict: string; detail: string; evidenceRef: string }[];
+  leaf: number | null;
+  statementId: string;
+  rank: number;
+  reasons: string[];
+}
+
+export interface NightSummary {
+  date: string;
+  baseSha: string;
+  generatedAt: string;
+  findings: FindingRow[];
+  skipped: string[];
+  treeHead: { size: number; rootHash: string; timestamp: string } | null;
+  verify: { ok: boolean; failures: string[]; warnings: string[] };
+  vexFile: string;
+  vexctl: ToolCheck;
+  grype: GrypeSummary;
+  budget: { capUsd: number; spentUsd: number };
+  tirion: string;
+}
+
+const PLAN_TASK = "lucubra-plan";
+const ASSESS_TASK = "lucubra-assess";
+
+/** Append-only JSON-lines run log: runs/<date>.jsonl. */
+export class RunLog {
+  readonly file: string;
+  private readonly now: () => Date;
+  constructor(root: string, date: string, now: () => Date) {
+    this.now = now;
+    this.file = join(root, "runs", `${date}.jsonl`);
+    mkdirSync(dirname(this.file), { recursive: true });
+  }
+  write(event: string, data: Record<string, unknown> = {}): void {
+    appendFileSync(this.file, JSON.stringify({ ts: this.now().toISOString(), event, ...data }) + "\n");
+  }
+}
+
+function digest(v: unknown): string {
+  return createHash("sha256").update(JSON.stringify(v)).digest("hex");
+}
+
+function gitHead(root: string): string {
+  return execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+}
+
+function pidAlive(pid: unknown): boolean {
+  if (typeof pid !== "number") return false;
+  try { process.kill(pid, 0); return true; } catch { return false; }
+}
+
+/**
+ * A failed step is final for its epoch in Omega's journal, so a retry runs as a
+ * new attempt: <epoch>:a<n>, where n moves up after an attempt that failed.
+ */
+async function currentAttempt(journal: SqliteOmegaDurableTaskJournalStore, taskId: string, base: string): Promise<string> {
+  const records = (await journal.list({ taskId })).filter((r) => r.epochId === base || r.epochId.startsWith(`${base}:a`));
+  let attempt = 0;
+  for (const r of records) {
+    const m = /:a(\d+)$/.exec(r.epochId);
+    attempt = Math.max(attempt, m ? Number(m[1]) : 0);
+  }
+  const failed = records.some((r) => r.epochId === `${base}:a${attempt}` && r.status === "failed");
+  return `${base}:a${failed ? attempt + 1 : attempt}`;
+}
+
+/** Steps an earlier, now dead, process started but never finished: safe to take over. */
+async function orphanedSteps(journal: SqliteOmegaDurableTaskJournalStore, taskId: string, epochId: string): Promise<string[]> {
+  const started = await journal.list({ taskId, epochId, status: "started" });
+  return started.filter((r) => !pidAlive((r.metadata as Record<string, unknown> | undefined)?.["pid"])).map((r) => r.stepId);
+}
+
+function pauseIfAsked(deps: NightDeps, step: string): Promise<void> {
+  if (deps.pauseInStep !== step) return Promise.resolve();
+  process.stderr.write(`lucubra: pausing inside step ${step} (pid ${process.pid})\n`);
+  return new Promise(() => { /* hang until killed */ });
+}
+
+/** Latest assessment per finding id in the log, with its leaf index. */
+export function latestStatements(log: EvidenceLog, trusted: readonly KeyObject[]): Map<string, { statement: Statement; leaf: number }> {
+  const out = new Map<string, { statement: Statement; leaf: number }>();
+  for (const leaf of log.leaves()) {
+    const r = verifyEnvelope(leaf.envelope, trusted);
+    if (!r.ok) continue;
+    const parsed = Statement.safeParse(JSON.parse(r.payload.toString("utf8")));
+    if (!parsed.success || parsed.data.predicate.kind === "withdrawal") continue;
+    out.set(parsed.data.predicate.finding.id, { statement: parsed.data, leaf: leaf.index });
+  }
+  return out;
+}
+
+const TRIAGE = (x: unknown) => x as {
+  items: { finding: Finding; path: AssessPath; rank: number; reasons: string[]; fastpath: { justification: "component_not_present"; verdict: OracleVerdict } | null }[];
+  dropped: string[];
+};
+
+export async function runCycle(deps: NightDeps, opts: { date: string; cycle: number; log: RunLog }): Promise<CycleResult> {
+  const root = deps.root;
+  const cfg = deps.config;
+  const targetDir = join(root, cfg.target.dir);
+  const baseSha = (deps.commit ?? (() => gitHead(root)))();
+  const sha7 = baseSha.slice(0, 7);
+  const nightId = `night:${opts.date}`;
+  mkdirSync(join(root, ".omega"), { recursive: true });
+  const journal = await SqliteOmegaDurableTaskJournalStore.open(join(root, ".omega", "journal.sqlite"));
+  try {
+    const meta = { pid: process.pid };
+    const planEpoch = await currentAttempt(journal, PLAN_TASK, `${opts.date}:${sha7}:c${opts.cycle}`);
+    const plan = await runOmegaDurableTaskEpoch({
+      taskId: PLAN_TASK,
+      epochId: planEpoch,
+      journal,
+      takeOverStepIds: await orphanedSteps(journal, PLAN_TASK, planEpoch),
+      steps: [
+        { stepId: "scout", stepKind: "activity", metadata: meta, handler: async () => ({ result: JSON.parse(JSON.stringify(await deps.scout())) }) },
+        {
+          stepId: "enrich", stepKind: "activity", metadata: meta,
+          handler: async (ctx) => {
+            const scout = ctx.priorResults["scout"] as unknown as { findings: ScoutFinding[] };
+            const cves = [...new Set(scout.findings.flatMap((s) => [s.finding.id, ...s.finding.aliases]).filter((x) => /^CVE-/.test(x)))].sort();
+            const notes: string[] = [];
+            let kev: [string, KevEntry][] = [];
+            let epss: [string, EpssScore][] = [];
+            try { kev = [...(await deps.kev()).entries()].filter(([c]) => cves.includes(c)); } catch (e) { notes.push(`KEV unavailable: ${(e as Error).message}`); }
+            try { epss = [...(await deps.epss(cves)).entries()]; } catch (e) { notes.push(`EPSS unavailable: ${(e as Error).message}`); }
+            return { result: JSON.parse(JSON.stringify({ kev, epss, notes })) };
+          },
+        },
+        {
+          stepId: "triage", stepKind: "activity", metadata: meta,
+          handler: async (ctx) => {
+            const scout = ctx.priorResults["scout"] as unknown as { findings: ScoutFinding[]; skipped: string[] };
+            const enrich = ctx.priorResults["enrich"] as unknown as { kev: [string, KevEntry][]; epss: [string, EpssScore][] };
+            const now = deps.now();
+            const tirionOn = deps.tirion !== "off";
+            const costs = { ...DEFAULT_COST_USD, assess: tirionOn ? DEFAULT_COST_USD.assess : 0 };
+            const fp = new Map(scout.findings.map((s) => [s.finding.id + "|" + s.finding.package?.name, fastPath(s, { baseSha, now })]));
+            const ranked = rankFindings(
+              scout.findings.map((s) => ({ finding: Finding.parse(s.finding), path: fp.get(s.finding.id + "|" + s.finding.package?.name) ? "fastpath" as const : "assess" as const })),
+              new Map(enrich.kev), new Map(enrich.epss), costs,
+            );
+            const chosen = selectWithinBudget(ranked, cfg.budgetUsd);
+            const chosenIds = new Set(chosen.map((c) => c.finding.id));
+            const items = chosen.map((c) => ({ finding: c.finding, path: c.path, rank: c.rank, reasons: c.reasons, fastpath: fp.get(c.finding.id + "|" + c.finding.package?.name) ?? null }));
+            const dropped = [...scout.skipped, ...ranked.filter((r) => !chosenIds.has(r.finding.id)).map((r) => `${r.finding.id}: over tonight's budget`)];
+            return { result: JSON.parse(JSON.stringify({ items, dropped })) };
+          },
+        },
+      ],
+    });
+    opts.log.write("epoch", { task: PLAN_TASK, epoch: planEpoch, status: plan.status, steps: plan.steps.map((s) => ({ step: s.stepId, status: s.status, replayed: s.replayed, error: s.error })) });
+    if (plan.status !== "succeeded") return { nightId, cycle: opts.cycle, baseSha, plan, assess: null, summary: null };
+
+    const triage = TRIAGE(plan.steps.find((s) => s.stepId === "triage")!.result);
+    const assessEpoch = await currentAttempt(journal, ASSESS_TASK, `${sha7}:${digest(triage.items.map((i) => [i.finding.id, i.finding.package, i.path])).slice(0, 16)}`);
+    const assessIds = triage.items.filter((i) => i.path !== "fastpath").map((i) => i.finding);
+    const ctxNow = () => ({ baseSha, now: deps.now() });
+    const log = new EvidenceLog(root).init();
+    const tirionWanted = deps.tirion !== "off";
+
+    const steps: OmegaDurableTaskStepDefinition[] = [
+      {
+        stepId: "tracer", stepKind: "activity", metadata: meta,
+        handler: async () => {
+          const run = await runJelly({ targetDir, entry: cfg.target.entry, findings: assessIds, workDir: join(targetDir, ".lucubra"), ...(deps.bins?.jelly ? { bin: deps.bins.jelly } : {}), ...(deps.exec ? { exec: deps.exec } : {}) });
+          return { result: JSON.parse(JSON.stringify(assessIds.map((f) => jellyVerdict(f, run, ctxNow())))) };
+        },
+      },
+      {
+        stepId: "probe", stepKind: "activity", metadata: meta,
+        handler: async () => {
+          const outcomes = await runProbes({ dir: targetDir, routesModule: cfg.target.routesModule, routesExport: cfg.target.routesExport }, assessIds, { ...(deps.exec ? { exec: deps.exec } : {}), ...(deps.bins?.vitest ? { vitestBin: deps.bins.vitest } : {}) });
+          return { result: JSON.parse(JSON.stringify(assessIds.map((f) => probeVerdict(f, outcomes.get(f.id), ctxNow())))) };
+        },
+      },
+      {
+        stepId: "refute", stepKind: "activity", metadata: meta,
+        handler: () => ({ result: JSON.parse(JSON.stringify(assessIds.map((f) => refuterVerdict(f, targetDir, cfg.target.scanDirs, ctxNow())))) }),
+      },
+      {
+        stepId: "tirion-refute", stepKind: "activity", metadata: meta,
+        handler: async (ctx) => {
+          const ledger = new BudgetLedger({ capUsd: cfg.budgetUsd, entries: [] });
+          if (!tirionWanted) return { result: { ran: false, detail: "tirion refuter is off", verdicts: [], ledger: ledger.state() } as never };
+          const ready = deps.tirionReady ? await deps.tirionReady() : { ready: false, detail: "no readiness check" };
+          if (!ready.ready) return { result: { ran: false, detail: `tirion not ready: ${ready.detail}`, verdicts: [], ledger: ledger.state() } as never };
+          const verdicts: { findingId: string; verdict: OracleVerdict }[] = [];
+          for (const [i, f] of assessIds.entries()) {
+            const forF = (["tracer", "probe", "refute"] as const).map((k) => (ctx.priorResults[k] as unknown as OracleVerdict[])[i]!);
+            if (!forF.every((v) => v.verdict === "not_reachable")) continue; // only try to break claims that could promote
+            if (!ledger.fits(DEFAULT_COST_USD.assess)) break;
+            const r = await tirionRefuterVerdict({
+              finding: f,
+              claim: { status: "not_affected", justification: "vulnerable_code_not_in_execute_path", impactStatement: forF.map((v) => v.detail).join(" "), evidenceIds: forF.map((v) => v.evidenceRef) },
+              repo: cfg.repoUrl, baseSha, targetDir, promptsDir: join(root, "prompts"), outDir: join(root, "prompts", "out"), now: deps.now,
+              ...(deps.exec ? { exec: deps.exec } : {}),
+            });
+            verdicts.push({ findingId: f.id, verdict: r.verdict });
+            ledger.record(`tirion-refute:${f.id}`, DEFAULT_COST_USD.assess, "estimate; Tirion did not report a cost");
+          }
+          return { result: JSON.parse(JSON.stringify({ ran: true, detail: ready.detail, verdicts, ledger: ledger.state() })) };
+        },
+      },
+      {
+        stepId: "record", stepKind: "activity", metadata: meta,
+        handler: async (ctx) => {
+          const now = deps.now();
+          const byFinding = new Map<string, OracleVerdict[]>();
+          for (const k of ["tracer", "probe", "refute"] as const) {
+            (ctx.priorResults[k] as unknown as OracleVerdict[]).forEach((v, i) => {
+              const id = assessIds[i]!.id;
+              byFinding.set(id, [...(byFinding.get(id) ?? []), v]);
+            });
+          }
+          for (const t of (ctx.priorResults["tirion-refute"] as unknown as { verdicts: { findingId: string; verdict: OracleVerdict }[] }).verdicts) {
+            byFinding.set(t.findingId, [...(byFinding.get(t.findingId) ?? []), t.verdict]);
+          }
+          const latest = latestStatements(log, [deps.publicKey]);
+          const rows: FindingRow[] = [];
+          for (const item of triage.items) {
+            const f = item.finding;
+            const sid = statementId(f.id, baseSha);
+            const pkg = f.package ? { name: f.package.name, version: f.package.version } : undefined;
+            let predicate: z_input;
+            let oracles: OracleVerdict[];
+            let reason: string;
+            if (item.fastpath) {
+              oracles = [item.fastpath.verdict];
+              reason = item.fastpath.verdict.detail;
+              predicate = { kind: "assessment", statementId: sid, finding: findingRef(f, pkg), decision: "not_affected", justification: "component_not_present", impactStatement: reason, oracles: oracles.map(pickOracle), run: { omegaRunId: nightId, step: "record", idempotencyKey: `lc:${f.id}:${sha7}` } };
+            } else {
+              oracles = byFinding.get(f.id) ?? [];
+              const outcome = await promote({ statementId: sid, findingId: f.id, baseSha, verdicts: oracles, now });
+              const sym = symbolsFor(f.id, f.aliases);
+              const entries = sym ? sym.entryPoints.map((e) => (e === "default" ? `${sym.package}()` : `${sym.package}.${e}`)).join(", ") : "the vulnerable functions";
+              reason = outcome.status === "not_affected"
+                ? `The app never calls ${entries}: ${oracles.map((v) => `${v.oracle} says ${v.detail}`).join("; ")}.`
+                : outcome.status === "affected"
+                  ? (f.fixedVersion ? `Upgrade ${f.package?.name} to ${f.fixedVersion} or later. ${outcome.reason}` : `No fixed version is published yet; review the call sites in the evidence. ${outcome.reason}`)
+                  : `Not enough agreeing evidence yet: ${outcome.reason}`;
+              predicate = {
+                kind: "assessment", statementId: sid, finding: findingRef(f, pkg), decision: outcome.status,
+                ...(outcome.status === "not_affected" ? { justification: "vulnerable_code_not_in_execute_path" as const, impactStatement: reason } : { reason }),
+                oracles: oracles.map(pickOracle),
+                promotion: { contract: "lc-vex-v1", quorumMet: outcome.status === "not_affected", refuted: outcome.status === "affected", freshUntil: new Date(now.getTime() + 24 * 3600_000).toISOString() },
+                run: { omegaRunId: nightId, step: "record", idempotencyKey: `lc:${f.id}:${sha7}` },
+              };
+            }
+            const prior = latest.get(f.id);
+            let leaf: number | null = null;
+            if (prior && prior.statement.predicate.statementId === sid && prior.statement.predicate.decision === predicate.decision) {
+              leaf = prior.leaf; // same commit, same answer: keep the existing receipt
+            } else {
+              const supersedes = prior && prior.statement.predicate.statementId !== sid ? prior.statement.predicate.statementId : undefined;
+              if (supersedes && prior!.statement.predicate.decision !== predicate.decision) {
+                const stmt = buildStatement(cfg.repoUrl, baseSha, { ...predicate, supersedes });
+                leaf = log.append(signStatement(stmt, deps.privateKey)).index;
+                log.append(signStatement(buildStatement(cfg.repoUrl, baseSha, { kind: "withdrawal", statementId: sid, finding: findingRef(f, pkg), decision: "withdrawn", supersedes, replacedBy: sid, reason: `answer changed from ${prior!.statement.predicate.decision} to ${predicate.decision}` }), deps.privateKey));
+              } else {
+                leaf = log.append(signStatement(buildStatement(cfg.repoUrl, baseSha, predicate), deps.privateKey)).index;
+              }
+            }
+            rows.push({
+              id: f.id, aliases: f.aliases, package: f.package?.name ?? "", version: f.package?.version ?? "", path: item.path,
+              decision: predicate.decision, ...(predicate.justification ? { justification: predicate.justification } : {}), reason,
+              oracles: oracles.map((v) => ({ oracle: v.oracle, kind: v.kind, verdict: v.verdict, detail: v.detail, evidenceRef: v.evidenceRef })),
+              leaf, statementId: sid, rank: item.rank, reasons: item.reasons,
+            });
+          }
+          await pauseIfAsked(deps, "record");
+          return { result: JSON.parse(JSON.stringify(rows)) };
+        },
+      },
+      {
+        stepId: "publish", stepKind: "activity", metadata: meta,
+        handler: async (ctx) => {
+          const rows = ctx.priorResults["record"] as unknown as FindingRow[];
+          const latest = latestStatements(log, [deps.publicKey]);
+          const vexStatements: VexStatement[] = [];
+          for (const [, { statement, leaf }] of latest) {
+            const p = statement.predicate;
+            if (!["not_affected", "affected", "fixed", "under_investigation"].includes(p.decision)) continue;
+            const commit = "gitCommit" in statement.subject[0]!.digest ? statement.subject[0]!.digest.gitCommit : baseSha;
+            const finding = Finding.parse({ source: p.finding.source, id: p.finding.id, aliases: p.finding.aliases ?? [], severity: p.finding.severity ?? "UNKNOWN", ...(p.finding.package ? { package: { ecosystem: "npm", ...p.finding.package } } : {}) });
+            vexStatements.push(buildVexStatement({
+              statementId: p.statementId, finding, product: `${cfg.product}@${commit.slice(0, 7)}`,
+              status: p.decision as "not_affected" | "affected" | "fixed" | "under_investigation",
+              ...(p.justification ? { justification: p.justification } : {}),
+              ...(p.impactStatement ? { impactStatement: p.impactStatement } : {}),
+              ...(p.decision === "affected" ? { actionStatement: p.reason ?? "Upgrade to a fixed version." } : {}),
+              assessedAt: p.oracles.map((o) => o.observedAt).sort().at(-1) ?? deps.now().toISOString(),
+              notes: { evidence: p.oracles.map((o) => o.evidenceRef), receiptLeaf: leaf, supersedes: p.supersedes ?? null },
+            }));
+          }
+          const sth = log.writeTreeHead(deps.privateKey, deps.now());
+          const vexPath = join(root, cfg.vexFile);
+          mkdirSync(dirname(vexPath), { recursive: true });
+          const doc = buildVexDocument(vexStatements, { id: `${cfg.repoUrl}/blob/main/${cfg.vexFile}#${opts.date}`, author: cfg.author, publishedAt: deps.now().toISOString(), version: log.treeHeads().length });
+          writeFileSync(vexPath, serializeVex(doc));
+          const vexctl = await vexctlRoundTrip(vexPath, { ...(deps.exec ? { exec: deps.exec } : {}), ...(deps.bins?.vexctl ? { bin: deps.bins.vexctl } : {}) });
+          const grype = await grypeWithVex(targetDir, vexPath, { ...(deps.exec ? { exec: deps.exec } : {}), ...(deps.bins?.grype ? { bin: deps.bins.grype } : {}) });
+          const v = verifyLog(root, [deps.publicKey]);
+          const tirionRes = ctx.priorResults["tirion-refute"] as unknown as { detail: string; ledger: { capUsd: number; entries: { usd: number }[] } };
+          const summary: NightSummary = {
+            date: opts.date, baseSha, generatedAt: deps.now().toISOString(), findings: rows, skipped: triage.dropped,
+            treeHead: { size: sth.size, rootHash: sth.rootHash, timestamp: sth.timestamp },
+            verify: { ok: v.ok, failures: v.failures, warnings: v.warnings },
+            vexFile: cfg.vexFile, vexctl, grype,
+            budget: { capUsd: cfg.budgetUsd, spentUsd: tirionRes.ledger.entries.reduce((s, e) => s + e.usd, 0) },
+            tirion: tirionRes.detail,
+          };
+          mkdirSync(join(root, "runs"), { recursive: true });
+          writeFileSync(join(root, "runs", `${opts.date}.summary.json`), JSON.stringify(summary, null, 2) + "\n");
+          return { result: JSON.parse(JSON.stringify(summary)) };
+        },
+      },
+      {
+        stepId: "report", stepKind: "activity", metadata: meta,
+        handler: (ctx) => {
+          const summary = ctx.priorResults["publish"] as unknown as NightSummary;
+          const files = writeReport(root, summary);
+          return { result: { files } };
+        },
+      },
+    ];
+    const assess = await runOmegaDurableTaskEpoch({ taskId: ASSESS_TASK, epochId: assessEpoch, journal, steps, takeOverStepIds: await orphanedSteps(journal, ASSESS_TASK, assessEpoch) });
+    opts.log.write("epoch", { task: ASSESS_TASK, epoch: assessEpoch, status: assess.status, steps: assess.steps.map((s) => ({ step: s.stepId, status: s.status, replayed: s.replayed, error: s.error })) });
+    const summary = assess.status === "succeeded" ? (assess.steps.find((s) => s.stepId === "publish")!.result as unknown as NightSummary) : null;
+    return { nightId, cycle: opts.cycle, baseSha, plan, assess, summary };
+  } finally {
+    journal.close();
+  }
+}
+
+type z_input = Parameters<typeof buildStatement>[2] & { decision: AssessmentPredicate["decision"]; justification?: VexJustification };
+
+function findingRef(f: Finding, pkg: { name: string; version: string } | undefined) {
+  return { source: f.source, id: f.id, severity: f.severity, aliases: f.aliases, ...(f.rule ? { rule: f.rule } : {}), ...(pkg ? { package: pkg } : {}) };
+}
+
+function pickOracle(v: OracleVerdict) {
+  return { oracle: v.oracle, kind: v.kind, verdict: v.verdict, evidenceRef: v.evidenceRef, observedAt: v.observedAt };
+}
+
+export interface NightOptions {
+  date: string;
+  hours: number;
+  intervalMin: number;
+  sleep?: (ms: number) => Promise<void>;
+  /** Pull main before each cycle. */
+  pull?: () => void;
+}
+
+/**
+ * The whole night: one Omega durable run record, cycles until `hours` have
+ * passed since the night first started (a restarted process keeps the
+ * original start time from the run store).
+ */
+export async function runNight(deps: NightDeps, opts: NightOptions): Promise<{ cycles: CycleResult[]; runId: string }> {
+  const log = new RunLog(deps.root, opts.date, deps.now);
+  mkdirSync(join(deps.root, ".omega"), { recursive: true });
+  const store = await SqliteDurableRunStore.open(join(deps.root, ".omega", "runs.sqlite"));
+  const nightId = `night:${opts.date}`;
+  const agent = { id: "lucubra-night", name: "Lucubra night desk", instructions: "Scout, triage, prove reachability, publish evidence-carrying OpenVEX.", model: "echo" };
+  const isNight = (r: { metadata?: Record<string, unknown> }) => r.metadata?.["nightId"] === nightId;
+  let run = (await store.list()).find(isNight);
+  if (!run) {
+    run = (await store.createIfAbsent({ agent, input: { input: nightId }, status: "running", metadata: { nightId, startedAt: deps.now().toISOString(), hours: opts.hours } }, (records) => records.some(isNight)))
+      ?? (await store.list()).find(isNight)!;
+  }
+  const startedAt = Date.parse(String(run.metadata?.["startedAt"]));
+  const endAt = startedAt + opts.hours * 3600_000;
+  const interval = opts.intervalMin * 60_000;
+  const sleep = opts.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+  log.write("night.resume", { runId: run.id, nightId, startedAt: new Date(startedAt).toISOString(), until: new Date(endAt).toISOString(), pid: process.pid });
+  const cycles: CycleResult[] = [];
+  try {
+    for (;;) {
+      const now = deps.now().getTime();
+      const cycle = Math.max(0, Math.floor((now - startedAt) / Math.max(interval, 1)));
+      if (opts.pull) {
+        try { opts.pull(); } catch (e) { log.write("pull.failed", { error: (e as Error).message }); }
+      }
+      log.write("cycle.start", { cycle });
+      let res: CycleResult;
+      try {
+        res = await runCycle(deps, { date: opts.date, cycle, log });
+      } catch (e) {
+        log.write("cycle.error", { cycle, error: (e as Error).message });
+        await store.checkpoint(run.id, { status: "running", reason: `cycle ${cycle} error`, metadata: { error: (e as Error).message } });
+        if (deps.now().getTime() + interval > endAt) break;
+        await sleep(interval);
+        continue;
+      }
+      cycles.push(res);
+      const decisions = res.summary ? Object.fromEntries(res.summary.findings.map((f) => [f.id, f.decision])) : {};
+      log.write("cycle.end", { cycle, baseSha: res.baseSha, plan: res.plan.status, assess: res.assess?.status ?? "skipped", replayed: res.assess?.steps.every((s) => s.replayed) ?? false, decisions, treeSize: res.summary?.treeHead?.size ?? null, verify: res.summary?.verify.ok ?? null });
+      await store.checkpoint(run.id, { status: "running", reason: `cycle ${cycle} ${res.assess?.status ?? "plan failed"}`, metadata: { cycle, baseSha: res.baseSha } });
+      const next = startedAt + (cycle + 1) * interval;
+      if (next >= endAt || opts.hours <= 0) break;
+      const wait = Math.max(0, next - deps.now().getTime());
+      log.write("sleep", { ms: wait });
+      await sleep(wait);
+    }
+    await store.update(run.id, { status: "succeeded", endedAt: deps.now().toISOString() });
+    log.write("night.end", { runId: run.id, cycles: cycles.length });
+    return { cycles, runId: run.id };
+  } finally {
+    store.close();
+  }
+}
+
+/** Scout from a saved OSV-Scanner JSON file (or a live run when no file is given). */
+export function scoutFromFile(path: string): () => Promise<{ findings: ScoutFinding[]; skipped: string[] }> {
+  return async () => parseOsvScannerJson(JSON.parse(readFileSync(path, "utf8")));
+}

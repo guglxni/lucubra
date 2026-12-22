@@ -1,0 +1,14 @@
+{
+  "repoUrl": "https://github.com/guglxni/lucubra",
+  "product": "pkg:github/guglxni/lucubra",
+  "author": "Lucubra <lucubra@users.noreply.github.com>",
+  "target": {
+    "dir": "target-app",
+    "entry": "src/server.ts",
+    "routesModule": "src/routes.ts",
+    "routesExport": "routes",
+    "scanDirs": ["src"]
+  },
+  "vexFile": "vex/lucubra.openvex.json",
+  "budgetUsd": 2
+}

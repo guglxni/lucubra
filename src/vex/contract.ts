@@ -39,6 +39,7 @@ export const ORACLE_TRUST: Record<OracleName, "strong" | "medium" | "weak"> = {
   jelly: "strong",
   sonar_taint: "strong",
   refuter: "strong",
+  tirion_refuter: "strong",
   depcruise: "medium",
   fastpath: "strong",
 };

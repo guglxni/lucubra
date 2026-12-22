@@ -29,6 +29,8 @@ export const AssessmentPredicate = z
       id: z.string().min(1),
       rule: z.string().optional(),
       severity: z.string().optional(),
+      aliases: z.array(z.string()).optional(),
+      package: z.object({ name: z.string().min(1), version: z.string().min(1) }).optional(),
     }),
     decision: z.enum(["not_affected", "affected", "fixed", "under_investigation", "merged", "refused", "deferred", "withdrawn"]),
     justification: VexJustification.optional(),

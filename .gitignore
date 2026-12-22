@@ -12,3 +12,6 @@ wt/
 !keys/*.pub
 .env
 .env.*
+target-app/.lucubra/
+runs/*.out
+runs/*.err
