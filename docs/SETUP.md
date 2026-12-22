@@ -116,8 +116,6 @@ gh repo create guglxni/lucubra-target --private --description "Seeded target app
 Useful gh commands during the build:
 
 ```bash
-gh secret set SONAR_TOKEN --repo guglxni/lucubra          # paste the token when asked
-gh secret set SONAR_TOKEN --repo guglxni/lucubra-target
 gh run list --repo guglxni/lucubra --limit 5
 gh run watch --repo guglxni/lucubra
 gh pr list --repo guglxni/lucubra-target
@@ -152,9 +150,9 @@ Never install `@omega/*` from npm. The Omega README is explicit that only the `@
 
 ## 5. SonarQube Cloud
 
-1. Sign in with GitHub, import `guglxni/lucubra` and `guglxni/lucubra-target`. Choose GitHub Actions as the analysis method.
-2. Create a token (My Account, Security) and store it as `SONAR_TOKEN` in both repos (section 2).
-3. Copy [templates/github-workflows/sonar.yml](templates/github-workflows/sonar.yml) to `.github/workflows/sonar.yml` and [templates/sonar-project.properties](templates/sonar-project.properties) to the repo root. Fill in `sonar.organization` and `sonar.projectKey` from the SonarQube project page.
+1. Sign in with GitHub, import `guglxni/lucubra` and `guglxni/lucubra-target`. Keep Automatic Analysis on: SonarQube Cloud then scans `main` and every pull request itself, with no token and no workflow file. It does not read coverage reports; the ladder checks coverage instead.
+2. No token is needed to read the gate and issues of a public project. A private project needs `SONARQUBE_TOKEN` (section 9).
+3. Do not add a scan workflow while Automatic Analysis is on; the two conflict. If you prefer GitHub Actions, turn Automatic Analysis off, then use [templates/github-workflows/sonar.yml](templates/github-workflows/sonar.yml) with a `SONAR_TOKEN` repo secret. Copy [templates/sonar-project.properties](templates/sonar-project.properties) to the repo root. Fill in `sonar.organization` and `sonar.projectKey` from the SonarQube project page.
 4. Taint analysis (the `jssecurity`/`tssecurity` rules that the SonarQube oracle reads) may only run for public projects on the free plan **(confirm on day one by checking the target project's rules)**. If so, make `lucubra-target` public early; it holds only seeded demo code.
 5. Webhook (for the trigger): project Administration, Webhooks, URL of your worker's endpoint, and a secret. SonarQube signs the body with HMAC-SHA256 using that secret. The header name is **(confirm)** in SonarQube Cloud docs before writing R-IN-4.
 
@@ -242,7 +240,7 @@ The private key stays in `~/.lucubra/`. Only `keys/lucubra.pub` is committed. Do
 
 | Name | Used by | Where to set |
 | --- | --- | --- |
-| `SONAR_TOKEN` | GitHub Actions scan | repo secret |
+| `SONAR_TOKEN` | GitHub Actions scan, only if you replace Automatic Analysis | repo secret |
 | `SONARQUBE_TOKEN`, `SONARQUBE_ORG` | MCP server | shell profile |
 | `LUCUBRA_KEY` | path to the private key | shell profile, worker only |
 | `LUCUBRA_WEBHOOK_SECRET` | webhook HMAC check | shell profile, worker only |

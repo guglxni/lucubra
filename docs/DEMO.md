@@ -1,16 +1,22 @@
 # DEMO (3 minutes or less)
 
-Record at 1080p. Show real terminals, not slides, except the title card. Each beat lists what is on screen and the line to say.
+Record at 1080p. Show real terminals and real run files, not slides, except the title card. Nothing on screen may be staged: every run shown is one whose log is in this repo. Each beat lists what is on screen and the line to say.
+
+The rules ask the video to show three things: building with Tirion, the agents running, and the pull-the-plug test. The morning report is judged for its own bonus, so it gets its own beat.
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 0:00 to 0:12 | Title card: "Not affected, says who?" and the repo URL | "Every morning security teams get dozens of advisories that don't apply. Lucubra proves which ones, overnight, and signs the proof." |
-| 0:12 to 0:35 | `grype dir:target-app` with N findings, then the morning report page | "Last night our crew looked at every advisory in this app. Here's what it decided, with the reason and the evidence for each." |
-| 0:35 to 1:05 | Tirion session building a module (sped up 4x), then the run log showing Prober, Tracer, Refuter steps | "We built it with Tirion, and Tirion is also on the crew: it writes a probe test that tries to reach the vulnerable function from every route. Jelly's call graph and SonarQube taint analysis check it independently, and a Refuter tries to break the claim." |
-| 1:05 to 1:30 | One statement: justification, evidence ids; `lucubra verify` passing | "Omega only publishes a claim when two different kinds of evidence agree and the refuter fails. Every statement is signed into an append-only log anyone can check." |
-| 1:30 to 1:50 | `grype dir:target-app`, then the same with `--vex vex/lucubra.openvex.grype-view.json --show-suppressed`, count drops | "Feed the answers to a scanner and the noise drops. These lodash advisories are gone because the app never calls the vulnerable functions." |
-| 1:50 to 2:20 | Pull-the-plug: `lucubra plug-test`, `kill -9` mid-probe, restart, run finishes, no duplicate PR, consistency proof OK | "Pull the plug mid-run. Omega resumes from the last step. No duplicate branch, PR or log entry, and the log proves nothing was rewritten." |
-| 2:20 to 2:50 | Flip: PR that adds `_.template` to a route merged; next night statement flips to affected, Fixer upgrades lodash to 4.18.x, ladder and gate green, withdrawal in the log; as-of query shows yesterday's answer | "Code changes, so the answer changes. The next night it re-proves, flips to affected, ships the fix through an eight-rung ladder and a green SonarQube gate, and records the withdrawal. Ask what we told customers yesterday and you still get yesterday's answer." |
-| 2:50 to 3:00 | SonarQube project page, gate green; repo link | "Tirion builds it, Omega runs it, SonarQube keeps it honest. Lucubra." |
+| 0:00 to 0:12 | Title card: "Not affected, says who?" and the repo URL | "Security teams wake up to alerts that mostly don't apply. Lucubra works the night shift, proves which ones matter, and signs the proof." |
+| 0:12 to 0:40 | The morning report page, scrolled slowly: Headline, Needs you, What went wrong | "This is what you read with your coffee. Seven alerts: five were noise, two are real. And here is what went wrong, because the report has to admit it." |
+| 0:40 to 1:05 | A real Tirion session building a module (sped up, and say so) | "We built it with Tirion, and Tirion is on the crew too. It tries to break every all-clear, and it writes the fixes." |
+| 1:05 to 1:35 | The run log of the long night, then a Tirion fix branch: the version change and the new test | "Tirion moves the package to the fixed version and writes a test. Lucubra runs that test on the old version as well. If it passes there, it proves nothing, and goes back." |
+| 1:35 to 2:20 | `node bin/lucubra.ts plug-test`: SIGKILL mid-step, restart, finish | "Now pull the plug, for real. Omega picks up at the last finished step. No step is redone, no log entry is written twice." |
+| 2:20 to 2:40 | `node bin/lucubra.ts verify --dir . --key keys/lucubra.pub`, then `grype dir:target-app` with and without the VEX view | "Every answer is signed into a log anyone can check offline. Feed it to a scanner and the noise drops." |
+| 2:40 to 2:55 | SonarQube project page, gate green on `main` | "SonarQube judges the code. When it went red on us, we fixed the code, not the gate." |
+| 2:55 to 3:00 | Repo link | "Tirion builds, Omega runs the night, SonarQube keeps it honest. Lucubra." |
 
-Prep checklist: seeded target app reset; key loaded; budget set; Grype database updated before recording; screen font 18 pt or larger; one take per beat, cut together.
+A story worth a sentence if there is room: Tirion, as refuter, noticed that our own probe could not see some lodash calls, so an all-clear rested on a blind check. We fixed the probe.
+
+Only if it has really happened before recording: a fix pull request with the SonarQube gate result on it. Do not say it otherwise.
+
+Prep checklist: `npm ci --ignore-scripts` and `npm run setup:target` done; key loaded, and never on screen; Grype database updated; notifications off; font 18 pt or larger; one take per beat, cut together; total length under 3:00.

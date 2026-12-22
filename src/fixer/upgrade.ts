@@ -232,6 +232,13 @@ function isAppSource(path: string): boolean {
  * else are refused. Returns the refusal reason, or null when the change is
  * allowed.
  */
+/** A loop, not a pattern: "/+$" takes quadratic time on a long run of slashes. */
+function withoutTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path[end - 1] === "/") end--;
+  return path.slice(0, end);
+}
+
 function checkTirionChanges(
   entries: readonly StatusEntry[],
   targetRel: string,
@@ -244,7 +251,7 @@ function checkTirionChanges(
   if (!packageVersionIs(targetDir, packageName, version)) {
     return `package.json does not set ${packageName} to exactly ${version}`;
   }
-  const prefix = targetRel ? `${targetRel.replace(/\/+$/, "")}/` : "";
+  const prefix = targetRel ? `${withoutTrailingSlashes(targetRel)}/` : "";
   const problems: string[] = [];
   for (const e of entries) {
     let rel: string;
@@ -360,7 +367,7 @@ function addedTestFiles(git: Git, wt: string, baseSha: string, commit: string, t
   } catch {
     return [];
   }
-  const prefix = targetRel ? `${targetRel.replace(/\/+$/, "")}/` : "";
+  const prefix = targetRel ? `${withoutTrailingSlashes(targetRel)}/` : "";
   const files: string[] = [];
   for (const raw of out.split("\n")) {
     const line = raw.replace(/\r$/, "");
@@ -394,7 +401,7 @@ async function newTestOnOldVersion(opts: {
       recursive: true,
       filter: (src) => !/(^|[\\/])(node_modules|\.git)([\\/]|$)/.test(src),
     });
-    const rel = opts.targetRel.replace(/\\/g, "/").replace(/\/+$/, "");
+    const rel = withoutTrailingSlashes(opts.targetRel.replaceAll("\\", "/"));
     const prefix = rel ? `${rel}/` : "";
     const baseFile = (name: string): string | null => {
       try {

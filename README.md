@@ -6,7 +6,7 @@
 
 **An overnight exploitability desk.** Every night, every new advisory that touches your dependencies, and every earlier answer whose evidence has gone stale, gets one signed answer by morning:
 
-- a **fix** merged through [Tirion](https://github.com/tirioncode/tirion) and a green [SonarQube Cloud](https://www.sonarsource.com/products/sonarqube/cloud/) quality gate (OpenVEX status `fixed`), or
+- a **fix** written by [Tirion](https://github.com/tirioncode/tirion) on its own branch, tested, and left for a person to merge. When Lucubra may open pull requests, the [SonarQube Cloud](https://www.sonarsource.com/products/sonarqube/cloud/) quality gate judges each one. Lucubra never merges, or
 - an **OpenVEX statement** (`not_affected`, `affected` or `under_investigation`) that carries a specific reason, the evidence for that reason (call path, probe test, SonarQube taint result), the time it was assessed, and a signed withdrawal record if it is ever superseded.
 
 The crew runs unattended on [Omega](https://github.com/future-agi/omega) (Future AGI), keeps what it believed and when in bitemporal memory, promotes a claim only when two independent oracles agree, and appends every published answer to a tamper-evident RFC 9162 Merkle log that an auditor verifies offline.
@@ -62,14 +62,14 @@ Read in this order if you are a person. AI coding agents start at [AGENTS.md](AG
 | Prober | Omega durable step | Generates a Vitest probe that drives every route and watches the vulnerable functions |
 | Refuter | Omega durable step, then Tirion headless and read only | Tries to break every not-affected claim; one counterexample blocks it |
 | Taint | Omega durable step | Asks SonarQube Cloud for taint issues that end in a vulnerable call (only when a project and token are configured) |
-| Fixer | Omega durable step | Upgrades the package on its own branch and takes it through the ladder |
+| Fixer | Omega durable step, then Tirion headless | Tirion sets the fixed version and writes a regression test on its own branch, with no shell or web access. Lucubra installs, checks that the test fails on the old version, and runs the ladder. Plain npm is the fallback, and the report says when it was used |
 | Auditor | Omega durable step | Omega ground-truth promotion, OpenVEX, DSSE signing, Merkle log |
-| Reporter | Omega durable step | Morning report: statements, withdrawals, spend |
+| Reporter | Omega durable step | Morning report: what needs you, what went wrong, what you could sleep through, spend. Markdown, a web page and a short text version |
 
 ## How it runs
 
 ```bash
-npm ci && npm run setup:target           # Lucubra's dependencies, then the seeded target app's
+npm ci --ignore-scripts && npm run setup:target   # Lucubra's dependencies, then the seeded target app's
 
 # one cycle now (scans target-app with OSV-Scanner, proves reachability, signs, publishes)
 node bin/lucubra.ts night
@@ -101,7 +101,7 @@ grype dir:target-app --vex vex/lucubra.openvex.grype-view.json --show-suppressed
 
 The published feed says "not affected" about this app only. Grype 0.124 matches a directory scan on the package itself, so each night also writes a local, unsigned view of the feed for Grype. Do not publish that view: "lodash is not affected" is not true everywhere.
 
-On the seeded target app a night answers: the four lodash advisories are not affected (only `get` is used; Jelly, the probe and the refuter agree), semver's two range ReDoS advisories are affected (a route passes the caller's range to `satisfies`) and get an upgrade branch through the ladder, and minimist is not affected because it is dev-only. See [target-app/GROUND_TRUTH.md](target-app/GROUND_TRUTH.md).
+On the seeded target app a night answers: the four lodash advisories are not affected (only `get` is used; Jelly, the probe and the refuter agree), semver's two range ReDoS advisories are affected (a route passes the caller's range to `satisfies`) and each gets an upgrade branch through the ladder, and minimist is not affected because it is dev-only. See [target-app/GROUND_TRUTH.md](target-app/GROUND_TRUTH.md).
 
 ### What is built and what is not yet
 
@@ -112,11 +112,14 @@ On the seeded target app a night answers: the four lodash advisories are not aff
 | Tirion refuter | Built; read only, runs when Tirion is signed in (`--tirion auto`) |
 | Omega promotion contract and durable night (`runOmegaDurableTaskEpoch`, `SqliteDurableRunStore`) | Built; plug-test passes |
 | OpenVEX feed, signed in-toto statements, Merkle log, verify | Built; vexctl v0.4.4 loads the feed |
-| Upgrade fixer, ladder rungs 1 to 4 | Built; rung 5 (Stryker) and the SonarQube gate rung are built but not wired into the night yet |
+| Tirion fixer, ladder rungs 1 to 4 | Built; in a short real night on 23 Dec Tirion wrote both semver upgrades and their tests |
+| SonarQube gate on fix pull requests (`--fix pr`) | Built and tested with recorded responses; not yet run on a live pull request |
+| SonarQube gate on `main`, read at the start of each night | Built; runs live |
 | Belief memory on Omega's `FileMemoryStore`, rebuilt from the signed log; `asof` | Built and tested |
-| SonarQube taint oracle | Built and tested on recorded API responses; not yet run against a live project |
+| SonarQube taint oracle | Built; runs live. On the seeded app it has found no taint flow into a vulnerable call, so it answers "unknown" and never counts as proof |
 | SonarQube webhook trigger (`serve`) | Built and tested locally with signed requests; plain `node:http`, because the published Omega packages do not export their webhook registry |
-| Omega debate society, Learner, Tirion-written fixes, mutation and critic rungs | Not built |
+| Mutation rung (Stryker) | Built, not wired into the night |
+| Omega debate society, Learner, critic rung | Not built |
 
 ## Tools used
 
@@ -136,7 +139,7 @@ Other tools and AI tools (the hackathon asks that every one be listed here; add 
 | [colinhacks/zod](https://github.com/colinhacks/zod) | Hand-off contracts between crew roles | MIT |
 | [SonarSource/sonarqube-mcp-server](https://github.com/SonarSource/sonarqube-mcp-server) | SonarQube tools for the crew | see repo |
 | [steven1518/vex-bench](https://github.com/steven1518/vex-bench) | Calibration night benchmark | MIT |
-| AI tools | Claude (Anthropic) researched and wrote this documentation suite. Tirion was not signed in on any machine before 22 Dec 2026, so the first part of the code was built outside Tirion, in Claude Code cloud sessions: on 18 Dec `src/contracts.ts`, `src/audit/`, `src/scout/`, `src/triage/`, `src/verify/`, `src/vex/`; on 22 Dec `target-app/`, `src/oracle/`, `src/probe/`, `src/tirion/`, `src/fixer/`, `src/night.ts`, `src/report/`, `src/budget.ts`, `src/cli/`, `scripts/` and their tests. From the evening of 22 Dec, Tirion (model: Amazon Ergo 1.0 on Bedrock) built `src/scout/sonar.ts`, `src/oracle/sonar-taint.ts`, `src/trigger/`, `src/memory/beliefs.ts`, the `asof` and `serve` commands, the Grype view, the read-only refuter mode, the probe's self-check, the fixer's follow-up versions and their tests, from written tasks; Claude Code wrote the tasks, reviewed and tested the results, made small corrections and merged them. Each of those commits names its Tirion session. At run time Tirion is part of the crew (the refuter, through `tirion -p ... --format result-json`) once it is signed in; the model provider is named in the `runs/` logs. | n/a |
+| AI tools | Claude (Anthropic) researched and wrote this documentation suite. Tirion was not signed in on any machine before 22 Dec 2026, so the first part of the code was built outside Tirion, in Claude Code cloud sessions: on 18 Dec `src/contracts.ts`, `src/audit/`, `src/scout/`, `src/triage/`, `src/verify/`, `src/vex/`; on 22 Dec `target-app/`, `src/oracle/`, `src/probe/`, `src/tirion/`, `src/fixer/`, `src/night.ts`, `src/report/`, `src/budget.ts`, `src/cli/`, `scripts/` and their tests. From the evening of 22 Dec, Tirion (model: Amazon Ergo 1.0 on Bedrock) built `src/scout/sonar.ts`, `src/oracle/sonar-taint.ts`, `src/trigger/`, `src/memory/beliefs.ts`, the `asof` and `serve` commands, the Grype view, the read-only refuter mode, the probe's self-check, the fixer's follow-up versions and their tests, from written tasks; Claude Code wrote the tasks, reviewed and tested the results, corrected them and merged them. On 23 Dec Tirion also built the path and tool-lookup hardening, the Tirion fixer and the morning report. Each of those commits names its Tirion session. Counted by `git blame` on 23 Dec, a little over half of the lines in `src/`, `bin/`, `scripts/` and `test/` come from commits built by Tirion, and the rest from Claude Code. At run time Tirion is part of the crew (the refuter and the fixer, through `tirion -p ... --format result-json`) once it is signed in; the model provider is named in the `runs/` logs. | n/a |
 
 ## License
 
