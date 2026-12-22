@@ -1,14 +1,14 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Finding } from "../src/contracts.ts";
 import { JELLY_BIN, jellyInput, jellyPatterns, jellyVerdict, parseJellyMatches, runJelly } from "../src/oracle/jelly.ts";
 import { refuteStatic, refuterVerdict } from "../src/oracle/refuter.ts";
-import { probeSource, sourceLiterals } from "../src/probe/generate.ts";
-import { probeVerdict, runProbes } from "../src/probe/run.ts";
+import { probeSource, relImport, sourceLiterals } from "../src/probe/generate.ts";
+import { probeVerdict, runProbes, VITEST_BIN } from "../src/probe/run.ts";
 import { symbolsFor } from "../src/scout/symbols.ts";
-import type { Exec } from "../src/util/exec.ts";
+import { defaultExec, type Exec } from "../src/util/exec.ts";
 
 const TARGET = new URL("../target-app", import.meta.url).pathname;
 const SHA = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
@@ -16,8 +16,20 @@ const ctx = { baseSha: SHA, now: new Date("2026-12-22T01:00:00Z") };
 const f = (id: string, name: string, version: string, fixedVersion: string | null = null, aliases: string[] = []) =>
   Finding.parse({ source: "osv", id, aliases, severity: "7.5", package: { ecosystem: "npm", name, version }, fixedVersion });
 const template = f("GHSA-35jh-r3h4-6jhm", "lodash", "4.17.20", "4.17.21", ["CVE-2021-23337"]);
+const redos = f("GHSA-29mw-wpgm-hmr9", "lodash", "4.17.20", "4.17.21");
 const range = f("GHSA-c2qf-rxjj-qqgw", "semver", "7.5.1", "7.5.2");
+const minimist = f("GHSA-xvch-5gv4-984h", "minimist", "1.2.5");
 const unknown = f("GHSA-zzzz-zzzz-zzzz", "left-pad", "1.0.0");
+
+function tempApp(routes: string): string {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "lc-probe-")));
+  symlinkSync(join(TARGET, "node_modules"), join(dir, "node_modules"), "dir");
+  mkdirSync(join(dir, "src"));
+  writeFileSync(join(dir, "src", "routes.ts"), routes);
+  return dir;
+}
+
+const targetOf = (dir: string) => ({ dir, routesModule: "src/routes.ts", routesExport: "routes" });
 
 describe("advisory symbols", () => {
   it("knows the seeded advisories and nothing it was not told", () => {
@@ -100,8 +112,123 @@ describe("probe generator", () => {
     const src = probeSource({ advisoryId: "X", pkg: "semver", entryPoints: ["satisfies"], routesImport: "../../src/routes.ts", routesExport: "routes", values: ["a"], resultFile: "/tmp/x.json" });
     expect(src).toContain('vi.mock("semver"');
     expect(src).toContain('const ENTRY = ["satisfies"]');
+    expect(src).toContain(JSON.stringify('<% _.satisfies("a", "b") %>'));
     expect(src).not.toMatch(/\{\{/);
   });
+});
+
+describe.skipIf(!existsSync(join(TARGET, "node_modules", "lodash")) || !existsSync(join(TARGET, "node_modules", "minimist")))("probe instrumentation on a temp app", () => {
+  const writeResult = (result: unknown): Exec => async (_cmd: string, args: string[]) => {
+    const probe = args.find((a) => a.endsWith(".test.ts"))!;
+    writeFileSync(probe.replace(/\.test\.ts$/, ".result.json"), JSON.stringify(result));
+    return { code: 0, stdout: "", stderr: "" };
+  };
+
+  it("reaches lodash.template through the default import", async () => {
+    const dir = tempApp(`import _ from "lodash";
+export const routes = {
+  "GET /render": (q: Record<string, string | undefined>) => ({ status: 200, body: _.template(q.tpl ?? "")({}) }),
+};`);
+    const out = await runProbes(targetOf(dir), [template]);
+    expect(out.get(template.id)).toMatchObject({ status: "reached", hits: ["template"] });
+  }, 60_000);
+
+  it("reaches lodash.template through a named import", async () => {
+    const dir = tempApp(`import { template } from "lodash";
+export const routes = {
+  "GET /render": (q: Record<string, string | undefined>) => ({ status: 200, body: template(q.tpl ?? "")({}) }),
+};`);
+    const out = await runProbes(targetOf(dir), [template]);
+    expect(out.get(template.id)).toMatchObject({ status: "reached", hits: ["template"] });
+  }, 60_000);
+
+  it("keeps a function default export reachable", async () => {
+    const dir = tempApp(`import minimist from "minimist";
+export const routes = {
+  "GET /parse": (q: Record<string, string | undefined>) => ({ status: 200, body: minimist([q.arg ?? "x"]) }),
+};`);
+    const out = await runProbes(targetOf(dir), [minimist]);
+    expect(out.get(minimist.id)).toMatchObject({ status: "reached", hits: ["default"] });
+  }, 60_000);
+
+  it("reports not reached with an empty blind list when the route only calls _.get", async () => {
+    const dir = tempApp(`import _ from "lodash";
+export const routes = {
+  "GET /get": (q: Record<string, string | undefined>) => ({ status: 200, body: _.get({ owner: { team: "platform" } }, q.path ?? "owner.team") }),
+};`);
+    const out = await runProbes(targetOf(dir), [template]);
+    expect(out.get(template.id)).toMatchObject({ status: "not_reached", hits: [] });
+    const res = JSON.parse(readFileSync(out.get(template.id)!.resultFile!, "utf8"));
+    expect(res.instrumented).toEqual(["template"]);
+    expect(res.blind).toEqual([]);
+  }, 60_000);
+
+  it("reaches trim through lodash template imports for the toNumber, trim and trimEnd advisory", async () => {
+    const dir = tempApp(`import _ from "lodash";
+export const routes = {
+  "GET /render": (q: Record<string, string | undefined>) => {
+    const render = _.template(q.tpl ?? "");
+    return { status: 200, body: render({}) };
+  },
+};`);
+    const out = await runProbes(targetOf(dir), [redos]);
+    expect(out.get(redos.id)).toMatchObject({ status: "reached" });
+    const res = JSON.parse(readFileSync(out.get(redos.id)!.resultFile!, "utf8"));
+    expect(res.instrumented).toEqual(["toNumber", "trim", "trimEnd"]);
+    expect(res.blind).toEqual([]);
+    expect(res.hits).toEqual(expect.arrayContaining(["trim"]));
+  }, 60_000);
+
+  it("marks an entry point that the package does not have as blind", async () => {
+    const dir = tempApp(`import _ from "lodash";
+export const routes = {
+  "GET /get": (q: Record<string, string | undefined>) => ({ status: 200, body: _.get({}, q.key ?? "a") }),
+};`);
+    const dirProbes = join(dir, ".lucubra", "probes");
+    mkdirSync(dirProbes, { recursive: true });
+    const file = join(dirProbes, "missing.test.ts");
+    const resultFile = join(dirProbes, "missing.result.json");
+    writeFileSync(file, probeSource({
+      advisoryId: "X",
+      pkg: "lodash",
+      entryPoints: ["template", "doesNotExist"],
+      routesImport: relImport(dirProbes, join(dir, "src", "routes.ts")),
+      routesExport: "routes",
+      values: [],
+      resultFile,
+    }));
+    const r = await defaultExec(VITEST_BIN, ["run", "--root", dir, file], { cwd: dir, timeoutMs: 60_000 });
+    expect(existsSync(resultFile), r.stderr).toBe(true);
+    const res = JSON.parse(readFileSync(resultFile, "utf8"));
+    expect(res.instrumented).toEqual(["template"]);
+    expect(res.blind).toEqual(["doesNotExist"]);
+    const out = await runProbes(targetOf(dir), [template], { exec: writeResult(res) });
+    expect(out.get(template.id)).toMatchObject({ status: "error" });
+    expect(out.get(template.id)!.detail).toContain("doesNotExist");
+  }, 60_000);
+
+  it("turns a blind result into error and keeps a hit as reached", async () => {
+    const blindRun = await runProbes(targetOf(tempApp("export const routes = {};")), [template], {
+      exec: writeResult({ hits: [], calls: 0, instrumented: ["template"], blind: ["doesNotExist"] }),
+    });
+    expect(blindRun.get(template.id)).toMatchObject({ status: "error", hits: [] });
+    expect(blindRun.get(template.id)!.detail).toContain("doesNotExist");
+    expect(probeVerdict(template, blindRun.get(template.id), ctx).verdict).toBe("unknown");
+
+    const hitRun = await runProbes(targetOf(tempApp("export const routes = {};")), [template], {
+      exec: writeResult({ hits: ["template"], calls: 1, instrumented: ["template"], blind: ["doesNotExist"] }),
+    });
+    expect(hitRun.get(template.id)).toMatchObject({ status: "reached", hits: ["template"] });
+  }, 60_000);
+
+  it("treats a result with no blind list as an error", async () => {
+    const out = await runProbes(targetOf(tempApp("export const routes = {};")), [template], {
+      exec: writeResult({ hits: [], calls: 0 }),
+    });
+    expect(out.get(template.id)).toMatchObject({ status: "error" });
+    expect(out.get(template.id)!.detail).toContain("template");
+    expect(probeVerdict(template, out.get(template.id), ctx).verdict).toBe("unknown");
+  }, 60_000);
 });
 
 describe.skipIf(!existsSync(join(TARGET, "node_modules", "semver")))("probe run on the target app", () => {

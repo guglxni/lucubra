@@ -68,20 +68,44 @@ export async function runProbes(target: ProbeTarget, findings: readonly Finding[
   const exec = opts.exec ?? defaultExec;
   const report = join(probeDir(target), "vitest.json");
   const r = await exec(opts.vitestBin ?? VITEST_BIN, ["run", "--root", target.dir, "--reporter=json", "--outputFile", report, ...[...files.values()]], { cwd: target.dir, timeoutMs: opts.timeoutMs ?? 10 * 60_000 });
+  const entryPoints = new Map<string, string[]>();
+  for (const f of findings) {
+    const sym = symbolsFor(f.id, f.aliases);
+    if (sym && f.package && sym.package === f.package.name) entryPoints.set(f.id, sym.entryPoints);
+  }
   for (const [id, file] of files) {
     const resultFile = file.replace(/\.test\.ts$/, ".result.json");
     if (r.spawnError) { out.set(id, { advisoryId: id, status: "error", hits: [], calls: 0, detail: `vitest did not start: ${r.spawnError}` }); continue; }
     if (!existsSync(resultFile)) { out.set(id, { advisoryId: id, status: "error", hits: [], calls: 0, detail: `probe wrote no result (vitest exit ${r.code})` }); continue; }
     const text = readFileSync(resultFile, "utf8");
-    const res = JSON.parse(text) as { hits: string[]; calls: number };
+    const res = JSON.parse(text) as { hits?: string[]; calls?: number; blind?: string[] };
+    const hits = Array.isArray(res.hits) ? res.hits.map(String) : [];
+    const calls = typeof res.calls === "number" ? res.calls : 0;
+    const blind = Array.isArray(res.blind) ? res.blind.map(String) : null;
+    const named = blind ?? entryPoints.get(id) ?? [];
+    // A probe that could not see every entry point is an error, never evidence.
+    let status: ProbeOutcome["status"];
+    let detail: string;
+    if (hits.length) {
+      status = "reached";
+      detail = `reached ${hits.join(", ")} within ${calls} generated calls`;
+    } else if (blind === null || blind.length > 0) {
+      status = "error";
+      detail = blind === null
+        ? `probe did not report instrumentation; blind entry points: ${named.join(", ") || "unknown"}`
+        : `probe was blind to entry point(s): ${blind.join(", ")}`;
+    } else {
+      status = "not_reached";
+      detail = `not reached in ${calls} generated calls across every route`;
+    }
     out.set(id, {
       advisoryId: id,
-      status: res.hits.length ? "reached" : "not_reached",
-      hits: res.hits,
-      calls: res.calls,
+      status,
+      hits,
+      calls,
       resultFile,
       resultSha256: createHash("sha256").update(text).digest("hex"),
-      detail: res.hits.length ? `reached ${res.hits.join(", ")} within ${res.calls} generated calls` : `not reached in ${res.calls} generated calls across every route`,
+      detail,
     });
   }
   return out;

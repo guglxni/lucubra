@@ -174,12 +174,13 @@ describe.skipIf(!hasTarget)("lucubra night on the seeded target app", () => {
     expect(s.findings.find((f) => f.id === "GHSA-35jh-r3h4-6jhm")!.decision).toBe("affected");
     const v = verifyLog(root, [d.publicKey]);
     expect(v.ok).toBe(true);
-    // Every advisory gets a statement for the new commit; the two template advisories changed answer,
-    // so each also gets a withdrawal of yesterday's statement: 7 + 7 + 2.
+    // Every advisory gets a statement for the new commit; all four lodash advisories changed answer,
+    // because a caller-supplied template can call any lodash function through `_`,
+    // so each also gets a withdrawal of yesterday's statement: 7 + 7 + 4.
     const payloads = new EvidenceLog(root).leaves().map((l) => JSON.parse(Buffer.from(l.envelope.payload, "base64").toString("utf8")));
-    expect(payloads).toHaveLength(16);
+    expect(payloads).toHaveLength(18);
     const withdrawals = payloads.filter((p) => p.predicate.kind === "withdrawal");
-    expect(withdrawals.map((w) => w.predicate.finding.id).sort()).toEqual(["GHSA-35jh-r3h4-6jhm", "GHSA-r5fr-rjxr-66jc"]);
+    expect(withdrawals.map((w) => w.predicate.finding.id).sort()).toEqual(["GHSA-29mw-wpgm-hmr9", "GHSA-35jh-r3h4-6jhm", "GHSA-r5fr-rjxr-66jc", "GHSA-xxjr-mmjv-4gpg"]);
     expect(withdrawals[0].predicate.supersedes).toMatch(/^lc-stmt:GHSA-/);
     const runLog = readFileSync(join(root, "runs/2026-12-22.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l).event);
     expect(runLog.filter((e) => e === "cycle.end")).toHaveLength(2);
