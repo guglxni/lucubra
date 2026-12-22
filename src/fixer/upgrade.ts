@@ -21,6 +21,7 @@ import { suiteRung, upgradeReproRung, type VitestRunner } from "../verify/tests.
 import { VITEST_BIN } from "../probe/run.ts";
 import { defaultExec, type Exec } from "../util/exec.ts";
 import type { ScoutFinding } from "../scout/osv.ts";
+import { systemBin } from "../util/bin.ts";
 
 export interface UpgradeResult {
   findingId: string;
@@ -46,9 +47,13 @@ export interface UpgradeOptions {
   vitest?: VitestRunner;
   openPr?: { owner: string; repo: string } | null;
   git?: (args: string[], cwd: string) => string;
+  /** Explicit git binary for the default runner; an injected git function wins. */
+  gitBin?: string;
+  /** Explicit gh binary for pull request creation. */
+  ghBin?: string;
 }
 
-const defaultGit = (args: string[], cwd: string) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const defaultGit = (args: string[], cwd: string, bin?: string) => execFileSync(bin ?? systemBin("git"), args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
 type Git = (args: string[], cwd: string) => string;
 type Xyz = [number, number, number];
@@ -135,7 +140,7 @@ export function targetVitest(exec: Exec = defaultExec): VitestRunner {
 
 export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
   const f = o.finding;
-  const git = o.git ?? defaultGit;
+  const git: Git = o.git ?? ((args: string[], cwd: string) => defaultGit(args, cwd, o.gitBin));
   const exec = o.exec ?? defaultExec;
   const branch = fixBranch(f.id, o.baseSha);
   const base = { findingId: f.id, branch, commit: null, passed: false, stoppedAt: null, ladder: [], pullRequest: null };
@@ -266,7 +271,7 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
   if (ladder.passed && o.openPr) {
     git(["push", "-q", "origin", `${branch}:${branch}`], wt);
     const title = `Upgrade ${pkg.name} to ${finalVersion} (${f.id}${triedNote})`;
-    const out = execFileSync("gh", ["api", `repos/${o.openPr.owner}/${o.openPr.repo}/pulls`, "-f", `title=${title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=Lucubra upgrade for ${f.id}. Ladder: ${ladder.results.map((r) => `${r.rung} ${r.pass ? "pass" : "fail"}`).join(", ")}. The SonarQube gate runs on this pull request.`, "--jq", ".number"], { encoding: "utf8" }).trim();
+    const out = execFileSync(o.ghBin ?? systemBin("gh"), ["api", `repos/${o.openPr.owner}/${o.openPr.repo}/pulls`, "-f", `title=${title}`, "-f", `head=${branch}`, "-f", "base=main", "-f", `body=Lucubra upgrade for ${f.id}. Ladder: ${ladder.results.map((r) => `${r.rung} ${r.pass ? "pass" : "fail"}`).join(", ")}. The SonarQube gate runs on this pull request.`, "--jq", ".number"], { encoding: "utf8" }).trim();
     pullRequest = Number(out) || null;
     detail += pullRequest ? `; opened pull request ${pullRequest}` : "; pull request not created";
   }

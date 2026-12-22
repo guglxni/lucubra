@@ -247,18 +247,118 @@ export function packageBindings(text: string, codeMask: string, packageName: str
   return out;
 }
 
+function isSpaceCode(code: number): boolean {
+  return (
+    (code >= 0x09 && code <= 0x0d) ||
+    code === 0x20 ||
+    code === 0xa0 ||
+    code === 0x1680 ||
+    (code >= 0x2000 && code <= 0x200a) ||
+    code === 0x2028 ||
+    code === 0x2029 ||
+    code === 0x202f ||
+    code === 0x205f ||
+    code === 0x3000 ||
+    code === 0xfeff
+  );
+}
+
+function skipSpaces(text: string, index: number): number {
+  let i = index;
+  while (i < text.length && isSpaceCode(text.charCodeAt(i))) i++;
+  return i;
+}
+
+function isIdentifierChar(code: number): boolean {
+  return (
+    (code >= 0x30 && code <= 0x39) ||
+    (code >= 0x41 && code <= 0x5a) ||
+    (code >= 0x61 && code <= 0x7a) ||
+    code === 0x5f ||
+    code === 0x24
+  );
+}
+
+/** The `(?<![A-Za-z0-9_$.])` boundary before a binding in the old pattern. */
+function hasBindingBoundary(line: string, index: number): boolean {
+  if (index === 0) return true;
+  const before = line.charCodeAt(index - 1);
+  return !(isIdentifierChar(before) || before === 0x2e);
+}
+
+/** `\s*(?:\?\s*\.\s*)?\(` after a binding or entry point. */
+function callFollows(line: string, index: number): boolean {
+  let i = skipSpaces(line, index);
+  if (line[i] === "?") {
+    i = skipSpaces(line, i + 1);
+    if (line[i] !== ".") return false;
+    i = skipSpaces(line, i + 1);
+  }
+  return line[i] === "(";
+}
+
+function directCall(line: string, local: string): boolean {
+  if (!local) return false;
+  let from = 0;
+  while (from <= line.length - local.length) {
+    const at = line.indexOf(local, from);
+    if (at === -1) return false;
+    if (hasBindingBoundary(line, at) && callFollows(line, at + local.length)) return true;
+    from = at + 1;
+  }
+  return false;
+}
+
+function propertyCall(line: string, object: string, entryPoint: string): boolean {
+  if (!object || !entryPoint) return false;
+  let from = 0;
+  while (from <= line.length - object.length) {
+    const at = line.indexOf(object, from);
+    if (at === -1) return false;
+    if (!hasBindingBoundary(line, at)) {
+      from = at + 1;
+      continue;
+    }
+    let i = skipSpaces(line, at + object.length);
+    if (line[i] === "?") {
+      i = skipSpaces(line, i + 1);
+      if (line[i] !== ".") {
+        from = at + 1;
+        continue;
+      }
+      i = skipSpaces(line, i + 1);
+    } else {
+      if (line[i] !== ".") {
+        from = at + 1;
+        continue;
+      }
+      i = skipSpaces(line, i + 1);
+    }
+    if (!line.startsWith(entryPoint, i)) {
+      from = at + 1;
+      continue;
+    }
+    const after = i + entryPoint.length;
+    const next = line.charCodeAt(after);
+    if (!Number.isNaN(next) && isIdentifierChar(next)) {
+      from = at + 1;
+      continue;
+    }
+    if (callFollows(line, after)) return true;
+    from = at + 1;
+  }
+  return false;
+}
+
 function callsEntryPoint(line: string, bindings: PackageBindings, entryPoint: string): boolean {
-  const id = String.raw`(?<![A-Za-z0-9_$.])`;
-  const directCall = (local: string) => new RegExp(`${id}${escapeRegExp(local)}\\s*(?:\\?\\s*\\.\\s*)?\\(`).test(line);
   if (entryPoint === "default") {
-    for (const local of bindings.values) if (directCall(local)) return true;
+    for (const local of bindings.values) if (directCall(line, local)) return true;
     return false;
   }
-  const propertyCall = (object: string) => new RegExp(`${id}${escapeRegExp(object)}\\s*(?:\\?\\s*\\.\\s*|\\s*\\.\\s*)${escapeRegExp(entryPoint)}(?![A-Za-z0-9_$])\\s*(?:\\?\\s*\\.\\s*)?\\(`).test(line);
-  for (const local of bindings.values) if (propertyCall(local)) return true;
-  for (const local of bindings.namespaces) if (propertyCall(local)) return true;
-  for (const [local, imported] of bindings.named) if (imported === entryPoint && directCall(local)) return true;
-  for (const [local, subpath] of bindings.submodules) if (subpath === entryPoint && directCall(local)) return true;
+  for (const local of bindings.values) if (propertyCall(line, local, entryPoint)) return true;
+  for (const local of bindings.namespaces) if (propertyCall(line, local, entryPoint)) return true;
+  for (const [local, imported] of bindings.named) if (imported === entryPoint && directCall(line, local)) return true;
+  for (const [local, subpath] of bindings.submodules) if (subpath === entryPoint && directCall(line, local)) return true;
   return false;
 }
 

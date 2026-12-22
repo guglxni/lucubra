@@ -34,6 +34,49 @@ function sourceFiles(dir: string): string[] {
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+function isWhitespace(code: number): boolean {
+  return (
+    (code >= 0x09 && code <= 0x0d) ||
+    code === 0x20 ||
+    code === 0xa0 ||
+    code === 0x1680 ||
+    (code >= 0x2000 && code <= 0x200a) ||
+    code === 0x2028 ||
+    code === 0x2029 ||
+    code === 0x202f ||
+    code === 0x205f ||
+    code === 0x3000 ||
+    code === 0xfeff
+  );
+}
+
+/** The part before the first `\s+as\s+`, the same split the regex performed. */
+function importedName(part: string): string {
+  const text = part.trim();
+  let at = text.indexOf("as");
+  while (at !== -1) {
+    const before = at - 1;
+    const after = at + 2;
+    if (before >= 0 && after < text.length && isWhitespace(text.charCodeAt(before)) && isWhitespace(text.charCodeAt(after))) {
+      let start = before;
+      while (start > 0 && isWhitespace(text.charCodeAt(start - 1))) start--;
+      return text.slice(0, start);
+    }
+    at = text.indexOf("as", at + 1);
+  }
+  return text;
+}
+
+/** The part before the first `\s*:\s*`, the same split the regex performed. */
+function requiredName(part: string): string {
+  const text = part.trim();
+  const colon = text.indexOf(":");
+  if (colon === -1) return text;
+  let end = colon;
+  while (end > 0 && isWhitespace(text.charCodeAt(end - 1))) end--;
+  return text.slice(0, end);
+}
+
 /** Look for ways the app's shipped source could reach the entry points. `scanDirs` are the shipped folders. */
 export function refuteStatic(targetDir: string, scanDirs: readonly string[], pkg: string, entryPoints: readonly string[]): { hits: RefuterHit[]; scanned: string[] } {
   const hits: RefuterHit[] = [];
@@ -51,10 +94,10 @@ export function refuteStatic(targetDir: string, scanDirs: readonly string[], pkg
       for (const m of text.matchAll(new RegExp(`(?:const|let|var)\\s+(\\w+)\\s*=\\s*require\\(\\s*["']${pkgRe}["']\\s*\\)`, "g"))) bindings.add(m[1]!);
       const named = new Set<string>();
       for (const m of text.matchAll(new RegExp(`import\\s*(?:\\w+\\s*,\\s*)?\\{([^{}]*)\\}\\s*from\\s*["']${pkgRe}["']`, "g"))) {
-        for (const part of m[1]!.split(",")) { const n = part.trim().split(/\s+as\s+/)[0]; if (n) named.add(n); }
+        for (const part of m[1]!.split(",")) { const n = importedName(part); if (n) named.add(n); }
       }
       for (const m of text.matchAll(new RegExp(`(?:const|let|var)\\s*\\{([^{}]*)\\}\\s*=\\s*require\\(\\s*["']${pkgRe}["']\\s*\\)`, "g"))) {
-        for (const part of m[1]!.split(",")) { const n = part.trim().split(/\s*:\s*/)[0]; if (n) named.add(n); }
+        for (const part of m[1]!.split(",")) { const n = requiredName(part); if (n) named.add(n); }
       }
       const lineOf = (idx: number) => text.slice(0, idx).split("\n").length;
       for (const ep of entryPoints) {
