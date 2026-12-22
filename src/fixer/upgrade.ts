@@ -161,7 +161,8 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
   };
   const commitVersion = (version: string): string => {
     git(["add", "-A", rel], wt);
-    git(["-c", "user.name=Lucubra", "-c", "user.email=lucubra@users.noreply.github.com", "commit", "-q", "-m", `Upgrade ${pkg.name} to ${version} for ${f.id}`], wt);
+    // Lucubra's own commit: never signed with the operator's key, which at night may also wait for a passphrase.
+    git(["-c", "user.name=Lucubra", "-c", "user.email=lucubra@users.noreply.github.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", `Upgrade ${pkg.name} to ${version} for ${f.id}`], wt);
     return git(["rev-parse", "HEAD"], wt);
   };
 

@@ -24,7 +24,7 @@ import {
   type OmegaDurableTaskEpochReceipt,
   type OmegaDurableTaskStepDefinition,
 } from "@future-agi/omega-core";
-import { Finding, OracleVerdict, parseHandOff, type VexJustification } from "./contracts.ts";
+import { Finding, OracleVerdict, fixBranch, parseHandOff, type VexJustification } from "./contracts.ts";
 import { signStatement, buildStatement, statementId, Statement, type AssessmentPredicate } from "./audit/statement.ts";
 import { EvidenceLog } from "./audit/log.ts";
 import { verifyEnvelope } from "./audit/dsse.ts";
@@ -540,12 +540,23 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           for (const row of rows) {
             const item = triage.items.find((i) => i.finding.id === row.id);
             if (row.decision !== "affected" || !item?.finding.fixedVersion || done.has(row.statementId)) continue;
-            const res = await upgradeFix({
+            const attempt = {
               root, targetDir, baseSha, finding: item.finding, before,
               scanBranch: deps.scanBranch ?? (async () => { throw new Error("no scanner for the branch (offline run)"); }),
               ...(deps.exec ? { exec: deps.exec } : {}),
               openPr: mode === "pr" && deps.github ? deps.github : null,
-            });
+            };
+            let res: UpgradeResult;
+            try {
+              res = await upgradeFix(attempt);
+            } catch (e) {
+              // One broken upgrade must not cost the night its tree head, feed and report.
+              // The full error stays in the local run log; the signed statement carries no machine details.
+              // No fix statement is written, so a later assessment tries again.
+              opts.log.write("fix.failed", { finding: row.id, error: e instanceof Error ? e.message : String(e) });
+              results.push({ findingId: row.id, branch: fixBranch(row.id, baseSha), commit: null, passed: false, stoppedAt: null, ladder: [], pullRequest: null, detail: "the upgrade could not be completed; see fix.failed in the run log" });
+              continue;
+            }
             results.push(res);
             log.append(signStatement(buildStatement(cfg.repoUrl, baseSha, {
               kind: "fix", statementId: row.statementId, finding: findingRef(item.finding, item.finding.package ? { name: item.finding.package.name, version: item.finding.package.version } : undefined),

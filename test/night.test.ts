@@ -130,6 +130,29 @@ describe.skipIf(!hasTarget)("lucubra night on the seeded target app", () => {
     expect(passed.ladder.map((r) => r.rung)).toEqual(["diff_policy", "repro", "suite", "coverage"]);
   }, 240_000);
 
+  it("commits upgrades without the operator's signing key, and still reports when an upgrade breaks", async () => {
+    const root = scratch();
+    const clock = { t: Date.parse("2026-12-22T19:30:00Z") };
+    for (const [k, v] of [["commit.gpgsign", "true"], ["gpg.format", "ssh"], ["user.signingkey", "/nonexistent/key.pub"]] as const) {
+      execFileSync("git", ["config", k, v], { cwd: root });
+    }
+    const d = deps(root, clock, { fix: "local" });
+    const res = await runCycle(d, { date: "2026-12-22", cycle: 0, log: new RunLog(root, "2026-12-22", d.now) });
+    expect(res.assess?.status).toBe("succeeded");
+    expect(res.summary!.fixes.every((x) => x.commit !== null)).toBe(true);
+
+    const root2 = scratch();
+    const noNpm: Exec = async (cmd, args, opts) => { if (cmd === "npm") throw new Error("disk full at /Users/me"); return exec(cmd, args, opts); };
+    const broken = deps(root2, clock, { fix: "local", exec: noNpm });
+    const out = await runCycle(broken, { date: "2026-12-22", cycle: 0, log: new RunLog(root2, "2026-12-22", broken.now) });
+    expect(out.assess?.status).toBe("succeeded");
+    expect(out.summary!.fixes.map((x) => x.passed)).toEqual([false, false]);
+    expect(existsSync(join(root2, "report/2026-12-22.md"))).toBe(true);
+    expect(readFileSync(join(root2, "report/2026-12-22.md"), "utf8")).not.toContain("/Users/me");
+    expect(readFileSync(join(root2, "runs/2026-12-22.jsonl"), "utf8")).toContain("fix.failed");
+    expect(verifyLog(root2, [broken.publicKey]).ok).toBe(true);
+  }, 240_000);
+
   it("retries a failed step as a new attempt instead of replaying the failure", async () => {
     const root = scratch();
     const clock = { t: Date.parse("2026-12-22T19:30:00Z") };
