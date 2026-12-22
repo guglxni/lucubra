@@ -9,10 +9,13 @@
  *
  * Grype: `grype dir:<target> --vex <file> --show-suppressed -o json`. Matching
  * OpenVEX products against a directory scan is open check 9 in
- * docs/VERIFICATION-LOG.md; the report shows whatever Grype says.
+ * docs/VERIFICATION-LOG.md; the report shows whatever Grype says. `--vex` gets
+ * the local scan view derived below, not the published feed.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, extname, join } from "node:path";
 import { defaultExec, type Exec } from "../util/exec.ts";
+import { serializeVex, VexDocument } from "./openvex.ts";
 
 export interface ToolCheck { ran: boolean; ok: boolean; detail: string }
 
@@ -36,9 +39,40 @@ export async function vexctlRoundTrip(file: string, opts: { exec?: Exec; bin?: s
 
 export interface GrypeSummary extends ToolCheck { matches: string[]; suppressed: string[] }
 
+/**
+ * Local Grype scan view of a published OpenVEX feed.
+ *
+ * Grype v0.124 matches a `dir:` scan only when a statement's product `@id` is
+ * the package purl itself; it does not look at subcomponents. The published
+ * feed keeps the repository product, because "not affected" is only true for
+ * this app and must not be read as a claim about the package everywhere.
+ * This view moves each subcomponent purl up to be the product so Grype can
+ * apply the statement to a local scan. The OpenVEX spec has no top-level note
+ * field, so that scope is recorded here instead: this file is a local scan
+ * input only, never signed and never published.
+ */
+export function grypeScanView(doc: VexDocument): VexDocument {
+  return {
+    ...doc,
+    statements: doc.statements.map((s) => ({
+      ...s,
+      products: s.products.flatMap((p) =>
+        p.subcomponents?.length ? p.subcomponents.map((c) => ({ "@id": c["@id"] })) : [{ "@id": p["@id"] }],
+      ),
+    })),
+  };
+}
+
 export async function grypeWithVex(targetDir: string, vexFile: string, opts: { exec?: Exec; bin?: string } = {}): Promise<GrypeSummary> {
   const exec = opts.exec ?? defaultExec;
-  const r = await exec(opts.bin ?? "grype", [`dir:${targetDir}`, "--vex", vexFile, "--show-suppressed", "-o", "json"], { timeoutMs: 10 * 60_000 });
+  const viewFile = join(dirname(vexFile), `${basename(vexFile, extname(vexFile))}.grype-view.json`);
+  try {
+    const feed = VexDocument.parse(JSON.parse(readFileSync(vexFile, "utf8")));
+    writeFileSync(viewFile, serializeVex(grypeScanView(feed)));
+  } catch (e) {
+    return { ran: false, ok: false, detail: `could not derive the Grype scan view: ${(e as Error).message}`, matches: [], suppressed: [] };
+  }
+  const r = await exec(opts.bin ?? "grype", [`dir:${targetDir}`, "--vex", viewFile, "--show-suppressed", "-o", "json"], { timeoutMs: 10 * 60_000 });
   if (r.spawnError) return { ran: false, ok: false, detail: "grype is not installed", matches: [], suppressed: [] };
   if (r.code !== 0) return { ran: true, ok: false, detail: `grype exited ${r.code}: ${r.stderr.trim().slice(-300)}`, matches: [], suppressed: [] };
   try {

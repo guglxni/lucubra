@@ -173,6 +173,17 @@ describe("SonarQube taint oracle", () => {
     }
   });
 
+  it("finds entry point calls with whitespace around the access and the call", () => {
+    for (const [firstLine, sink] of [
+      ['import _ from "lodash";', "const rendered = _ . template ( input );"],
+      ['import { template } from "lodash";', "const rendered = template ( input );"],
+    ] as const) {
+      const dir = appWith(sink, firstLine);
+      const v = sonarTaintFromFindings(lodash, sonarFindings(), { ...ctx, targetDir: dir, responseSha256: "d".repeat(64) });
+      expect(v.verdict, `${firstLine} then ${sink}`).toBe("reachable");
+    }
+  });
+
   it("is unknown for another lodash function on the tainted line", () => {
     const dir = appWith("const owner = _.get(pkg, 'owner.team', 'unassigned');", 'import _ from "lodash";');
     const v = sonarTaintFromFindings(lodash, sonarFindings(), { ...ctx, targetDir: dir, responseSha256: "b".repeat(64) });

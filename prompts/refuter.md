@@ -2,6 +2,8 @@
 
 Agent: refuter (read only).
 
+Use only the read and search tools, no shell.
+
 Claim: {{status}} / {{justification}}: {{impactStatement}}
 Evidence offered: {{evidenceIds}}
 

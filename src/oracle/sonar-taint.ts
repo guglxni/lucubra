@@ -204,12 +204,12 @@ function packageBindings(text: string, codeMask: string, packageName: string): P
 
 function callsEntryPoint(line: string, bindings: PackageBindings, entryPoint: string): boolean {
   const id = String.raw`(?<![A-Za-z0-9_$.])`;
-  const directCall = (local: string) => new RegExp(`${id}${escapeRegExp(local)}\\s*(?:\\?\\s*\\.\s*)?\\(`).test(line);
+  const directCall = (local: string) => new RegExp(`${id}${escapeRegExp(local)}\\s*(?:\\?\\s*\\.\\s*)?\\(`).test(line);
   if (entryPoint === "default") {
     for (const local of bindings.values) if (directCall(local)) return true;
     return false;
   }
-  const propertyCall = (object: string) => new RegExp(`${id}${escapeRegExp(object)}\\s*(?:\\?\\s*\\.\s*|\\s*\\.\s*)${escapeRegExp(entryPoint)}(?![A-Za-z0-9_$])\\s*(?:\\?\\s*\\.\s*)?\\(`).test(line);
+  const propertyCall = (object: string) => new RegExp(`${id}${escapeRegExp(object)}\\s*(?:\\?\\s*\\.\\s*|\\s*\\.\\s*)${escapeRegExp(entryPoint)}(?![A-Za-z0-9_$])\\s*(?:\\?\\s*\\.\\s*)?\\(`).test(line);
   for (const local of bindings.values) if (propertyCall(local)) return true;
   for (const local of bindings.namespaces) if (propertyCall(local)) return true;
   for (const [local, imported] of bindings.named) if (imported === entryPoint && directCall(local)) return true;

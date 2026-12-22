@@ -44,6 +44,8 @@ export async function runTirion(opts: {
   cwd: string;
   outDir: string;
   timeoutSec?: number;
+  /** Run with read and search tools only: ask mode with the shell tool denied. */
+  readOnly?: boolean;
   bin?: string;
   exec?: Exec;
 }): Promise<TirionRun> {
@@ -58,6 +60,7 @@ export async function runTirion(opts: {
     "--cd", opts.cwd,
     "--format", "result-json",
     "--prompt-permission-mode", "fail-on-ask",
+    ...(opts.readOnly ? ["--mode", "ask", "--deny-tool", "shell"] : []),
     "--timeout", String(timeout),
     "--output-last-message", lastFile,
   ], { cwd: opts.cwd, timeoutMs: (timeout + 60) * 1000 });
