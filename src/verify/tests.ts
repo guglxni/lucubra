@@ -6,6 +6,7 @@ import { execFile } from "node:child_process";
 import { z } from "zod";
 import type { RungResult } from "../contracts.ts";
 import { sha256Hex } from "./artifact.ts";
+import { byCodeUnit } from "../util/order.ts";
 
 export const VitestJson = z.object({
   numTotalTests: z.number().int(),
@@ -86,6 +87,6 @@ export function upgradeReproRung(advisoryId: string, before: string[], after: st
     rung: "repro",
     pass: problems.length === 0,
     detail: problems.length ? problems.join("; ") : `${advisoryId} gone, no new advisories`,
-    artifactSha256: sha256Hex(JSON.stringify({ advisoryId, before: [...before].sort(), after: [...after].sort() })),
+    artifactSha256: sha256Hex(JSON.stringify({ advisoryId, before: [...before].sort(byCodeUnit), after: [...after].sort(byCodeUnit) })),
   };
 }

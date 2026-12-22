@@ -14,13 +14,14 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { OracleVerdict, parseHandOff, type Finding } from "../contracts.ts";
 import { symbolsFor } from "../scout/symbols.ts";
+import { byCodeUnit } from "../util/order.ts";
 
 export interface RefuterHit { file: string; line: number; why: string }
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
   const walk = (d: string) => {
-    for (const name of readdirSync(d).sort()) {
+    for (const name of readdirSync(d).sort(byCodeUnit)) {
       if (name === "node_modules" || name.startsWith(".")) continue;
       const p = join(d, name);
       if (statSync(p).isDirectory()) { if (!["test", "tests", "__tests__"].includes(name)) walk(p); }
@@ -46,13 +47,13 @@ export function refuteStatic(targetDir: string, scanDirs: readonly string[], pkg
       const lines = text.split("\n");
       // Bindings the package is imported or required as.
       const bindings = new Set<string>();
-      for (const m of text.matchAll(new RegExp(`import\\s+(?:\\*\\s+as\\s+)?(\\w+)\\s*(?:,\\s*\\{[^}]*\\})?\\s*from\\s*["']${pkgRe}(?:/[^"']*)?["']`, "g"))) bindings.add(m[1]!);
+      for (const m of text.matchAll(new RegExp(`import\\s+(?:\\*\\s+as\\s+)?(\\w+)\\s*(?:,\\s*\\{[^{}]*\\})?\\s*from\\s*["']${pkgRe}(?:/[^"']*)?["']`, "g"))) bindings.add(m[1]!);
       for (const m of text.matchAll(new RegExp(`(?:const|let|var)\\s+(\\w+)\\s*=\\s*require\\(\\s*["']${pkgRe}["']\\s*\\)`, "g"))) bindings.add(m[1]!);
       const named = new Set<string>();
-      for (const m of text.matchAll(new RegExp(`import\\s*(?:\\w+\\s*,\\s*)?\\{([^}]*)\\}\\s*from\\s*["']${pkgRe}["']`, "g"))) {
+      for (const m of text.matchAll(new RegExp(`import\\s*(?:\\w+\\s*,\\s*)?\\{([^{}]*)\\}\\s*from\\s*["']${pkgRe}["']`, "g"))) {
         for (const part of m[1]!.split(",")) { const n = part.trim().split(/\s+as\s+/)[0]; if (n) named.add(n); }
       }
-      for (const m of text.matchAll(new RegExp(`(?:const|let|var)\\s*\\{([^}]*)\\}\\s*=\\s*require\\(\\s*["']${pkgRe}["']\\s*\\)`, "g"))) {
+      for (const m of text.matchAll(new RegExp(`(?:const|let|var)\\s*\\{([^{}]*)\\}\\s*=\\s*require\\(\\s*["']${pkgRe}["']\\s*\\)`, "g"))) {
         for (const part of m[1]!.split(",")) { const n = part.trim().split(/\s*:\s*/)[0]; if (n) named.add(n); }
       }
       const lineOf = (idx: number) => text.slice(0, idx).split("\n").length;

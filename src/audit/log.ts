@@ -12,6 +12,7 @@ import type { KeyObject } from "node:crypto";
 import { Envelope, envelopeBytes } from "./dsse.ts";
 import { hashLeaf, inclusionProof, rootFromLeafHashes, toHex, type Hash } from "./merkle.ts";
 import { SignedTreeHead, signTreeHead } from "./sth.ts";
+import { byCodeUnit } from "../util/order.ts";
 
 const pad = (n: number) => String(n).padStart(6, "0");
 
@@ -39,7 +40,7 @@ export class EvidenceLog {
 
   private files(dir: string, suffix: string): string[] {
     if (!existsSync(dir)) return [];
-    const names = readdirSync(dir).filter((f) => f.endsWith(suffix)).sort();
+    const names = readdirSync(dir).filter((f) => f.endsWith(suffix)).sort(byCodeUnit);
     names.forEach((f, i) => {
       if (f !== `${pad(i)}${suffix}`) throw new Error(`log gap or stray file in ${dir}: expected ${pad(i)}${suffix}, found ${f}`);
     });

@@ -48,6 +48,8 @@ import { writeReport } from "./report/morning.ts";
 import { upgradeFix, type UpgradeResult } from "./fixer/upgrade.ts";
 import { openBeliefs, rebuildFromLog } from "./memory/beliefs.ts";
 import type { Exec } from "./util/exec.ts";
+import { nightLabel } from "./util/label.ts";
+import { byCodeUnit } from "./util/order.ts";
 
 export interface NightConfig {
   repoUrl: string;
@@ -151,13 +153,28 @@ const PLAN_TASK = "lucubra-plan";
 const REPROOF_AFTER_MS = 20 * 3600_000;
 const ASSESS_TASK = "lucubra-assess";
 
+/** Every durable step id, in the order the plan and assess epochs define them. */
+export const DURABLE_STEP_IDS = [
+  "scout",
+  "enrich",
+  "triage",
+  "tracer",
+  "probe",
+  "refute",
+  "sonar-taint",
+  "tirion-refute",
+  "record",
+  "fix",
+  "publish",
+] as const;
+
 /** Append-only JSON-lines run log: runs/<date>.jsonl. */
 export class RunLog {
   readonly file: string;
   private readonly now: () => Date;
   constructor(root: string, date: string, now: () => Date) {
     this.now = now;
-    this.file = join(root, "runs", `${date}.jsonl`);
+    this.file = join(root, "runs", `${nightLabel(date)}.jsonl`);
     mkdirSync(dirname(this.file), { recursive: true });
   }
   write(event: string, data: Record<string, unknown> = {}): void {
@@ -281,6 +298,7 @@ const TRIAGE = (x: unknown) => x as {
 };
 
 export async function runCycle(deps: NightDeps, opts: { date: string; cycle: number; log: RunLog }): Promise<CycleResult> {
+  nightLabel(opts.date);
   const root = deps.root;
   const cfg = deps.config;
   const targetDir = join(root, cfg.target.dir);
@@ -303,7 +321,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           stepId: "enrich", stepKind: "activity", metadata: meta,
           handler: async (ctx) => {
             const scout = ctx.priorResults["scout"] as unknown as { findings: ScoutFinding[] };
-            const cves = [...new Set(scout.findings.flatMap((s) => [s.finding.id, ...s.finding.aliases]).filter((x) => /^CVE-/.test(x)))].sort();
+            const cves = [...new Set(scout.findings.flatMap((s) => [s.finding.id, ...s.finding.aliases]).filter((x) => /^CVE-/.test(x)))].sort(byCodeUnit);
             const notes: string[] = [];
             let kev: [string, KevEntry][] = [];
             let epss: [string, EpssScore][] = [];
@@ -558,7 +576,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               ...(p.justification ? { justification: p.justification } : {}),
               ...(p.impactStatement ? { impactStatement: p.impactStatement } : {}),
               ...(p.decision === "affected" ? { actionStatement: p.reason ?? "Upgrade to a fixed version." } : {}),
-              assessedAt: p.oracles.map((o) => o.observedAt).sort().at(-1) ?? deps.now().toISOString(),
+              assessedAt: p.oracles.map((o) => o.observedAt).sort(byCodeUnit).at(-1) ?? deps.now().toISOString(),
               notes: { evidence: p.oracles.map((o) => o.evidenceRef), receiptLeaf: leaf, supersedes: p.supersedes ?? null },
             }));
           }
@@ -632,6 +650,7 @@ export interface NightOptions {
  * original start time from the run store).
  */
 export async function runNight(deps: NightDeps, opts: NightOptions): Promise<{ cycles: CycleResult[]; runId: string }> {
+  nightLabel(opts.date);
   const log = new RunLog(deps.root, opts.date, deps.now);
   mkdirSync(join(deps.root, ".omega"), { recursive: true });
   const store = await SqliteDurableRunStore.open(join(deps.root, ".omega", "runs.sqlite"));

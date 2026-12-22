@@ -6,6 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NightSummary } from "../night.ts";
+import { nightLabel } from "../util/label.ts";
 
 const LABEL: Record<string, string> = {
   not_affected: "Not affected",
@@ -95,9 +96,10 @@ ${rows}
 }
 
 export function writeReport(root: string, s: NightSummary): string[] {
+  const date = nightLabel(s.date);
   const dir = join(root, "report");
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, `${s.date}.md`), reportMarkdown(s));
-  writeFileSync(join(dir, `${s.date}.html`), reportHtml(s));
-  return [`report/${s.date}.md`, `report/${s.date}.html`];
+  writeFileSync(join(dir, `${date}.md`), reportMarkdown(s));
+  writeFileSync(join(dir, `${date}.html`), reportHtml(s));
+  return [`report/${date}.md`, `report/${date}.html`];
 }

@@ -16,19 +16,114 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { byCodeUnit } from "../util/order.ts";
 
 export const DEFAULT_PAYLOADS = ["", "*", "1.0.0", "^1.0.0", ">=1.0.0 <2.0.0", "a".repeat(64), "__proto__", "<%= 7*7 %>", "${7*7}", "../../etc/passwd"];
+
+/** Last `from "<specifier>"` in [start, limit), the match the old greedy regex chose. */
+function lastFromSpecifier(text: string, start: number, limit: number): { end: number } | null {
+  if (limit <= start) return null;
+  let from = text.lastIndexOf("from", limit - 1);
+  while (from >= start) {
+    let j = from + 4;
+    while (j < text.length && /\s/.test(text[j]!)) j++;
+    if (j < text.length && (text[j] === '"' || text[j] === "'")) {
+      let k = j + 1;
+      while (k < text.length && text[k] !== '"' && text[k] !== "'") k++;
+      if (k < text.length && k > j + 1) return { end: k + 1 };
+    }
+    if (from === 0) break;
+    from = text.lastIndexOf("from", from - 1);
+  }
+  return null;
+}
+
+/**
+ * Drop `import ... from "..."` and `export ... from "..."` statements.
+ * Line anchored like the regex it replaces, but it scans the file once.
+ */
+function stripImportExportFrom(text: string): string {
+  let out = "";
+  let copied = 0;
+  let i = 0;
+  while (i < text.length) {
+    let p = i;
+    while (p < text.length && /\s/.test(text[p]!)) p++;
+    const keyword = text.startsWith("import", p) ? "import" : text.startsWith("export", p) ? "export" : null;
+    const after = keyword ? p + keyword.length : p;
+    if (!keyword || (after < text.length && /[A-Za-z0-9_]/.test(text[after]!))) {
+      const next = text.indexOf("\n", p);
+      if (next === -1) break;
+      i = next + 1;
+      continue;
+    }
+    const semi = text.indexOf(";", after);
+    const limit = semi === -1 ? text.length : semi;
+    const candidate = lastFromSpecifier(text, after, limit);
+    if (!candidate) {
+      // No later line before that semicolon has a candidate either.
+      if (semi === -1) break;
+      const next = text.indexOf("\n", semi + 1);
+      if (next === -1) break;
+      i = next + 1;
+      continue;
+    }
+    out += text.slice(copied, i);
+    let end = candidate.end;
+    if (text[end] === ";") end++;
+    copied = end;
+    i = end;
+    if (i > 0 && text[i - 1] !== "\n") {
+      const next = text.indexOf("\n", i);
+      if (next === -1) break;
+      i = next + 1;
+    }
+  }
+  return out + text.slice(copied);
+}
+
+function requireCallEnd(text: string, start: number): number {
+  let i = start + "require".length;
+  if (text[i] !== "(") return -1;
+  i++;
+  while (i < text.length && /\s/.test(text[i]!)) i++;
+  const quote = text[i];
+  if (quote !== '"' && quote !== "'") return -1;
+  let k = i + 1;
+  while (k < text.length && text[k] !== '"' && text[k] !== "'") k++;
+  if (k >= text.length || k === i + 1) return -1;
+  k++;
+  while (k < text.length && /\s/.test(text[k]!)) k++;
+  return text[k] === ")" ? k + 1 : -1;
+}
+
+/** Drop require("...") calls, the same match as the regex it replaces. */
+function stripRequireCalls(text: string): string {
+  let out = "";
+  let copied = 0;
+  let i = 0;
+  while (i < text.length) {
+    const at = text.indexOf("require", i);
+    if (at === -1) break;
+    const end = requireCallEnd(text, at);
+    if (end === -1) { i = at + "require".length; continue; }
+    out += text.slice(copied, at);
+    copied = end;
+    i = end;
+  }
+  return out + text.slice(copied);
+}
 
 /** String literals from the app's source (not tests, not node_modules), for query values. */
 export function sourceLiterals(dir: string, limit = 64): string[] {
   const out = new Set<string>();
   const walk = (d: string) => {
-    for (const name of readdirSync(d).sort()) {
+    for (const name of readdirSync(d).sort(byCodeUnit)) {
       if (name === "node_modules" || name.startsWith(".") || name === "test" || name === "tests") continue;
       const p = join(d, name);
       if (statSync(p).isDirectory()) walk(p);
       else if (/\.[cm]?[jt]s$/.test(name) && !/\.(test|spec)\./.test(name)) {
-        const code = readFileSync(p, "utf8").replace(/^\s*(import|export)\b[^;]*from\s*["'][^"']+["'];?/gm, "").replace(/require\(\s*["'][^"']+["']\s*\)/g, "");
+        const code = stripRequireCalls(stripImportExportFrom(readFileSync(p, "utf8")));
         for (const m of code.matchAll(/(["'])((?:(?!\1)[^\\\n]){1,40})\1/g)) {
           const s = m[2]!;
           if (!/^[./@]/.test(s) && !s.includes(" ") && out.size < limit) out.add(s);
