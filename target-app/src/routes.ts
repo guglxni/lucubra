@@ -17,11 +17,22 @@ const packages: Record<string, { name: string; version: string; owner: { team: s
 export const routes: Record<string, Handler> = {
   "GET /health": () => ({ status: 200, body: { ok: true } }),
 
-  // lodash is only used through get(); template() and toNumber() are never called.
   "GET /packages/owner": (q) => {
     const pkg = packages[q.name ?? ""];
     if (!pkg) return { status: 404, body: { error: "unknown package" } };
     return { status: 200, body: { team: _.get(pkg, "owner.team", "unassigned") } };
+  },
+
+  // Seeded reachable path: the caller names the template variable that lodash compiles (CVE-2021-23337).
+  "GET /packages/label": (q) => {
+    const pkg = packages[q.name ?? ""];
+    if (!pkg) return { status: 404, body: { error: "unknown package" } };
+    try {
+      const label = _.template("<%= pkg.name %> v<%= pkg.version %>", { variable: q.as ?? "pkg" });
+      return { status: 200, body: { label: label(pkg) } };
+    } catch {
+      return { status: 400, body: { error: "unknown template variable" } };
+    }
   },
 
   // Seeded reachable path: the caller controls the range string that semver parses.

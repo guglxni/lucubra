@@ -17,3 +17,7 @@ Flip demo (PLAN T-040): add a route that calls `_.template` on caller input. The
 Install the pinned dependencies with `npm run setup:target` from the repo root (it runs `npm ci --ignore-scripts` here).
 
 The table describes the app as seeded, with semver 7.5.1. Pull request #3, written by Tirion and merged by a person on 23 December, moved the live app to semver 7.8.6. Tests use the pinned copy in `test/fixtures/seeded-app/`.
+
+## The label route (23 December, evening)
+
+`GET /packages/label` was added while a night was running, to test the flip on purpose. It passes the caller's `as` value to lodash as the template variable name, which is the option CVE-2021-23337 is about. From that commit on, GHSA-35jh-r3h4-6jhm and GHSA-r5fr-rjxr-66jc should be affected until lodash is upgraded. The other two lodash advisories should stay not affected.
