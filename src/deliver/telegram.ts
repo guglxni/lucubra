@@ -95,6 +95,8 @@ export interface TelegramClient {
   ): Promise<TelegramMessage>;
   getUpdates(options?: GetUpdatesOptions): Promise<TelegramUpdate[]>;
   answerCallbackQuery(callbackQueryId: string, options?: AnswerCallbackOptions): Promise<true>;
+  /** Put a button beside the message box that opens a Mini App in this chat. */
+  setAppButton(chatId: TelegramChatId, text: string, url: string): Promise<true>;
 }
 
 const DEFAULT_TIMEOUT_MS = 40_000;
@@ -324,6 +326,11 @@ export function createTelegram(options: TelegramClientOptions): TelegramClient {
       if (answerOptions.text !== undefined) payload["text"] = answerOptions.text;
       if (answerOptions.showAlert !== undefined) payload["show_alert"] = answerOptions.showAlert;
       return call("answerCallbackQuery", payload, TelegramOk, defaultTimeout);
+    },
+
+    async setAppButton(chatId: TelegramChatId, text: string, url: string) {
+      const payload = { chat_id: chatId, menu_button: { type: "web_app", text, web_app: { url } } };
+      return call("setChatMenuButton", payload, TelegramOk, defaultTimeout);
     },
   };
 }

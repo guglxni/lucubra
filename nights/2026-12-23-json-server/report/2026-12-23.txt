@@ -1,0 +1,10 @@
+101 alerts came in: 72 were noise, 29 are still under investigation.
+
+Needs you:
+- Decide 29 alerts that are still under investigation: body-parser (6), nanoid (4), path-to-regexp (4), qs (4), morgan (3), express (2), compression (1), cookie (1), on-headers (1), proxy-addr (1), send (1), serve-static (1). Each one is in the evidence table.
+
+What went wrong:
+- SonarQube taint not configured: sonar.projectKey is missing.
+- SonarQube main gate unknown; 0 open issues. SonarQube gate is not configured: sonar.projectKey is missing.
+
+Full report: report/2026-12-23.md

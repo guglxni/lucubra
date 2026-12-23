@@ -1,0 +1,3535 @@
+{
+  "date": "2026-12-23",
+  "baseSha": "78ea71375666d49145734689c097654c54f90686",
+  "generatedAt": "2026-12-23T17:03:46.424Z",
+  "findings": [
+    {
+      "id": "GHSA-35jh-r3h4-6jhm",
+      "aliases": [
+        "CVE-2021-23337"
+      ],
+      "package": "lodash.template",
+      "version": "4.5.0",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "lodash.template@4.5.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "lodash.template@4.5.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 0,
+      "statementId": "lc-stmt:GHSA-35jh-r3h4-6jhm:78ea713",
+      "rank": 1,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.2061",
+        "no model cost (fast path)",
+        "severity 7.2"
+      ]
+    },
+    {
+      "id": "GHSA-r5fr-rjxr-66jc",
+      "aliases": [
+        "CVE-2026-4800"
+      ],
+      "package": "lodash",
+      "version": "4.17.21",
+      "path": "assess",
+      "decision": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "reason": "The app never calls lodash.template: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 3000 web requests to the running server; refuter says failed to refute: no import, property access, re-export or dynamic access of template in 19 shipped files; tirion_refuter says failed to refute after checking All src CLI/server/router/mixin modules and their lodash imports/usages; template is neither referenced nor dynamically dispatched, and request-driven paths reach only fixed lodash/lowdb methods; Installed production node_modules, including lowdb and lodash-id; lowdb creates a private lodash context but never calls template, and no require('lodash.template') or _.template caller exists outside lodash's own implementation; package-lock.json: only one lodash copy (4.17.21), no nested second copy; lodash.template 4.5.0 is a dev-only transitive package via remarkable -> autolinker -> gulp-header, absent from installed node_modules; package.json scripts, .github/workflows/node.js.yml, and .husky/pre-commit: server/build/test paths do not invoke gulp-header or lodash.template.",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "no call-graph path from the entry module to the vulnerable functions",
+          "evidenceRef": "jelly:sha256:cad93a91bba9d42db475309eb44da76887adff670c5436f81f2720ce2507805e"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "not_reachable",
+          "detail": "not reached in 3000 web requests to the running server",
+          "evidenceRef": "probe:sha256:5abda8edf3e0a7e8886dfd2ed92ac638760336f98de6b71ccc917def18f0b94d"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "failed to refute: no import, property access, re-export or dynamic access of template in 19 shipped files",
+          "evidenceRef": "refuter:sha256:494624b3d048e24f38119a4cd1b0f98917631bc6f1efe7475aeec73ac9643ff8"
+        },
+        {
+          "oracle": "tirion_refuter",
+          "kind": "model_judge",
+          "verdict": "not_reachable",
+          "detail": "failed to refute after checking All src CLI/server/router/mixin modules and their lodash imports/usages; template is neither referenced nor dynamically dispatched, and request-driven paths reach only fixed lodash/lowdb methods; Installed production node_modules, including lowdb and lodash-id; lowdb creates a private lodash context but never calls template, and no require('lodash.template') or _.template caller exists outside lodash's own implementation; package-lock.json: only one lodash copy (4.17.21), no nested second copy; lodash.template 4.5.0 is a dev-only transitive package via remarkable -> autolinker -> gulp-header, absent from installed node_modules; package.json scripts, .github/workflows/node.js.yml, and .husky/pre-commit: server/build/test paths do not invoke gulp-header or lodash.template",
+          "evidenceRef": "tirion:session:sess_d7e580336f13cb4c"
+        }
+      ],
+      "leaf": 1,
+      "statementId": "lc-stmt:GHSA-r5fr-rjxr-66jc/lodash@4.17.21:78ea713",
+      "rank": 2,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0307",
+        "no model cost (fast path)",
+        "severity 8.1"
+      ]
+    },
+    {
+      "id": "GHSA-r5fr-rjxr-66jc",
+      "aliases": [
+        "CVE-2026-4800"
+      ],
+      "package": "lodash.template",
+      "version": "4.5.0",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "lodash.template@4.5.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "lodash.template@4.5.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 2,
+      "statementId": "lc-stmt:GHSA-r5fr-rjxr-66jc/lodash.template@4.5.0:78ea713",
+      "rank": 3,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0307",
+        "no model cost (fast path)",
+        "severity 8.1"
+      ]
+    },
+    {
+      "id": "GHSA-xxjr-mmjv-4gpg",
+      "aliases": [
+        "CVE-2025-13465"
+      ],
+      "package": "lodash",
+      "version": "4.17.21",
+      "path": "assess",
+      "decision": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "reason": "The app never calls lodash.unset, lodash.omit, lodash.pullAt: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 3000 web requests to the running server; refuter says failed to refute: no import, property access, re-export or dynamic access of unset, omit, pullAt in 19 shipped files; tirion_refuter says failed to refute after checking All 19 runtime files under src, including CLI/server entry points, route handlers, dynamic requires, and lodash call sites: only fixed lodash methods are invoked; no unset/omit/pullAt calls or attacker-controlled method dispatch.; Runtime dependencies lowdb (lib/main.js and adapters) and lodash-id/src/index.js, including their lodash calls: no target-function calls.; package-lock.json and node_modules for duplicate lodash copies and direct lodash/unset, lodash/omit, or lodash/pullAt imports: only top-level lodash 4.17.21 was found; lodash/fp re-exports are not loaded by the application.; HTTP-controlled query paths, ids, bodies, _embed/_expand values, and nested-route parameters: they flow into fixed methods such as get/set/filter/orderBy, never into target-function arguments..",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "no call-graph path from the entry module to the vulnerable functions",
+          "evidenceRef": "jelly:sha256:cad93a91bba9d42db475309eb44da76887adff670c5436f81f2720ce2507805e"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "not_reachable",
+          "detail": "not reached in 3000 web requests to the running server",
+          "evidenceRef": "probe:sha256:bd67024f5e8f9439db51ef0db92f83ca5be7d5691bbbc909fdbd1fad9adff243"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "failed to refute: no import, property access, re-export or dynamic access of unset, omit, pullAt in 19 shipped files",
+          "evidenceRef": "refuter:sha256:494624b3d048e24f38119a4cd1b0f98917631bc6f1efe7475aeec73ac9643ff8"
+        },
+        {
+          "oracle": "tirion_refuter",
+          "kind": "model_judge",
+          "verdict": "not_reachable",
+          "detail": "failed to refute after checking All 19 runtime files under src, including CLI/server entry points, route handlers, dynamic requires, and lodash call sites: only fixed lodash methods are invoked; no unset/omit/pullAt calls or attacker-controlled method dispatch.; Runtime dependencies lowdb (lib/main.js and adapters) and lodash-id/src/index.js, including their lodash calls: no target-function calls.; package-lock.json and node_modules for duplicate lodash copies and direct lodash/unset, lodash/omit, or lodash/pullAt imports: only top-level lodash 4.17.21 was found; lodash/fp re-exports are not loaded by the application.; HTTP-controlled query paths, ids, bodies, _embed/_expand values, and nested-route parameters: they flow into fixed methods such as get/set/filter/orderBy, never into target-function arguments.",
+          "evidenceRef": "tirion:session:sess_88f4a6c8b0b20f96"
+        }
+      ],
+      "leaf": 3,
+      "statementId": "lc-stmt:GHSA-xxjr-mmjv-4gpg:78ea713",
+      "rank": 4,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0195",
+        "no model cost (fast path)",
+        "severity 6.9"
+      ]
+    },
+    {
+      "id": "GHSA-fjxv-7rqg-78g4",
+      "aliases": [
+        "CVE-2025-7783"
+      ],
+      "package": "form-data",
+      "version": "3.0.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "form-data@3.0.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "form-data@3.0.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 4,
+      "statementId": "lc-stmt:GHSA-fjxv-7rqg-78g4/form-data@3.0.1:78ea713",
+      "rank": 5,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0189",
+        "no model cost (fast path)",
+        "severity 9.4"
+      ]
+    },
+    {
+      "id": "GHSA-fjxv-7rqg-78g4",
+      "aliases": [
+        "CVE-2025-7783"
+      ],
+      "package": "form-data",
+      "version": "4.0.0",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "form-data@4.0.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "form-data@4.0.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 5,
+      "statementId": "lc-stmt:GHSA-fjxv-7rqg-78g4/form-data@4.0.0:78ea713",
+      "rank": 6,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0189",
+        "no model cost (fast path)",
+        "severity 9.4"
+      ]
+    },
+    {
+      "id": "GHSA-w7jw-789q-3m8p",
+      "aliases": [
+        "CVE-2026-9277"
+      ],
+      "package": "shell-quote",
+      "version": "1.8.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "shell-quote@1.8.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "shell-quote@1.8.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 6,
+      "statementId": "lc-stmt:GHSA-w7jw-789q-3m8p:78ea713",
+      "rank": 7,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0168",
+        "no model cost (fast path)",
+        "severity 9.2"
+      ]
+    },
+    {
+      "id": "GHSA-grv7-fg5c-xmjg",
+      "aliases": [
+        "CVE-2024-4068"
+      ],
+      "package": "braces",
+      "version": "2.3.2",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "braces@2.3.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "braces@2.3.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 7,
+      "statementId": "lc-stmt:GHSA-grv7-fg5c-xmjg/braces@2.3.2:78ea713",
+      "rank": 8,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0147",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-grv7-fg5c-xmjg",
+      "aliases": [
+        "CVE-2024-4068"
+      ],
+      "package": "braces",
+      "version": "3.0.2",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "braces@3.0.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "braces@3.0.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 8,
+      "statementId": "lc-stmt:GHSA-grv7-fg5c-xmjg/braces@3.0.2:78ea713",
+      "rank": 9,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0147",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-952p-6rrq-rcjv",
+      "aliases": [
+        "CVE-2024-4067"
+      ],
+      "package": "micromatch",
+      "version": "3.1.10",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "micromatch@3.1.10 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "micromatch@3.1.10 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 9,
+      "statementId": "lc-stmt:GHSA-952p-6rrq-rcjv/micromatch@3.1.10:78ea713",
+      "rank": 10,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0143",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-952p-6rrq-rcjv",
+      "aliases": [
+        "CVE-2024-4067"
+      ],
+      "package": "micromatch",
+      "version": "4.0.5",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "micromatch@4.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "micromatch@4.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 10,
+      "statementId": "lc-stmt:GHSA-952p-6rrq-rcjv/micromatch@4.0.5:78ea713",
+      "rank": 11,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0143",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-96hv-2xvq-fx4p",
+      "aliases": [
+        "CVE-2026-48779"
+      ],
+      "package": "ws",
+      "version": "7.5.9",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "ws@7.5.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "ws@7.5.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 11,
+      "statementId": "lc-stmt:GHSA-96hv-2xvq-fx4p:78ea713",
+      "rank": 12,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0143",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-hmw2-7cc7-3qxx",
+      "aliases": [
+        "CVE-2026-12143"
+      ],
+      "package": "form-data",
+      "version": "3.0.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "form-data@3.0.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "form-data@3.0.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 12,
+      "statementId": "lc-stmt:GHSA-hmw2-7cc7-3qxx/form-data@3.0.1:78ea713",
+      "rank": 13,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0136",
+        "no model cost (fast path)",
+        "severity 8.7"
+      ]
+    },
+    {
+      "id": "GHSA-hmw2-7cc7-3qxx",
+      "aliases": [
+        "CVE-2026-12143"
+      ],
+      "package": "form-data",
+      "version": "4.0.0",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "form-data@4.0.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "form-data@4.0.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 13,
+      "statementId": "lc-stmt:GHSA-hmw2-7cc7-3qxx/form-data@4.0.0:78ea713",
+      "rank": 14,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0136",
+        "no model cost (fast path)",
+        "severity 8.7"
+      ]
+    },
+    {
+      "id": "GHSA-3h5v-q93c-6h6q",
+      "aliases": [
+        "CVE-2024-37890"
+      ],
+      "package": "ws",
+      "version": "7.5.9",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "ws@7.5.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "ws@7.5.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 14,
+      "statementId": "lc-stmt:GHSA-3h5v-q93c-6h6q:78ea713",
+      "rank": 15,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0136",
+        "no model cost (fast path)",
+        "severity 8.7"
+      ]
+    },
+    {
+      "id": "GHSA-ghv9-86vm-4v8m",
+      "aliases": [
+        "CVE-2026-137199"
+      ],
+      "package": "cross-spawn",
+      "version": "6.0.5",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "cross-spawn@6.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "cross-spawn@6.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 15,
+      "statementId": "lc-stmt:GHSA-ghv9-86vm-4v8m/cross-spawn@6.0.5:78ea713",
+      "rank": 16,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0109",
+        "no model cost (fast path)",
+        "severity 9.2"
+      ]
+    },
+    {
+      "id": "GHSA-ghv9-86vm-4v8m",
+      "aliases": [
+        "CVE-2026-137199"
+      ],
+      "package": "cross-spawn",
+      "version": "7.0.3",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "cross-spawn@7.0.3 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "cross-spawn@7.0.3 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 16,
+      "statementId": "lc-stmt:GHSA-ghv9-86vm-4v8m/cross-spawn@7.0.3:78ea713",
+      "rank": 17,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0109",
+        "no model cost (fast path)",
+        "severity 9.2"
+      ]
+    },
+    {
+      "id": "GHSA-37g9-w4hg-h9qr",
+      "aliases": [
+        "CVE-2026-140009"
+      ],
+      "package": "ws",
+      "version": "7.5.9",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "ws@7.5.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "ws@7.5.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 17,
+      "statementId": "lc-stmt:GHSA-37g9-w4hg-h9qr:78ea713",
+      "rank": 18,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0099",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-qwcr-r2fm-qrc7",
+      "aliases": [
+        "CVE-2024-45590"
+      ],
+      "package": "body-parser",
+      "version": "1.20.1",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 18,
+      "statementId": "lc-stmt:GHSA-qwcr-r2fm-qrc7/body-parser@1.20.1:78ea713",
+      "rank": 19,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0096",
+        "no model cost (fast path)",
+        "severity 8.7"
+      ]
+    },
+    {
+      "id": "GHSA-qwcr-r2fm-qrc7",
+      "aliases": [
+        "CVE-2024-45590"
+      ],
+      "package": "body-parser",
+      "version": "1.20.2",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 19,
+      "statementId": "lc-stmt:GHSA-qwcr-r2fm-qrc7/body-parser@1.20.2:78ea713",
+      "rank": 20,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0096",
+        "no model cost (fast path)",
+        "severity 8.7"
+      ]
+    },
+    {
+      "id": "GHSA-37ch-88jc-xwx2",
+      "aliases": [
+        "CVE-2024-45296",
+        "CVE-2026-4867",
+        "GHSA-9wv6-86v2-598j"
+      ],
+      "package": "path-to-regexp",
+      "version": "0.1.7",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 20,
+      "statementId": "lc-stmt:GHSA-37ch-88jc-xwx2:78ea713",
+      "rank": 21,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0093",
+        "no model cost (fast path)",
+        "severity 7.7"
+      ]
+    },
+    {
+      "id": "GHSA-9wv6-86v2-598j",
+      "aliases": [
+        "CVE-2024-45296",
+        "CVE-2026-4867",
+        "GHSA-37ch-88jc-xwx2"
+      ],
+      "package": "path-to-regexp",
+      "version": "0.1.7",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 21,
+      "statementId": "lc-stmt:GHSA-9wv6-86v2-598j/path-to-regexp@0.1.7:78ea713",
+      "rank": 22,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0093",
+        "no model cost (fast path)",
+        "severity 7.7"
+      ]
+    },
+    {
+      "id": "GHSA-9wv6-86v2-598j",
+      "aliases": [
+        "CVE-2024-45296",
+        "CVE-2026-4867",
+        "GHSA-37ch-88jc-xwx2"
+      ],
+      "package": "path-to-regexp",
+      "version": "1.8.0",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 22,
+      "statementId": "lc-stmt:GHSA-9wv6-86v2-598j/path-to-regexp@1.8.0:78ea713",
+      "rank": 23,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0093",
+        "no model cost (fast path)",
+        "severity 7.7"
+      ]
+    },
+    {
+      "id": "GHSA-rf6f-7fwh-wjgh",
+      "aliases": [
+        "CVE-2026-33228"
+      ],
+      "package": "flatted",
+      "version": "3.2.9",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "flatted@3.2.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "flatted@3.2.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 23,
+      "statementId": "lc-stmt:GHSA-rf6f-7fwh-wjgh:78ea713",
+      "rank": 24,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0092",
+        "no model cost (fast path)",
+        "severity 8.9"
+      ]
+    },
+    {
+      "id": "GHSA-25h7-pfq9-p65f",
+      "aliases": [
+        "CVE-2026-32141"
+      ],
+      "package": "flatted",
+      "version": "3.2.9",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "flatted@3.2.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "flatted@3.2.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 24,
+      "statementId": "lc-stmt:GHSA-25h7-pfq9-p65f:78ea713",
+      "rank": 25,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0088",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-3xgq-45jj-v275",
+      "aliases": [
+        "CVE-2024-21538"
+      ],
+      "package": "cross-spawn",
+      "version": "6.0.5",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "cross-spawn@6.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "cross-spawn@6.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 25,
+      "statementId": "lc-stmt:GHSA-3xgq-45jj-v275/cross-spawn@6.0.5:78ea713",
+      "rank": 26,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0087",
+        "no model cost (fast path)",
+        "severity 7.7"
+      ]
+    },
+    {
+      "id": "GHSA-3xgq-45jj-v275",
+      "aliases": [
+        "CVE-2024-21538"
+      ],
+      "package": "cross-spawn",
+      "version": "7.0.3",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "cross-spawn@7.0.3 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "cross-spawn@7.0.3 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 26,
+      "statementId": "lc-stmt:GHSA-3xgq-45jj-v275/cross-spawn@7.0.3:78ea713",
+      "rank": 27,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0087",
+        "no model cost (fast path)",
+        "severity 7.7"
+      ]
+    },
+    {
+      "id": "GHSA-w3gc-668g-rf8f",
+      "aliases": [
+        "CVE-2026-137197"
+      ],
+      "package": "cross-spawn",
+      "version": "6.0.5",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "cross-spawn@6.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "cross-spawn@6.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 27,
+      "statementId": "lc-stmt:GHSA-w3gc-668g-rf8f/cross-spawn@6.0.5:78ea713",
+      "rank": 28,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0082",
+        "no model cost (fast path)",
+        "severity 8.1"
+      ]
+    },
+    {
+      "id": "GHSA-w3gc-668g-rf8f",
+      "aliases": [
+        "CVE-2026-137197"
+      ],
+      "package": "cross-spawn",
+      "version": "7.0.3",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "cross-spawn@7.0.3 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "cross-spawn@7.0.3 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 28,
+      "statementId": "lc-stmt:GHSA-w3gc-668g-rf8f/cross-spawn@7.0.3:78ea713",
+      "rank": 29,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0082",
+        "no model cost (fast path)",
+        "severity 8.1"
+      ]
+    },
+    {
+      "id": "GHSA-rhx6-c78j-4q9w",
+      "aliases": [
+        "CVE-2024-52798"
+      ],
+      "package": "path-to-regexp",
+      "version": "0.1.7",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 29,
+      "statementId": "lc-stmt:GHSA-rhx6-c78j-4q9w:78ea713",
+      "rank": 30,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0079",
+        "no model cost (fast path)",
+        "severity 7.7"
+      ]
+    },
+    {
+      "id": "GHSA-rv95-896h-c2vc",
+      "aliases": [
+        "CVE-2024-29041"
+      ],
+      "package": "express",
+      "version": "4.18.2",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 30,
+      "statementId": "lc-stmt:GHSA-rv95-896h-c2vc:78ea713",
+      "rank": 31,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0079",
+        "no model cost (fast path)",
+        "severity 6.1"
+      ]
+    },
+    {
+      "id": "GHSA-v6h2-p8h4-qcjw",
+      "aliases": [
+        "CVE-2025-5889"
+      ],
+      "package": "brace-expansion",
+      "version": "1.1.11",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 31,
+      "statementId": "lc-stmt:GHSA-v6h2-p8h4-qcjw:78ea713",
+      "rank": 32,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0078",
+        "no model cost (fast path)",
+        "severity 3.1"
+      ]
+    },
+    {
+      "id": "GHSA-pxg6-pf52-xh8x",
+      "aliases": [
+        "CVE-2024-47764"
+      ],
+      "package": "cookie",
+      "version": "0.5.0",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 32,
+      "statementId": "lc-stmt:GHSA-pxg6-pf52-xh8x:78ea713",
+      "rank": 33,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0074",
+        "no model cost (fast path)",
+        "severity 2.5"
+      ]
+    },
+    {
+      "id": "GHSA-4mjr-xmp4-gh2g",
+      "aliases": [
+        "CVE-2026-82417"
+      ],
+      "package": "qs",
+      "version": "6.11.0",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 33,
+      "statementId": "lc-stmt:GHSA-4mjr-xmp4-gh2g:78ea713",
+      "rank": 34,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0069",
+        "no model cost (fast path)",
+        "severity 6.3"
+      ]
+    },
+    {
+      "id": "GHSA-w7fw-mjwx-w883",
+      "aliases": [
+        "CVE-2026-2391"
+      ],
+      "package": "qs",
+      "version": "6.11.0",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 34,
+      "statementId": "lc-stmt:GHSA-w7fw-mjwx-w883:78ea713",
+      "rank": 35,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0067",
+        "no model cost (fast path)",
+        "severity 3.7"
+      ]
+    },
+    {
+      "id": "GHSA-mwcw-c2x4-8c55",
+      "aliases": [
+        "CVE-2024-55565"
+      ],
+      "package": "nanoid",
+      "version": "3.3.6",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 35,
+      "statementId": "lc-stmt:GHSA-mwcw-c2x4-8c55:78ea713",
+      "rank": 36,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0066",
+        "no model cost (fast path)",
+        "severity 4.3"
+      ]
+    },
+    {
+      "id": "GHSA-mh99-v99m-4gvg",
+      "aliases": [
+        "CVE-2026-14257"
+      ],
+      "package": "brace-expansion",
+      "version": "1.1.11",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 36,
+      "statementId": "lc-stmt:GHSA-mh99-v99m-4gvg:78ea713",
+      "rank": 37,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0066",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-7r86-cg39-jmmj",
+      "aliases": [
+        "CVE-2026-27903"
+      ],
+      "package": "minimatch",
+      "version": "3.1.2",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "minimatch@3.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "minimatch@3.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 37,
+      "statementId": "lc-stmt:GHSA-7r86-cg39-jmmj:78ea713",
+      "rank": 38,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0064",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-cm22-4g7w-348p",
+      "aliases": [
+        "CVE-2024-43800"
+      ],
+      "package": "serve-static",
+      "version": "1.15.0",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 38,
+      "statementId": "lc-stmt:GHSA-cm22-4g7w-348p:78ea713",
+      "rank": 39,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0063",
+        "no model cost (fast path)",
+        "severity 5"
+      ]
+    },
+    {
+      "id": "GHSA-6pq8-jhm2-2vcw",
+      "aliases": [
+        "CVE-2026-110816"
+      ],
+      "package": "qs",
+      "version": "6.11.0",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 39,
+      "statementId": "lc-stmt:GHSA-6pq8-jhm2-2vcw:78ea713",
+      "rank": 40,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0062",
+        "no model cost (fast path)",
+        "severity 6.3"
+      ]
+    },
+    {
+      "id": "GHSA-73wf-gq98-2v4g",
+      "aliases": [
+        "CVE-2026-73088"
+      ],
+      "package": "browserslist",
+      "version": "4.21.10",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "browserslist@4.21.10 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "browserslist@4.21.10 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 40,
+      "statementId": "lc-stmt:GHSA-73wf-gq98-2v4g:78ea713",
+      "rank": 41,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0061",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-6rw7-vpxm-498p",
+      "aliases": [
+        "CVE-2025-15284"
+      ],
+      "package": "qs",
+      "version": "6.11.0",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 41,
+      "statementId": "lc-stmt:GHSA-6rw7-vpxm-498p:78ea713",
+      "rank": 42,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0060",
+        "no model cost (fast path)",
+        "severity 6.3"
+      ]
+    },
+    {
+      "id": "GHSA-rgw5-rvv9-x895",
+      "aliases": [
+        "CVE-2026-69152"
+      ],
+      "package": "brace-expansion",
+      "version": "1.1.11",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 42,
+      "statementId": "lc-stmt:GHSA-rgw5-rvv9-x895:78ea713",
+      "rank": 43,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0058",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-3ppc-4f35-3m26",
+      "aliases": [
+        "CVE-2026-26996"
+      ],
+      "package": "minimatch",
+      "version": "3.1.2",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "minimatch@3.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "minimatch@3.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 43,
+      "statementId": "lc-stmt:GHSA-3ppc-4f35-3m26:78ea713",
+      "rank": 44,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0057",
+        "no model cost (fast path)",
+        "severity 8.7"
+      ]
+    },
+    {
+      "id": "GHSA-v5mp-jgw5-2x6j",
+      "aliases": [
+        "CVE-2026-63376"
+      ],
+      "package": "toml",
+      "version": "2.3.6",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 44,
+      "statementId": "lc-stmt:GHSA-v5mp-jgw5-2x6j:78ea713",
+      "rank": 45,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0057",
+        "no model cost (fast path)",
+        "severity 8.2"
+      ]
+    },
+    {
+      "id": "GHSA-968p-4wvh-cqc8",
+      "aliases": [
+        "CVE-2025-27789"
+      ],
+      "package": "@babel/helpers",
+      "version": "7.22.15",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "@babel/helpers@7.22.15 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "@babel/helpers@7.22.15 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 45,
+      "statementId": "lc-stmt:GHSA-968p-4wvh-cqc8/@babel/helpers@7.22.15:78ea713",
+      "rank": 46,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0056",
+        "no model cost (fast path)",
+        "severity 6.2"
+      ]
+    },
+    {
+      "id": "GHSA-968p-4wvh-cqc8",
+      "aliases": [
+        "CVE-2025-27789"
+      ],
+      "package": "@babel/runtime",
+      "version": "7.22.15",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "@babel/runtime@7.22.15 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "@babel/runtime@7.22.15 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 46,
+      "statementId": "lc-stmt:GHSA-968p-4wvh-cqc8/@babel/runtime@7.22.15:78ea713",
+      "rank": 47,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0056",
+        "no model cost (fast path)",
+        "severity 6.2"
+      ]
+    },
+    {
+      "id": "GHSA-27r3-jxmh-p828",
+      "aliases": [
+        "CVE-2026-111181"
+      ],
+      "package": "body-parser",
+      "version": "1.20.1",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 47,
+      "statementId": "lc-stmt:GHSA-27r3-jxmh-p828/body-parser@1.20.1:78ea713",
+      "rank": 48,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0055",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-27r3-jxmh-p828",
+      "aliases": [
+        "CVE-2026-111181"
+      ],
+      "package": "body-parser",
+      "version": "1.20.2",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 48,
+      "statementId": "lc-stmt:GHSA-27r3-jxmh-p828/body-parser@1.20.2:78ea713",
+      "rank": 49,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0055",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-2883-xcg3-v3hh",
+      "aliases": [
+        "CVE-2026-84375"
+      ],
+      "package": "js-yaml",
+      "version": "3.14.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 49,
+      "statementId": "lc-stmt:GHSA-2883-xcg3-v3hh/js-yaml@3.14.1:78ea713",
+      "rank": 50,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0055",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-2883-xcg3-v3hh",
+      "aliases": [
+        "CVE-2026-84375"
+      ],
+      "package": "js-yaml",
+      "version": "4.1.0",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 50,
+      "statementId": "lc-stmt:GHSA-2883-xcg3-v3hh/js-yaml@4.1.0:78ea713",
+      "rank": 51,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0055",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-m6fv-jmcg-4jfg",
+      "aliases": [
+        "CVE-2024-43799"
+      ],
+      "package": "send",
+      "version": "0.18.0",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 51,
+      "statementId": "lc-stmt:GHSA-m6fv-jmcg-4jfg:78ea713",
+      "rank": 52,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0054",
+        "no model cost (fast path)",
+        "severity 5"
+      ]
+    },
+    {
+      "id": "GHSA-2g4f-4pwh-qvx6",
+      "aliases": [
+        "CVE-2025-69873"
+      ],
+      "package": "ajv",
+      "version": "6.12.6",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "ajv@6.12.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "ajv@6.12.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 52,
+      "statementId": "lc-stmt:GHSA-2g4f-4pwh-qvx6/ajv@6.12.6:78ea713",
+      "rank": 53,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0054",
+        "no model cost (fast path)",
+        "severity 5.5"
+      ]
+    },
+    {
+      "id": "GHSA-2g4f-4pwh-qvx6",
+      "aliases": [
+        "CVE-2025-69873"
+      ],
+      "package": "ajv",
+      "version": "8.12.0",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "ajv@8.12.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "ajv@8.12.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 53,
+      "statementId": "lc-stmt:GHSA-2g4f-4pwh-qvx6/ajv@8.12.0:78ea713",
+      "rank": 54,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0054",
+        "no model cost (fast path)",
+        "severity 5.5"
+      ]
+    },
+    {
+      "id": "GHSA-23c5-xmqv-rm74",
+      "aliases": [
+        "CVE-2026-27904"
+      ],
+      "package": "minimatch",
+      "version": "3.1.2",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "minimatch@3.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "minimatch@3.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 54,
+      "statementId": "lc-stmt:GHSA-23c5-xmqv-rm74:78ea713",
+      "rank": 55,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0052",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-52cp-r559-cp3m",
+      "aliases": [
+        "CVE-2026-59869"
+      ],
+      "package": "js-yaml",
+      "version": "3.14.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 55,
+      "statementId": "lc-stmt:GHSA-52cp-r559-cp3m/js-yaml@3.14.1:78ea713",
+      "rank": 56,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0052",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-52cp-r559-cp3m",
+      "aliases": [
+        "CVE-2026-59869"
+      ],
+      "package": "js-yaml",
+      "version": "4.1.0",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 56,
+      "statementId": "lc-stmt:GHSA-52cp-r559-cp3m/js-yaml@4.1.0:78ea713",
+      "rank": 57,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0052",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-h895-cgqg-jf52",
+      "aliases": [
+        "CVE-2026-114142"
+      ],
+      "package": "toml",
+      "version": "2.3.6",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 57,
+      "statementId": "lc-stmt:GHSA-h895-cgqg-jf52:78ea713",
+      "rank": 58,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0051",
+        "no model cost (fast path)",
+        "severity 8.8"
+      ]
+    },
+    {
+      "id": "GHSA-c83g-rgw3-j3cx",
+      "aliases": [
+        "CVE-2026-73089"
+      ],
+      "package": "browserslist",
+      "version": "4.21.10",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "browserslist@4.21.10 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "browserslist@4.21.10 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 58,
+      "statementId": "lc-stmt:GHSA-c83g-rgw3-j3cx:78ea713",
+      "rank": 59,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0051",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-f886-m6hf-6m8v",
+      "aliases": [
+        "CVE-2026-33750"
+      ],
+      "package": "brace-expansion",
+      "version": "1.1.11",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 59,
+      "statementId": "lc-stmt:GHSA-f886-m6hf-6m8v:78ea713",
+      "rank": 60,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0049",
+        "no model cost (fast path)",
+        "severity 6.5"
+      ]
+    },
+    {
+      "id": "GHSA-6j4f-fj2g-mc7p",
+      "aliases": [
+        "CVE-2026-102276"
+      ],
+      "package": "brace-expansion",
+      "version": "1.1.11",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 60,
+      "statementId": "lc-stmt:GHSA-6j4f-fj2g-mc7p:78ea713",
+      "rank": 61,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0049",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-qhr7-859c-m2p7",
+      "aliases": [
+        "CVE-2026-102278"
+      ],
+      "package": "brace-expansion",
+      "version": "1.1.11",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 61,
+      "statementId": "lc-stmt:GHSA-qhr7-859c-m2p7:78ea713",
+      "rank": 62,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0049",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-qw6h-vgh9-j6wx",
+      "aliases": [
+        "CVE-2024-43796"
+      ],
+      "package": "express",
+      "version": "4.18.2",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 62,
+      "statementId": "lc-stmt:GHSA-qw6h-vgh9-j6wx:78ea713",
+      "rank": 63,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0049",
+        "no model cost (fast path)",
+        "severity 5"
+      ]
+    },
+    {
+      "id": "GHSA-vc2v-76pw-4v95",
+      "aliases": [
+        "CVE-2026-87776"
+      ],
+      "package": "compression",
+      "version": "1.7.4",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 63,
+      "statementId": "lc-stmt:GHSA-vc2v-76pw-4v95:78ea713",
+      "rank": 64,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0048",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-75v8-2h7p-7m2m",
+      "aliases": [
+        "CVE-2025-46653"
+      ],
+      "package": "formidable",
+      "version": "2.1.2",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "formidable@2.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "formidable@2.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 64,
+      "statementId": "lc-stmt:GHSA-75v8-2h7p-7m2m:78ea713",
+      "rank": 65,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0048",
+        "no model cost (fast path)",
+        "severity 3.1"
+      ]
+    },
+    {
+      "id": "GHSA-4qx8-w7c3-pj3p",
+      "aliases": [
+        "CVE-2026-114141"
+      ],
+      "package": "toml",
+      "version": "2.3.6",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 65,
+      "statementId": "lc-stmt:GHSA-4qx8-w7c3-pj3p:78ea713",
+      "rank": 66,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0047",
+        "no model cost (fast path)",
+        "severity 8.7"
+      ]
+    },
+    {
+      "id": "GHSA-9j65-hcg3-gc64",
+      "aliases": [
+        "CVE-2026-114143"
+      ],
+      "package": "toml",
+      "version": "2.3.6",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 66,
+      "statementId": "lc-stmt:GHSA-9j65-hcg3-gc64:78ea713",
+      "rank": 67,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0047",
+        "no model cost (fast path)",
+        "severity 8.7"
+      ]
+    },
+    {
+      "id": "GHSA-3v7f-55p6-f55p",
+      "aliases": [
+        "CVE-2026-33672"
+      ],
+      "package": "picomatch",
+      "version": "2.3.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "picomatch@2.3.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "picomatch@2.3.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 67,
+      "statementId": "lc-stmt:GHSA-3v7f-55p6-f55p:78ea713",
+      "rank": 68,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0047",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-9qmh-m7c6-f92p",
+      "aliases": [
+        "CVE-2026-114144"
+      ],
+      "package": "toml",
+      "version": "2.3.6",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 68,
+      "statementId": "lc-stmt:GHSA-9qmh-m7c6-f92p:78ea713",
+      "rank": 69,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0047",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-67hx-6x53-jw92",
+      "aliases": [
+        "CVE-2023-45133"
+      ],
+      "package": "@babel/traverse",
+      "version": "7.22.20",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "@babel/traverse@7.22.20 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "@babel/traverse@7.22.20 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 69,
+      "statementId": "lc-stmt:GHSA-67hx-6x53-jw92:78ea713",
+      "rank": 70,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0046",
+        "no model cost (fast path)",
+        "severity 9.3"
+      ]
+    },
+    {
+      "id": "GHSA-c2c7-rcm5-vvqj",
+      "aliases": [
+        "CVE-2026-33671"
+      ],
+      "package": "picomatch",
+      "version": "2.3.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "picomatch@2.3.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "picomatch@2.3.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 70,
+      "statementId": "lc-stmt:GHSA-c2c7-rcm5-vvqj:78ea713",
+      "rank": 71,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0045",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-w5hq-g745-h8pq",
+      "aliases": [
+        "CVE-2026-41907",
+        "CVE-2026-41988"
+      ],
+      "package": "uuid",
+      "version": "3.4.0",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "uuid@3.4.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "uuid@3.4.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 71,
+      "statementId": "lc-stmt:GHSA-w5hq-g745-h8pq/uuid@3.4.0:78ea713",
+      "rank": 72,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0044",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-w5hq-g745-h8pq",
+      "aliases": [
+        "CVE-2026-41907",
+        "CVE-2026-41988"
+      ],
+      "package": "uuid",
+      "version": "8.3.2",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "uuid@8.3.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "uuid@8.3.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 72,
+      "statementId": "lc-stmt:GHSA-w5hq-g745-h8pq/uuid@8.3.2:78ea713",
+      "rank": 73,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0044",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-q2hr-2g5m-vwhr",
+      "aliases": [
+        "CVE-2026-102277"
+      ],
+      "package": "brace-expansion",
+      "version": "1.1.11",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 73,
+      "statementId": "lc-stmt:GHSA-q2hr-2g5m-vwhr:78ea713",
+      "rank": 74,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0044",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-28wg-ghj8-5hjv",
+      "aliases": [
+        "CVE-2026-67214"
+      ],
+      "package": "nanoid",
+      "version": "3.3.6",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 74,
+      "statementId": "lc-stmt:GHSA-28wg-ghj8-5hjv:78ea713",
+      "rank": 75,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0043",
+        "no model cost (fast path)",
+        "severity 8.2"
+      ]
+    },
+    {
+      "id": "GHSA-mh29-5h37-fv8m",
+      "aliases": [
+        "CVE-2025-64718"
+      ],
+      "package": "js-yaml",
+      "version": "3.14.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 75,
+      "statementId": "lc-stmt:GHSA-mh29-5h37-fv8m/js-yaml@3.14.1:78ea713",
+      "rank": 76,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0042",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-mh29-5h37-fv8m",
+      "aliases": [
+        "CVE-2025-64718"
+      ],
+      "package": "js-yaml",
+      "version": "4.1.0",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 76,
+      "statementId": "lc-stmt:GHSA-mh29-5h37-fv8m/js-yaml@4.1.0:78ea713",
+      "rank": 77,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0042",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-qr28-fpjm-wq7f",
+      "aliases": [
+        "CVE-2026-118664"
+      ],
+      "package": "decode-uri-component",
+      "version": "0.2.2",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "decode-uri-component@0.2.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "decode-uri-component@0.2.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 77,
+      "statementId": "lc-stmt:GHSA-qr28-fpjm-wq7f:78ea713",
+      "rank": 78,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0042",
+        "no model cost (fast path)",
+        "severity 8.2"
+      ]
+    },
+    {
+      "id": "GHSA-395f-4hp3-45gv",
+      "aliases": [
+        "CVE-2026-13311"
+      ],
+      "package": "shell-quote",
+      "version": "1.8.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "shell-quote@1.8.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "shell-quote@1.8.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 78,
+      "statementId": "lc-stmt:GHSA-395f-4hp3-45gv:78ea713",
+      "rank": 79,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0041",
+        "no model cost (fast path)",
+        "severity 8.7"
+      ]
+    },
+    {
+      "id": "GHSA-vcc3-ghjq-m6fr",
+      "aliases": [
+        "CVE-2026-45822"
+      ],
+      "package": "decode-uri-component",
+      "version": "0.2.2",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "decode-uri-component@0.2.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "decode-uri-component@0.2.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 79,
+      "statementId": "lc-stmt:GHSA-vcc3-ghjq-m6fr:78ea713",
+      "rank": 80,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0040",
+        "no model cost (fast path)",
+        "severity 6.6"
+      ]
+    },
+    {
+      "id": "GHSA-h67p-54hq-rp68",
+      "aliases": [
+        "CVE-2026-53550"
+      ],
+      "package": "js-yaml",
+      "version": "3.14.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 80,
+      "statementId": "lc-stmt:GHSA-h67p-54hq-rp68/js-yaml@3.14.1:78ea713",
+      "rank": 81,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0039",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-h67p-54hq-rp68",
+      "aliases": [
+        "CVE-2026-53550"
+      ],
+      "package": "js-yaml",
+      "version": "4.1.0",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 81,
+      "statementId": "lc-stmt:GHSA-h67p-54hq-rp68/js-yaml@4.1.0:78ea713",
+      "rank": 82,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0039",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-v422-hmwv-36x6",
+      "aliases": [
+        "CVE-2026-12590"
+      ],
+      "package": "body-parser",
+      "version": "1.20.1",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 82,
+      "statementId": "lc-stmt:GHSA-v422-hmwv-36x6/body-parser@1.20.1:78ea713",
+      "rank": 83,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0038",
+        "no model cost (fast path)",
+        "severity 3.7"
+      ]
+    },
+    {
+      "id": "GHSA-v422-hmwv-36x6",
+      "aliases": [
+        "CVE-2026-12590"
+      ],
+      "package": "body-parser",
+      "version": "1.20.2",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 83,
+      "statementId": "lc-stmt:GHSA-v422-hmwv-36x6/body-parser@1.20.2:78ea713",
+      "rank": 84,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0038",
+        "no model cost (fast path)",
+        "severity 3.7"
+      ]
+    },
+    {
+      "id": "GHSA-xwg4-73v4-xw9w",
+      "aliases": [
+        "CVE-2026-73086"
+      ],
+      "package": "nanoid",
+      "version": "3.3.6",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 84,
+      "statementId": "lc-stmt:GHSA-xwg4-73v4-xw9w:78ea713",
+      "rank": 85,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0037",
+        "no model cost (fast path)",
+        "severity 7.4"
+      ]
+    },
+    {
+      "id": "GHSA-3jxr-9vmj-r5cp",
+      "aliases": [
+        "CVE-2026-13149"
+      ],
+      "package": "brace-expansion",
+      "version": "1.1.11",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 85,
+      "statementId": "lc-stmt:GHSA-3jxr-9vmj-r5cp:78ea713",
+      "rank": 86,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0036",
+        "no model cost (fast path)",
+        "severity 7.7"
+      ]
+    },
+    {
+      "id": "GHSA-82x6-q7mm-w9cf",
+      "aliases": [
+        "CVE-2026-77465"
+      ],
+      "package": "toml",
+      "version": "2.3.6",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 86,
+      "statementId": "lc-stmt:GHSA-82x6-q7mm-w9cf:78ea713",
+      "rank": 87,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0035",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-9f6g-j8ch-79g4",
+      "aliases": [
+        "CVE-2026-87859"
+      ],
+      "package": "morgan",
+      "version": "1.10.0",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 87,
+      "statementId": "lc-stmt:GHSA-9f6g-j8ch-79g4:78ea713",
+      "rank": 88,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0035",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-4vj7-5mj6-jm8m",
+      "aliases": [
+        "CVE-2026-5078"
+      ],
+      "package": "morgan",
+      "version": "1.10.0",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 88,
+      "statementId": "lc-stmt:GHSA-4vj7-5mj6-jm8m:78ea713",
+      "rank": 89,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0033",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-2v37-7h3g-55p8",
+      "aliases": [
+        "CVE-2026-67213"
+      ],
+      "package": "nanoid",
+      "version": "3.3.6",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 89,
+      "statementId": "lc-stmt:GHSA-2v37-7h3g-55p8:78ea713",
+      "rank": 90,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0033",
+        "no model cost (fast path)",
+        "severity 8.2"
+      ]
+    },
+    {
+      "id": "GHSA-jxfw-x594-9x9m",
+      "aliases": [
+        "CVE-2026-15603"
+      ],
+      "package": "morgan",
+      "version": "1.10.0",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 90,
+      "statementId": "lc-stmt:GHSA-jxfw-x594-9x9m:78ea713",
+      "rank": 91,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0031",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-rfgr-cjwv-66j6",
+      "aliases": [
+        "CVE-2026-137201"
+      ],
+      "package": "semver",
+      "version": "5.7.2",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "semver@5.7.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "semver@5.7.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 91,
+      "statementId": "lc-stmt:GHSA-rfgr-cjwv-66j6/semver@5.7.2:78ea713",
+      "rank": 92,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0031",
+        "no model cost (fast path)",
+        "severity 6.2"
+      ]
+    },
+    {
+      "id": "GHSA-rfgr-cjwv-66j6",
+      "aliases": [
+        "CVE-2026-137201"
+      ],
+      "package": "semver",
+      "version": "6.3.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "semver@6.3.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "semver@6.3.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 92,
+      "statementId": "lc-stmt:GHSA-rfgr-cjwv-66j6/semver@6.3.1:78ea713",
+      "rank": 93,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0031",
+        "no model cost (fast path)",
+        "severity 6.2"
+      ]
+    },
+    {
+      "id": "GHSA-rfgr-cjwv-66j6",
+      "aliases": [
+        "CVE-2026-137201"
+      ],
+      "package": "semver",
+      "version": "7.5.4",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "semver@7.5.4 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "semver@7.5.4 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 93,
+      "statementId": "lc-stmt:GHSA-rfgr-cjwv-66j6/semver@7.5.4:78ea713",
+      "rank": 94,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0031",
+        "no model cost (fast path)",
+        "severity 6.2"
+      ]
+    },
+    {
+      "id": "GHSA-jqcg-44mw-7w3h",
+      "aliases": [
+        "CVE-2026-90711"
+      ],
+      "package": "proxy-addr",
+      "version": "2.0.7",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 94,
+      "statementId": "lc-stmt:GHSA-jqcg-44mw-7w3h:78ea713",
+      "rank": 95,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0026",
+        "no model cost (fast path)",
+        "severity 9.1"
+      ]
+    },
+    {
+      "id": "GHSA-76c9-3jph-rj3q",
+      "aliases": [
+        "CVE-2025-7339"
+      ],
+      "package": "on-headers",
+      "version": "1.0.2",
+      "path": "assess",
+      "decision": "under_investigation",
+      "reason": "Not enough agreeing evidence yet: quorum not met: quorum not met: need 2 decisive oracle(s), got 0; need 2 distinct oracle kind(s), got 0; need 2 independent oracle(s), got 0; no refuter oracle ran, but the contract requires adversarial confirmation",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "jelly:no-entry-points"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "unknown",
+          "detail": "no curated entry points for this advisory",
+          "evidenceRef": "probe:skipped"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "no curated entry points, nothing to refute",
+          "evidenceRef": "refuter:no-entry-points"
+        }
+      ],
+      "leaf": 95,
+      "statementId": "lc-stmt:GHSA-76c9-3jph-rj3q:78ea713",
+      "rank": 96,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0022",
+        "no model cost (fast path)",
+        "severity 3.4"
+      ]
+    },
+    {
+      "id": "GHSA-4x5r-pxfx-6jf8",
+      "aliases": [
+        "CVE-2026-49356"
+      ],
+      "package": "@babel/core",
+      "version": "7.22.20",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "@babel/core@7.22.20 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "@babel/core@7.22.20 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 96,
+      "statementId": "lc-stmt:GHSA-4x5r-pxfx-6jf8:78ea713",
+      "rank": 97,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0016",
+        "no model cost (fast path)",
+        "severity 3.2"
+      ]
+    },
+    {
+      "id": "GHSA-vpq2-c234-7xj6",
+      "aliases": [
+        "CVE-2026-3449"
+      ],
+      "package": "@tootallnate/once",
+      "version": "1.1.2",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "@tootallnate/once@1.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "@tootallnate/once@1.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 97,
+      "statementId": "lc-stmt:GHSA-vpq2-c234-7xj6:78ea713",
+      "rank": 98,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0013",
+        "no model cost (fast path)",
+        "severity 3.3"
+      ]
+    },
+    {
+      "id": "GHSA-fv7c-fp4j-7gwp",
+      "aliases": [
+        "CVE-2026-44728"
+      ],
+      "package": "@babel/plugin-transform-modules-systemjs",
+      "version": "7.22.11",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "@babel/plugin-transform-modules-systemjs@7.22.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "@babel/plugin-transform-modules-systemjs@7.22.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 98,
+      "statementId": "lc-stmt:GHSA-fv7c-fp4j-7gwp:78ea713",
+      "rank": 99,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0013",
+        "no model cost (fast path)",
+        "severity 8.2"
+      ]
+    },
+    {
+      "id": "GHSA-5p4m-2wfm-xmqj",
+      "aliases": [],
+      "package": "js-yaml",
+      "version": "3.14.1",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 99,
+      "statementId": "lc-stmt:GHSA-5p4m-2wfm-xmqj/js-yaml@3.14.1:78ea713",
+      "rank": 100,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0000",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-5p4m-2wfm-xmqj",
+      "aliases": [],
+      "package": "js-yaml",
+      "version": "4.1.0",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+          "evidenceRef": "app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed"
+        }
+      ],
+      "leaf": 100,
+      "statementId": "lc-stmt:GHSA-5p4m-2wfm-xmqj/js-yaml@4.1.0:78ea713",
+      "rank": 101,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0000",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    }
+  ],
+  "skipped": [],
+  "treeHead": {
+    "size": 101,
+    "rootHash": "563937742a2b591ec431541a698304aac66c9cafe56f377835144b0b563f8f5e",
+    "timestamp": "2026-12-23T17:03:41.227Z"
+  },
+  "verify": {
+    "ok": true,
+    "failures": [],
+    "warnings": []
+  },
+  "vexFile": "vex/json-server.openvex.json",
+  "vexctl": {
+    "ran": true,
+    "ok": true,
+    "detail": "vexctl v0.4 loaded all 101 statement(s) unchanged"
+  },
+  "grype": {
+    "ran": true,
+    "ok": true,
+    "detail": "grype: 25 active, 2 suppressed by the VEX feed",
+    "matches": [
+      "GHSA-27r3-jxmh-p828",
+      "GHSA-28wg-ghj8-5hjv",
+      "GHSA-2v37-7h3g-55p8",
+      "GHSA-37ch-88jc-xwx2",
+      "GHSA-4mjr-xmp4-gh2g",
+      "GHSA-4vj7-5mj6-jm8m",
+      "GHSA-6pq8-jhm2-2vcw",
+      "GHSA-6rw7-vpxm-498p",
+      "GHSA-76c9-3jph-rj3q",
+      "GHSA-9f6g-j8ch-79g4",
+      "GHSA-9wv6-86v2-598j",
+      "GHSA-cm22-4g7w-348p",
+      "GHSA-jqcg-44mw-7w3h",
+      "GHSA-jxfw-x594-9x9m",
+      "GHSA-m6fv-jmcg-4jfg",
+      "GHSA-mwcw-c2x4-8c55",
+      "GHSA-pxg6-pf52-xh8x",
+      "GHSA-qw6h-vgh9-j6wx",
+      "GHSA-qwcr-r2fm-qrc7",
+      "GHSA-rhx6-c78j-4q9w",
+      "GHSA-rv95-896h-c2vc",
+      "GHSA-v422-hmwv-36x6",
+      "GHSA-vc2v-76pw-4v95",
+      "GHSA-w7fw-mjwx-w883",
+      "GHSA-xwg4-73v4-xw9w"
+    ],
+    "suppressed": [
+      "GHSA-r5fr-rjxr-66jc",
+      "GHSA-xxjr-mmjv-4gpg"
+    ]
+  },
+  "budget": {
+    "capUsd": 3,
+    "spentUsd": 0.30568799999999996
+  },
+  "tirion": "provider:bedrock-2",
+  "fixes": [],
+  "sonarTaint": {
+    "ran": false,
+    "detail": "SonarQube taint is not configured: sonar.projectKey is missing",
+    "verdicts": []
+  },
+  "sonarGate": {
+    "ran": false,
+    "status": "unknown",
+    "detail": "SonarQube gate is not configured: sonar.projectKey is missing",
+    "openIssues": {}
+  },
+  "beliefs": {
+    "path": ".omega/beliefs.json",
+    "ok": true,
+    "detail": "rebuilt .omega/beliefs.json from the signed log (101 beliefs)"
+  }
+}

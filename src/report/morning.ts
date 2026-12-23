@@ -3,6 +3,7 @@
  * night's summary plus the shift facts in runs/<date>.jsonl. Every line comes
  * from parsed data; advisory text is never pasted in.
  */
+import { byCodeUnit } from "../util/order.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FindingRow, NightSummary } from "../night.ts";
@@ -434,6 +435,9 @@ function orderedPassedUpgrades(s: NightSummary): PassedUpgrade[] {
   return ordered;
 }
 
+/** Above this many undecided alerts, the report counts them by package. */
+const MAX_UNDECIDED_ITEMS = 5;
+
 export function needsItems(s: NightSummary): string[] {
   const items: string[] = [];
   const fixes = new Map(s.fixes.map((x) => [x.findingId, x] as const));
@@ -463,8 +467,15 @@ export function needsItems(s: NightSummary): string[] {
     }
   }
 
-  for (const finding of s.findings) {
-    if (finding.decision === "under_investigation") {
+  const undecided = s.findings.filter((finding) => finding.decision === "under_investigation");
+  if (undecided.length > MAX_UNDECIDED_ITEMS) {
+    // A long list of the same sentence hides the items above it, so count them by package.
+    const packages = new Map<string, number>();
+    for (const finding of undecided) packages.set(finding.package || "unknown package", (packages.get(finding.package || "unknown package") ?? 0) + 1);
+    const counts = [...packages].sort((a, b) => b[1] - a[1] || byCodeUnit(a[0], b[0])).map(([name, count]) => `${name} (${count})`);
+    items.push(`Decide ${undecided.length} alerts that are still under investigation: ${counts.join(", ")}. Each one is in the evidence table.`);
+  } else {
+    for (const finding of undecided) {
       items.push(`Decide ${finding.id} (${finding.package || "unknown package"}@${finding.version || "unknown version"}): still under investigation.`);
     }
   }

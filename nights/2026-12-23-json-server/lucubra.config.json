@@ -1,0 +1,26 @@
+{
+  "repoUrl": "https://github.com/typicode/json-server",
+  "product": "pkg:github/typicode/json-server",
+  "author": "Lucubra <lucubra@users.noreply.github.com>",
+  "vexUrl": "https://github.com/guglxni/lucubra/blob/main/nights/2026-12-23-json-server/vex/json-server.openvex.json",
+  "vexFile": "vex/json-server.openvex.json",
+  "budgetUsd": 3,
+  "target": {
+    "dir": "app",
+    "outside": true,
+    "ref": "refs/tags/v0.17.4",
+    "entry": "src/cli/bin.js",
+    "scanDirs": ["src"],
+    "http": {
+      "start": ["src/cli/bin.js", "db.json", "--port", "{port}", "--host", "127.0.0.1", "--quiet"],
+      "files": {
+        "db.json": {
+          "posts": [{ "id": 1, "title": "hello", "author": "a" }, { "id": 2, "title": "world", "author": "b" }],
+          "comments": [{ "id": 1, "body": "nice", "postId": 1 }],
+          "profile": { "name": "typicode" }
+        }
+      },
+      "paths": ["/posts", "/posts/1", "/comments", "/profile", "/db", "/posts/1/comments"]
+    }
+  }
+}

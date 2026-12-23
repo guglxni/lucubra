@@ -99,6 +99,9 @@ describe("static refuter", () => {
     expect(scan('import _ from "lodash";\nObject.values(_);')[0]).toMatch(/iterates/);
     expect(scan('const _ = require("lodash");\n_["template"]("x");')).toContain('uses _["template"]');
     expect(scan('import _ from "lodash";\n_.get(o, "a");')).toEqual([]);
+    // Command line parsers also call their argument list `_`. A number is not a function name.
+    expect(scan('const _ = require("lodash");\nconst source = argv._[0];')).toEqual([]);
+    expect(scan('const _ = require("lodash");\ndb._[name]("x");')[0]).toMatch(/dynamic property access/);
   });
 });
 

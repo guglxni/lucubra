@@ -114,7 +114,10 @@ export async function runProbes(given: ProbeTarget, findings: readonly Finding[]
 }
 
 export function probeVerdict(f: Finding, outcome: ProbeOutcome | undefined, ctx: { baseSha: string; now: Date }): OracleVerdict {
-  const o = outcome ?? { status: "skipped", detail: "not probed", resultSha256: undefined } as const;
+  // An advisory can also name a package its curated entry points do not belong to.
+  const curated = symbolsFor(f.id, f.aliases);
+  const other = curated !== null && curated.package !== f.package?.name;
+  const o = !outcome || other ? { status: "skipped", detail: other ? "no curated entry points for this package" : "not probed", resultSha256: undefined } as const : outcome;
   const verdict = o.status === "reached" ? "reachable" : o.status === "not_reached" ? "not_reachable" : "unknown";
   return parseHandOff(OracleVerdict, {
     oracle: "probe",

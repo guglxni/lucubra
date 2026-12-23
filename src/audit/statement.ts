@@ -76,10 +76,10 @@ export function statementId(findingId: string, baseSha: string): string {
   return StatementId.parse(`lc-stmt:${findingId}:${baseSha.slice(0, 7)}`);
 }
 
-export function buildStatement(repoUrl: string, commit: string, predicate: z.input<typeof AssessmentPredicate>): Statement {
+export function buildStatement(repoUrl: string, commit: string, predicate: z.input<typeof AssessmentPredicate>, ref = "refs/heads/main"): Statement {
   return Statement.parse({
     _type: STATEMENT_TYPE,
-    subject: [{ name: `git+${repoUrl}@refs/heads/main`, digest: { gitCommit: commit } }],
+    subject: [{ name: `git+${repoUrl}@${ref}`, digest: { gitCommit: commit } }],
     predicateType: ASSESSMENT_PREDICATE,
     predicate,
   });

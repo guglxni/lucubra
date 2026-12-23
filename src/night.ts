@@ -17,6 +17,7 @@ import { createHash, type KeyObject } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   SqliteDurableRunStore,
   SqliteOmegaDurableTaskJournalStore,
@@ -38,6 +39,7 @@ import { fastPath } from "./triage/fastpath.ts";
 import { runJelly, jellyVerdict } from "./oracle/jelly.ts";
 import { runProbes, probeVerdict } from "./probe/run.ts";
 import { refuterVerdict } from "./oracle/refuter.ts";
+import { runHttpProbes, type HttpProbeConfig } from "./probe/http.ts";
 import { sonarTaintVerdict } from "./oracle/sonar-taint.ts";
 import { tirionRefuterVerdict } from "./tirion/refuter.ts";
 import { tirionFix, type TirionFix } from "./tirion/fixer.ts";
@@ -60,7 +62,22 @@ export interface NightConfig {
   /** purl prefix for the OpenVEX product; the commit is appended. */
   product: string;
   author: string;
-  target: { dir: string; entry: string; routesModule: string; routesExport: string; scanDirs: string[] };
+  target: {
+    dir: string;
+    entry: string;
+    scanDirs: string[];
+    /** The route probe: a module that exports its handlers. */
+    routesModule?: string;
+    routesExport?: string;
+    /** The server probe, for a project that has no such module. */
+    http?: HttpProbeConfig;
+    /** The target is a checkout of someone else's repository: use its commit, and never write to it. */
+    outside?: boolean;
+    /** The ref the statements name. Defaults to refs/heads/main. */
+    ref?: string;
+  };
+  /** Where the VEX file is published. Defaults to its place in repoUrl. */
+  vexUrl?: string;
   vexFile: string;
   budgetUsd: number;
   /** Optional SonarQube taint oracle; without it the sonar-taint step records nothing. */
@@ -367,7 +384,7 @@ async function rebuildBeliefIndex(deps: NightDeps, log: EvidenceLog): Promise<Be
   }
 }
 
-/** Latest assessment per finding id in the log, with its leaf index. */
+/** Latest assessment in the log, with its leaf index, per finding id and also per finding key (id and package version). */
 export function latestStatements(log: EvidenceLog, trusted: readonly KeyObject[]): Map<string, { statement: Statement; leaf: number }> {
   const out = new Map<string, { statement: Statement; leaf: number }>();
   for (const leaf of log.leaves()) {
@@ -375,7 +392,10 @@ export function latestStatements(log: EvidenceLog, trusted: readonly KeyObject[]
     if (!r.ok) continue;
     const parsed = Statement.safeParse(JSON.parse(r.payload.toString("utf8")));
     if (!parsed.success || parsed.data.predicate.kind !== "assessment") continue;
-    out.set(parsed.data.predicate.finding.id, { statement: parsed.data, leaf: leaf.index });
+    const { finding } = parsed.data.predicate;
+    const latest = { statement: parsed.data, leaf: leaf.index };
+    out.set(finding.id, latest);
+    out.set(findingKey(finding), latest);
   }
   return out;
 }
@@ -390,9 +410,13 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
   const root = deps.root;
   const cfg = deps.config;
   const targetDir = join(root, cfg.target.dir);
-  const baseSha = (deps.commit ?? (() => gitHead(root, deps.bins?.git)))();
+  const baseSha = (deps.commit ?? (() => gitHead(cfg.target.outside ? targetDir : root, deps.bins?.git)))();
   const sha7 = baseSha.slice(0, 7);
+  // A run on another project keeps its results in its own folder, which has no templates of its own.
+  const ownPrompts = join(root, "prompts", "refuter.md");
+  const promptsDir = existsSync(ownPrompts) ? dirname(ownPrompts) : join(dirname(fileURLToPath(import.meta.url)), "..", "prompts");
   const nightId = `night:${opts.date}`;
+  const statement = (predicate: Parameters<typeof buildStatement>[2]) => buildStatement(cfg.repoUrl, baseSha, predicate, cfg.target.ref);
   mkdirSync(join(root, ".omega"), { recursive: true });
   const journal = await SqliteOmegaDurableTaskJournalStore.open(join(root, ".omega", "journal.sqlite"));
   try {
@@ -430,14 +454,14 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             // The deterministic oracles cost nothing, so every finding is assessed; the budget
             // caps only the Tirion refuter, which the tirion-refute step charges to the ledger.
             const costs = { ...DEFAULT_COST_USD, assess: 0 };
-            const fp = new Map(scout.findings.map((s) => [s.finding.id + "|" + s.finding.package?.name, fastPath(s, { baseSha, now, root })]));
+            const fp = new Map(scout.findings.map((s) => [findingKey(s.finding), fastPath(s, { baseSha, now, root })]));
             const ranked = rankFindings(
-              scout.findings.map((s) => ({ finding: Finding.parse(s.finding), path: fp.get(s.finding.id + "|" + s.finding.package?.name) ? "fastpath" as const : "assess" as const })),
+              scout.findings.map((s) => ({ finding: Finding.parse(s.finding), path: fp.get(findingKey(s.finding)) ? "fastpath" as const : "assess" as const })),
               new Map(enrich.kev), new Map(enrich.epss), costs,
             );
             const chosen = selectWithinBudget(ranked, cfg.budgetUsd);
             const chosenIds = new Set(chosen.map((c) => c.finding.id));
-            const items = chosen.map((c) => ({ finding: c.finding, path: c.path, rank: c.rank, reasons: c.reasons, fastpath: fp.get(c.finding.id + "|" + c.finding.package?.name) ?? null }));
+            const items = chosen.map((c) => ({ finding: c.finding, path: c.path, rank: c.rank, reasons: c.reasons, fastpath: fp.get(findingKey(c.finding)) ?? null }));
             const dropped = [...scout.skipped, ...ranked.filter((r) => !chosenIds.has(r.finding.id)).map((r) => `${r.finding.id}: over tonight's budget`)];
             return { result: JSON.parse(JSON.stringify({ items, dropped })) };
           },
@@ -465,7 +489,11 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
       {
         stepId: "probe", stepKind: "activity", metadata: meta,
         handler: async () => {
-          const outcomes = await runProbes({ dir: targetDir, routesModule: cfg.target.routesModule, routesExport: cfg.target.routesExport }, assessIds, { ...(deps.exec ? { exec: deps.exec } : {}), ...(deps.bins?.vitest ? { vitestBin: deps.bins.vitest } : {}) });
+          const { http, routesModule, routesExport } = cfg.target;
+          if (!http && !(routesModule && routesExport)) throw new Error("the target needs routesModule and routesExport, or http");
+          const outcomes = http
+            ? await runHttpProbes({ dir: targetDir, scanDirs: cfg.target.scanDirs, http }, assessIds)
+            : await runProbes({ dir: targetDir, routesModule: routesModule!, routesExport: routesExport! }, assessIds, { ...(deps.exec ? { exec: deps.exec } : {}), ...(deps.bins?.vitest ? { vitestBin: deps.bins.vitest } : {}) });
           return { result: JSON.parse(JSON.stringify(assessIds.map((f) => probeVerdict(f, outcomes.get(f.id), ctxNow())))) };
         },
       },
@@ -536,10 +564,10 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             const r = await tirionRefuterVerdict({
               finding: f,
               claim: { status: "not_affected", justification: "vulnerable_code_not_in_execute_path", impactStatement: forF.map((v) => v.detail).join(" "), evidenceIds: forF.map((v) => v.evidenceRef) },
-              repo: cfg.repoUrl, baseSha, targetDir, promptsDir: join(root, "prompts"), outDir: join(root, "prompts", "out"), now: deps.now,
+              repo: cfg.repoUrl, baseSha, targetDir, promptsDir, outDir: join(root, "prompts", "out"), now: deps.now,
               ...(deps.exec ? { exec: deps.exec } : {}),
             });
-            verdicts.push({ findingId: f.id, verdict: r.verdict });
+            verdicts.push({ findingId: findingKey(f), verdict: r.verdict });
             recordTirion(ledger, `tirion-refute:${f.id}`, r.usd ?? null);
           }
           return { result: JSON.parse(JSON.stringify({ ran: true, ready: true, detail: ready.detail, verdicts, ledger: ledger.state() })) };
@@ -552,7 +580,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           const byFinding = new Map<string, OracleVerdict[]>();
           for (const k of ["tracer", "probe", "refute"] as const) {
             (ctx.priorResults[k] as unknown as OracleVerdict[]).forEach((v, i) => {
-              const id = assessIds[i]!.id;
+              const id = findingKey(assessIds[i]!);
               byFinding.set(id, [...(byFinding.get(id) ?? []), v]);
             });
           }
@@ -568,9 +596,13 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           }
           const latest = latestStatements(log, [deps.publicKey]);
           const rows: FindingRow[] = [];
+          const times = new Map<string, number>();
+          for (const { finding } of triage.items) times.set(finding.id, (times.get(finding.id) ?? 0) + 1);
           for (const item of triage.items) {
             const f = item.finding;
-            const sid = statementId(f.id, baseSha);
+            // One advisory can hit several packages or versions. Each needs its own statement and its own history.
+            const shared = times.get(f.id)! > 1;
+            const sid = statementId(shared && f.package ? `${f.id}/${f.package.name}@${f.package.version}` : f.id, baseSha);
             const pkg = f.package ? { name: f.package.name, version: f.package.version } : undefined;
             let predicate: z_input;
             let oracles: OracleVerdict[];
@@ -580,7 +612,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               reason = item.fastpath.verdict.detail;
               predicate = { kind: "assessment", statementId: sid, finding: findingRef(f, pkg), decision: "not_affected", justification: "component_not_present", impactStatement: reason, oracles: oracles.map(pickOracle), run: { omegaRunId: nightId, step: "record", idempotencyKey: `lc:${f.id}:${sha7}` } };
             } else {
-              const promotionOracles = [...(byFinding.get(f.id) ?? []), ...(sonarPromotion.get(f.id) ?? [])];
+              const promotionOracles = [...(byFinding.get(findingKey(f)) ?? []), ...(sonarPromotion.get(f.id) ?? [])];
               // Unknown SonarQube answers are recorded on the statement but do not enter promotion.
               oracles = [...promotionOracles, ...(sonarRecorded.get(f.id) ?? [])];
               const outcome = await promote({ statementId: sid, findingId: f.id, baseSha, verdicts: promotionOracles, now });
@@ -599,7 +631,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
                 run: { omegaRunId: nightId, step: "record", idempotencyKey: `lc:${f.id}:${sha7}` },
               };
             }
-            const prior = latest.get(f.id);
+            const prior = latest.get(shared ? findingKey(f) : f.id);
             let leaf: number | null = null;
             const priorSeen = prior ? Math.max(0, ...prior.statement.predicate.oracles.map((o) => Date.parse(o.observedAt))) : 0;
             if (prior && prior.statement.predicate.statementId === sid && prior.statement.predicate.decision === predicate.decision && now.getTime() - priorSeen < REPROOF_AFTER_MS) {
@@ -607,11 +639,11 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             } else {
               const supersedes = prior && prior.statement.predicate.statementId !== sid ? prior.statement.predicate.statementId : undefined;
               if (supersedes && prior!.statement.predicate.decision !== predicate.decision) {
-                const stmt = buildStatement(cfg.repoUrl, baseSha, { ...predicate, supersedes });
+                const stmt = statement({ ...predicate, supersedes });
                 leaf = log.append(signStatement(stmt, deps.privateKey)).index;
-                log.append(signStatement(buildStatement(cfg.repoUrl, baseSha, { kind: "withdrawal", statementId: sid, finding: findingRef(f, pkg), decision: "withdrawn", supersedes, replacedBy: sid, reason: `answer changed from ${prior!.statement.predicate.decision} to ${predicate.decision}` }), deps.privateKey));
+                log.append(signStatement(statement({ kind: "withdrawal", statementId: sid, finding: findingRef(f, pkg), decision: "withdrawn", supersedes, replacedBy: sid, reason: `answer changed from ${prior!.statement.predicate.decision} to ${predicate.decision}` }), deps.privateKey));
               } else {
-                leaf = log.append(signStatement(buildStatement(cfg.repoUrl, baseSha, predicate), deps.privateKey)).index;
+                leaf = log.append(signStatement(statement(predicate), deps.privateKey)).index;
               }
             }
             rows.push({
@@ -667,7 +699,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               ...(cfg.sonar?.projectKey ? { sonar: { projectKey: cfg.sonar.projectKey, ...(deps.sonarToken?.trim() ? { token: deps.sonarToken.trim() } : {}) } } : {}),
               ...(deps.sonarFetch ? { gateFetch: deps.sonarFetch } : {}),
               ...(deps.sleep ? { sleep: deps.sleep } : {}),
-              ...(useTirion ? { tirion: fixTirion, repo: cfg.repoUrl, promptsDir: join(root, "prompts"), tirionOutDir: join(root, "prompts", "out"), mayRunTirion } : {}),
+              ...(useTirion ? { tirion: fixTirion, repo: cfg.repoUrl, promptsDir, tirionOutDir: join(root, "prompts", "out"), mayRunTirion } : {}),
             };
             let res: UpgradeResult;
             try {
@@ -685,7 +717,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             }
             for (let run = 0; run < (res.tirionRuns ?? 0); run++) recordTirion(ledger, `fix:${row.id}:${run + 1}`, res.tirionUsd?.[run] ?? null);
             results.push(res);
-            log.append(signStatement(buildStatement(cfg.repoUrl, baseSha, {
+            log.append(signStatement(statement({
               kind: "fix", statementId: row.statementId, finding: findingRef(item.finding, item.finding.package ? { name: item.finding.package.name, version: item.finding.package.version } : undefined),
               decision: res.passed ? "deferred" : "refused",
               ladder: res.ladder.map((r) => ({ rung: r.rung, pass: r.pass, ...(r.artifactSha256 ? { artifactSha256: r.artifactSha256 } : {}) })),
@@ -703,8 +735,11 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           const rows = ctx.priorResults["record"] as unknown as FindingRow[];
           const latest = latestStatements(log, [deps.publicKey]);
           const vexStatements: VexStatement[] = [];
-          for (const [, { statement, leaf }] of latest) {
+          const commitOf = (x: Statement) => JSON.stringify(x.subject[0]!.digest);
+          for (const [key, { statement, leaf }] of latest) {
             const p = statement.predicate;
+            // One entry per package version, and only for the commit this advisory was last checked on.
+            if (key !== findingKey(p.finding) || commitOf(statement) !== commitOf(latest.get(p.finding.id)!.statement)) continue;
             if (!["not_affected", "affected", "fixed", "under_investigation"].includes(p.decision)) continue;
             const commit = "gitCommit" in statement.subject[0]!.digest ? statement.subject[0]!.digest.gitCommit : baseSha;
             const finding = Finding.parse({ source: p.finding.source, id: p.finding.id, aliases: p.finding.aliases ?? [], severity: p.finding.severity ?? "UNKNOWN", ...(p.finding.package ? { package: { ecosystem: "npm", ...p.finding.package } } : {}) });
@@ -721,7 +756,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           const sth = log.writeTreeHead(deps.privateKey, deps.now());
           const vexPath = join(root, cfg.vexFile);
           mkdirSync(dirname(vexPath), { recursive: true });
-          const doc = buildVexDocument(vexStatements, { id: `${cfg.repoUrl}/blob/main/${cfg.vexFile}#${opts.date}`, author: cfg.author, publishedAt: deps.now().toISOString(), version: log.treeHeads().length });
+          const doc = buildVexDocument(vexStatements, { id: `${cfg.vexUrl ?? `${cfg.repoUrl}/blob/main/${cfg.vexFile}`}#${opts.date}`, author: cfg.author, publishedAt: deps.now().toISOString(), version: log.treeHeads().length });
           writeFileSync(vexPath, serializeVex(doc));
           const vexctl = await vexctlRoundTrip(vexPath, { ...(deps.exec ? { exec: deps.exec } : {}), ...(deps.bins?.vexctl ? { bin: deps.bins.vexctl } : {}) });
           const grype = await grypeWithVex(targetDir, vexPath, { ...(deps.exec ? { exec: deps.exec } : {}), ...(deps.bins?.grype ? { bin: deps.bins.grype } : {}) });
@@ -773,6 +808,11 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
 }
 
 type z_input = Parameters<typeof buildStatement>[2] & { decision: AssessmentPredicate["decision"]; justification?: VexJustification };
+
+/** One advisory in one version of one package. */
+function findingKey(f: { id: string; package?: { name: string; version: string } | null | undefined }): string {
+  return `${f.id}|${f.package?.name}@${f.package?.version}`;
+}
 
 function findingRef(f: Finding, pkg: { name: string; version: string } | undefined) {
   return { source: f.source, id: f.id, severity: f.severity, aliases: f.aliases, ...(f.rule ? { rule: f.rule } : {}), ...(pkg ? { package: pkg } : {}) };

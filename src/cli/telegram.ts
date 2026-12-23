@@ -514,6 +514,13 @@ async function listenCommand(argv: string[]): Promise<number> {
   const stop = () => controller.abort();
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
+  if (appUrl) {
+    try {
+      await client.setAppButton(creds.chatId, "Morning edition", appUrl);
+    } catch (error) {
+      console.error(`telegram menu button not set: ${redactErrorText(error, [creds.token])}`);
+    }
+  }
   try {
     console.log("lucubra telegram listening for the paired private chat");
     await listen({

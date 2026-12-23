@@ -135,4 +135,6 @@ for (const { name, date, note } of NIGHTS) {
   writeFileSync(join(here, "public", "nights", `${name}.json`), JSON.stringify(edition));
   copyFileSync(join(root, "report", `${date}.html`), join(here, "public", "nights", `${name}.html`));
 }
+// Too many alarms to play one by one, so this night has a report page only.
+copyFileSync(join(repo, "nights", "2026-12-23-json-server", "report", "2026-12-23.html"), join(here, "public", "nights", "2026-12-23-json-server.html"));
 console.log(`${alerts.length} alerts, ${log.leaves.length} log entries, ${Object.keys(replies).length} bot replies, ${NIGHTS.length} nights`);

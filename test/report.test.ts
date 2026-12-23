@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { UpgradeResult } from "../src/fixer/upgrade.ts";
 import type { FindingRow, NightSummary } from "../src/night.ts";
-import { changedItems, disagreementItems, reportHtml, reportMarkdown, reportText, writeReport } from "../src/report/morning.ts";
+import { needsItems, changedItems, disagreementItems, reportHtml, reportMarkdown, reportText, writeReport } from "../src/report/morning.ts";
 import { cleanErrorText, readShift } from "../src/report/shift.ts";
 import { flippedShift, splitVote } from "./helpers/changed-night.ts";
 
@@ -508,6 +508,12 @@ describe("morning report", () => {
     const item = changedItems(s, shift, "UTC")[0]!;
     expect(item).toContain("not affected, then affected from 9:50 PM UTC.");
     expect(item).not.toContain("after the code moved");
+  });
+
+  it("counts a long list of undecided alerts by package", () => {
+    const undecided = (count: number) => summary({ findings: Array.from({ length: count }, (_, n) => row({ id: `GHSA-${n}`, package: n % 3 ? "qs" : "express", decision: "under_investigation" })) });
+    expect(needsItems(undecided(5))).toHaveLength(5);
+    expect(needsItems(undecided(6))).toEqual(["Decide 6 alerts that are still under investigation: qs (4), express (2). Each one is in the evidence table."]);
   });
 
   it("puts changed answers after Needs you and disagreements after What went wrong", () => {

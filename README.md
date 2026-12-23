@@ -23,7 +23,7 @@ Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hack
 
 ![Morning report from the unattended six-hour night: seven alerts, five noise, two real with tested fixes](docs/img/morning-report.png)
 
-> Status: working. The night runs end to end on the seeded target app. It ran unattended for six hours on 23 December: see the [run log](nights/2026-12-22-unattended/runs/2026-12-22.jsonl), the [report](nights/2026-12-22-unattended/report/2026-12-22.md) and [every published night](nights/README.md), including the one that failed. In a [shorter run that evening](nights/README.md), the demo app's code was changed on purpose: the next cycle withdrew three old answers, Tirion caught a path the other checks missed, and SonarQube passed two of its fixes. [What is built and what is not yet](#what-is-built-and-what-is-not-yet) lists every part, and [Tools used](#tools-used) says which tool built which files.
+> Status: working. The night runs end to end on the seeded target app. It ran unattended for six hours on 23 December: see the [run log](nights/2026-12-22-unattended/runs/2026-12-22.jsonl), the [report](nights/2026-12-22-unattended/report/2026-12-22.md) and [every published night](nights/README.md), including the one that failed. In a [shorter run that evening](nights/README.md), the demo app's code was changed on purpose: the next cycle withdrew three old answers, Tirion caught a path the other checks missed, and SonarQube passed two of its fixes. It has also run on [a project I did not write](nights/README.md#what-to-know-when-reading-them), json-server: 72 of 101 alerts cleared, 29 left undecided. [What is built and what is not yet](#what-is-built-and-what-is-not-yet) lists every part, and [Tools used](#tools-used) says which tool built which files.
 
 ---
 
@@ -131,6 +131,7 @@ A night can hand over on Telegram: the same report as the page, with what went w
 | --- | --- |
 | Scout, triage, fast path, KEV and EPSS ranking | Built; runs live with OSV-Scanner |
 | Tracer (Jelly 0.13.0), probe (generated Vitest), static refuter | Built and tested on the target app |
+| Probe for a whole server (`src/probe/http.ts`), for projects that are not laid out like the demo app | Built in Claude Code; run live on json-server 0.17.4 on 23 Dec with 3,000 web requests. CommonJS servers only. Risky functions are listed by hand for `lodash`, `semver` and `minimist`; every other advisory stays undecided |
 | Tirion refuter | Built; read only, runs when Tirion is signed in (`--tirion auto`) |
 | Omega promotion contract and durable night (`runOmegaDurableTaskEpoch`, `SqliteDurableRunStore`) | Built; plug-test passes |
 | OpenVEX feed, signed in-toto statements, Merkle log, verify | Built; vexctl v0.4.4 loads the feed |

@@ -154,6 +154,31 @@ describe.skipIf(!hasTarget)("lucubra night on the seeded target app", () => {
     expect(verifyLog(root2, [broken.publicKey]).ok).toBe(true);
   }, 240_000);
 
+  it("answers one advisory separately for a shipped and a dev-only version of the same package", async () => {
+    const root = scratch();
+    const clock = { t: Date.parse("2026-12-22T19:30:00Z") };
+    const both = async () => {
+      const { findings, skipped } = await scoutFromFile(OSV)();
+      const dev = findings.find((f) => f.finding.id === "GHSA-xvch-5gv4-984h")!;
+      const shipped = { ...dev, dependencyGroups: [], finding: { ...dev.finding, package: { ...dev.finding.package!, version: "0.0.8" } } };
+      return { findings: [shipped, dev], skipped };
+    };
+    const d = deps(root, clock, { scout: both });
+    const res = await runCycle(d, { date: "2026-12-22", cycle: 0, log: new RunLog(root, "2026-12-22", d.now) });
+    const rows = res.summary!.findings;
+    expect(rows).toHaveLength(2);
+    // The shipped version must go through the checks, never borrow the dev-only answer.
+    expect(rows.find((r) => r.version === "0.0.8")).toMatchObject({ path: "assess" });
+    expect(rows.find((r) => r.version === "0.0.8")!.oracles.map((o) => o.oracle)).toEqual(["jelly", "probe", "refuter"]);
+    expect(rows.find((r) => r.version !== "0.0.8")).toMatchObject({ path: "fastpath", decision: "not_affected" });
+    expect(new Set(rows.map((r) => r.statementId)).size).toBe(2);
+    expect(JSON.parse(readFileSync(join(root, "vex/lucubra.openvex.json"), "utf8")).statements).toHaveLength(2);
+    expect(verifyLog(root, [d.publicKey]).ok).toBe(true);
+    // A second cycle on the same commit adds nothing: each version finds its own earlier answer.
+    await runCycle(d, { date: "2026-12-23", cycle: 0, log: new RunLog(root, "2026-12-23", d.now) });
+    expect(new EvidenceLog(root).leaves()).toHaveLength(2);
+  }, 180_000);
+
   it("retries a failed step as a new attempt instead of replaying the failure", async () => {
     const root = scratch();
     const clock = { t: Date.parse("2026-12-22T19:30:00Z") };

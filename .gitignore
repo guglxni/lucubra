@@ -13,6 +13,8 @@ wt/
 .env
 .env.*
 target-app/.lucubra/
+nights/*/app/
+nights/*/prompts/
 runs/*.out
 runs/*.err
 report/*.telegram.json
