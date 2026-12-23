@@ -1,10 +1,10 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
-import { cpSync, existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadConfig, nightDate, today } from "../src/cli/commands.ts";
+import { loadConfig, nightDate, pullTarget, today } from "../src/cli/commands.ts";
 import { seededApp } from "./helpers/seeded-app.ts";
 
 const REPO = new URL("..", import.meta.url).pathname;
@@ -44,4 +44,23 @@ describe.skipIf(!existsSync(join(TARGET, "node_modules", "semver")))("lucubra pl
     expect(r.status).toBe(0);
     expect(readFileSync(join(root, "runs", `${nightDate()}.jsonl`), "utf8")).toContain("night.resume");
   }, 240_000);
+});
+
+describe("pulling new code during a night", () => {
+  it("installs the packages again only when the lockfile changed", () => {
+    const root = mkdtempSync(join(tmpdir(), "lc-pull-"));
+    const target = join(root, "target-app");
+    mkdirSync(target);
+    writeFileSync(join(target, "package-lock.json"), "one");
+    const calls: string[] = [];
+    const run = (cmd: string, args: string[]) => { calls.push(`${cmd.split("/").pop()} ${args[0]}`); };
+    pullTarget(root, target, run);
+    pullTarget(root, target, run);
+    expect(calls).toEqual(["git pull", "npm ci", "git pull"]);
+    writeFileSync(join(target, "package-lock.json"), "two");
+    // A failed install is tried again on the next cycle.
+    expect(() => pullTarget(root, target, (cmd, args) => { if (cmd === "npm") throw new Error("offline"); run(cmd, args); })).toThrow("offline");
+    pullTarget(root, target, run);
+    expect(calls.slice(3)).toEqual(["git pull", "git pull", "npm ci"]);
+  });
 });

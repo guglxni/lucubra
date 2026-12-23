@@ -86,7 +86,7 @@ type Finding = (typeof summary.findings)[number];
 function votesOn(finding: Finding) {
   return finding.oracles
     .filter(({ oracle, verdict }) => oracle in CREW && (verdict === "reachable" || verdict === "not_reachable"))
-    .map(({ oracle, verdict, detail }) => ({ who: CREW[oracle]!, reachable: verdict === "reachable", detail: detail.replace(/^refuted: /, "") }));
+    .map(({ oracle, verdict, detail }) => ({ who: oracle === "tirion_refuter" && finding.debate ? "Defender and Challenger" : CREW[oracle]!, reachable: verdict === "reachable", detail: finding.debate?.challenger && oracle === "tirion_refuter" ? finding.debate.challenger.reason : detail.replace(/^refuted: /, "") }));
 }
 
 function disputesIn(name: string, findings: Finding[]) {
