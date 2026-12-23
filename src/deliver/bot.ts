@@ -80,7 +80,7 @@ function parseCommand(command: string): ParsedCommand {
 }
 
 function oneLine(text: string, max = 1200): string {
-  const flat = text.replace(/\s*\r?\n\s*/g, " ").trim();
+  const flat = text.split("\n").map((part) => part.trim()).filter(Boolean).join(" ");
   if (flat.length <= max) return flat;
   return `${flat.slice(0, Math.max(0, max - 3)).trimEnd()}...`;
 }

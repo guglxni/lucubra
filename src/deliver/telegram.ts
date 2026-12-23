@@ -440,11 +440,14 @@ export function formatTelegramLine(value: string): string {
 
 /** Sleep-through lines without the advisory id list, which /why answers. */
 export function sleepLinesForChat(summary: NightSummary): string[] {
-  return sleepLines(summary).map((line) => line.replace(/\s*Advisories:.*\.$/, ""));
+  return sleepLines(summary).map((line) => {
+    const at = line.lastIndexOf("Advisories:");
+    return at < 0 ? line : line.slice(0, at).trimEnd();
+  });
 }
 
 function oneLine(text: string, max = 600): string {
-  const flat = text.replace(/\s*\r?\n\s*/g, " ").trim();
+  const flat = text.split("\n").map((part) => part.trim()).filter(Boolean).join(" ");
   if (flat.length <= max) return flat;
   return `${flat.slice(0, Math.max(0, max - 3)).trimEnd()}...`;
 }
@@ -471,7 +474,8 @@ function normalizeGitHubRepo(value: string | undefined): GitHubRepo | null {
   }
   text = text.replace(/^git@github\.com:/i, "https://github.com/").replace(/^git:\/\/github\.com\//i, "https://github.com/");
   text = text.replace(/^(?:www\.)?github\.com\//i, "https://github.com/");
-  text = text.replace(/\/+$/, "").replace(/\.git$/i, "");
+  while (text.endsWith("/")) text = text.slice(0, -1);
+  text = text.replace(/\.git$/i, "");
   const match = /^https?:\/\/github\.com\/([^/]+)\/([^/]+)$/i.exec(text);
   if (!match) return null;
   const owner = repoPart(match[1]!);
