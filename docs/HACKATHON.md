@@ -18,7 +18,7 @@ From the [rules page](https://www.wemakedevs.org/hackathons/nightshift/rules). S
 | Public repo, open-source license, README, no secrets | Public, Apache-2.0; the signing key lives outside the repo |
 | `main` passes the event's SonarQube quality gate; the gate may not be changed or weakened | See the badge in the README. Findings are fixed in code, never suppressed |
 | 6 hours or more unattended, with a log | [nights/2026-12-22-unattended/runs/2026-12-22.jsonl](../nights/2026-12-22-unattended/runs/2026-12-22.jsonl): 6 h 0 min 1 s, 0 failed cycles |
-| Video of 3 minutes or less with Tirion, the agents running and the pull-the-plug test; feedback form | Script in [DEMO.md](DEMO.md); a person records and submits |
+| Video of 3 minutes or less with Tirion, the agents running and the pull-the-plug test; feedback form | Made; [DEMO.md](DEMO.md) says where each shot comes from. A person reviews, uploads and submits it |
 | No employer code, data or secrets | A person confirms this |
 | No faked logs, staged demos or recycled projects | Failed nights are kept and reported as failed |
 
@@ -58,4 +58,4 @@ For the top finalists the judges run the pull-the-plug test themselves: `node bi
 - Submit the feedback form.
 - Post on X and LinkedIn from your own accounts.
 - Star the Omega repo from the registered GitHub account.
-- Record the demo video.
+- Review and upload the demo video.
