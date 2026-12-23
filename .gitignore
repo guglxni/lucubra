@@ -18,6 +18,7 @@ nights/*/prompts/
 runs/*.out
 runs/*.err
 report/*.telegram.json
+nights/*/report/*.telegram.json
 vex/*.grype-view.json
 site/public/app.js
 site/public/morning.js

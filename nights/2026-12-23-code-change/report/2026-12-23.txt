@@ -1,0 +1,12 @@
+Five alerts came in: two were noise, three are real, with two tested fixes waiting and one upgrade refused.
+
+Needs you:
+- Review pull request #6 for GHSA-xxjr-mmjv-4gpg (lodash@4.18.1, written by Tirion), then merge it. Quality gate passed; ready for a person to merge. It is the higher of two upgrades of the same package, so start with this one.
+- Review pull request #5 for GHSA-35jh-r3h4-6jhm (lodash@4.17.21, written by Tirion), then merge it. Quality gate passed; ready for a person to merge.
+- Rework GHSA-r5fr...
+
+What went wrong:
+- Refused upgrade for GHSA-r5fr-rjxr-66jc: refused at suite: 9/10 passed, 1 failed; installed lodash@4.18.1; tried 4.18.0, 4.18.1.
+- Tirion's new test for GHSA-xxjr-mmjv-4gpg also passes on the old version, so it does not prove the fix.
+
+Full report: report/2026-12-23.md
