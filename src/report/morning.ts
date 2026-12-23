@@ -243,7 +243,7 @@ function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-function headline(s: NightSummary, shift: ShiftFacts | null): string {
+export function headline(s: NightSummary, shift: ShiftFacts | null): string {
   const total = s.findings.length;
   const noise = count(s, "not_affected");
   const affected = count(s, "affected");
@@ -343,7 +343,7 @@ function orderedPassedUpgrades(s: NightSummary): PassedUpgrade[] {
   return ordered;
 }
 
-function needsItems(s: NightSummary): string[] {
+export function needsItems(s: NightSummary): string[] {
   const items: string[] = [];
   const fixes = new Map(s.fixes.map((x) => [x.findingId, x] as const));
 
@@ -386,7 +386,7 @@ function needsItems(s: NightSummary): string[] {
   return items;
 }
 
-function wrongItems(s: NightSummary, shift: ShiftFacts | null, timeZone?: string): string[] {
+export function wrongItems(s: NightSummary, shift: ShiftFacts | null, timeZone?: string): string[] {
   const items: string[] = [];
 
   if (shift && shift.eventCount > 0) {
@@ -504,7 +504,7 @@ function calledFunctions(finding: FindingRow): string[] | null {
   return names.length > 0 ? names : null;
 }
 
-function sleepLines(s: NightSummary): string[] {
+export function sleepLines(s: NightSummary): string[] {
   const groups = new Map<string, { pkg: string; version: string; findings: FindingRow[] }>();
   const cleared = s.findings
     .filter((finding) => finding.decision === "not_affected")
