@@ -15,3 +15,5 @@ A small API with vulnerable dependencies pinned on purpose. Lucubra's night run 
 Flip demo (PLAN T-040): add a route that calls `_.template` on caller input. The next night should flip both template advisories to affected and write a withdrawal for each old statement.
 
 Install the pinned dependencies with `npm run setup:target` from the repo root (it runs `npm ci --ignore-scripts` here).
+
+The table describes the app as seeded, with semver 7.5.1. Pull request #3, written by Tirion and merged by a person on 23 December, moved the live app to semver 7.8.6. Tests use the pinned copy in `test/fixtures/seeded-app/`.

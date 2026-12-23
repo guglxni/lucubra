@@ -1,0 +1,19 @@
+{
+  "name": "lucubra-target-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Seeded demo API for Lucubra. Its vulnerable dependencies are pinned on purpose; see GROUND_TRUTH.md.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.ts",
+    "seed": "node scripts/seed.ts"
+  },
+  "dependencies": {
+    "lodash": "4.17.20",
+    "semver": "7.5.1"
+  },
+  "devDependencies": {
+    "minimist": "1.2.5"
+  }
+}

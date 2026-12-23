@@ -7,9 +7,10 @@ import { describe, expect, it } from "vitest";
 import { Finding } from "../src/contracts.ts";
 import { tirionRefuterVerdict } from "../src/tirion/refuter.ts";
 import { loadConfig, nightDate, today } from "../src/cli/commands.ts";
+import { seededApp } from "./helpers/seeded-app.ts";
 
 const REPO = new URL("..", import.meta.url).pathname;
-const TARGET = join(REPO, "target-app");
+const TARGET = seededApp();
 
 describe("config and dates", () => {
   it("loads the repo's config with a default budget", () => {

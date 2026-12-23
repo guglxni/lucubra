@@ -9,8 +9,9 @@ import { probeSource, relImport, sourceLiterals } from "../src/probe/generate.ts
 import { probeVerdict, runProbes, VITEST_BIN } from "../src/probe/run.ts";
 import { symbolsFor } from "../src/scout/symbols.ts";
 import { defaultExec, type Exec } from "../src/util/exec.ts";
+import { seededApp } from "./helpers/seeded-app.ts";
 
-const TARGET = new URL("../target-app", import.meta.url).pathname;
+const TARGET = seededApp();
 const SHA = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 const ctx = { baseSha: SHA, now: new Date("2026-12-22T01:00:00Z") };
 const f = (id: string, name: string, version: string, fixedVersion: string | null = null, aliases: string[] = []) =>

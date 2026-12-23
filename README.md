@@ -110,7 +110,7 @@ grype dir:target-app --vex vex/lucubra.openvex.grype-view.json --show-suppressed
 
 The published feed says "not affected" about this app only. Grype 0.124 matches a directory scan on the package itself, so each night also writes a local, unsigned view of the feed for Grype. Do not publish that view: "lodash is not affected" is not true everywhere.
 
-On the seeded target app a night answers: the four lodash advisories are not affected (only `get` is used; Jelly, the probe and the refuter agree), semver's two range ReDoS advisories are affected (a route passes the caller's range to `satisfies`) and each gets an upgrade branch through the ladder, and minimist is not affected because it is dev-only. See [target-app/GROUND_TRUTH.md](target-app/GROUND_TRUTH.md).
+On the seeded target app a night answers: the four lodash advisories are not affected (only `get` is used; Jelly, the probe and the refuter agree), semver's two range ReDoS advisories are affected (a route passes the caller's range to `satisfies`) and each gets an upgrade branch through the ladder, and minimist is not affected because it is dev-only. See [target-app/GROUND_TRUTH.md](target-app/GROUND_TRUTH.md). On 23 December a person merged [#3](https://github.com/guglxni/lucubra/pull/3), so the app on `main` now has the fixed semver and a new night should raise only the five noise alerts. To see all seven again, run `git checkout bbe634a -- target-app && npm run setup:target` in a scratch clone.
 
 ### The report on your phone
 
@@ -128,7 +128,7 @@ A night can hand over on Telegram: the same report as the page, with what went w
 | Omega promotion contract and durable night (`runOmegaDurableTaskEpoch`, `SqliteDurableRunStore`) | Built; plug-test passes |
 | OpenVEX feed, signed in-toto statements, Merkle log, verify | Built; vexctl v0.4.4 loads the feed |
 | Tirion fixer, ladder rungs 1 to 4 | Built; in short real nights on 23 Dec Tirion wrote both semver upgrades and their tests |
-| SonarQube gate on fix pull requests (`--fix pr`) | Built; run live on 23 Dec. Tirion wrote [#2](https://github.com/guglxni/lucubra/pull/2) and [#3](https://github.com/guglxni/lucubra/pull/3), the gate passed both, and Lucubra left the merge to a person |
+| SonarQube gate on fix pull requests (`--fix pr`) | Built; run live on 23 Dec. Tirion wrote [#2](https://github.com/guglxni/lucubra/pull/2) and [#3](https://github.com/guglxni/lucubra/pull/3), the gate passed both, and Lucubra left the merge to a person, who has since merged #3 |
 | SonarQube gate on `main`, read at the start of each night | Built; runs live |
 | Belief memory on Omega's `FileMemoryStore`, rebuilt from the signed log; `asof` | Built and tested |
 | SonarQube taint oracle | Built; runs live. On the seeded app it has found no taint flow into a vulnerable call, so it answers "unknown" and never counts as proof |

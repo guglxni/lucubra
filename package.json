@@ -16,7 +16,7 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "lucubra": "node bin/lucubra.ts",
-    "setup:target": "npm ci --ignore-scripts --prefix target-app",
+    "setup:target": "npm ci --ignore-scripts --prefix target-app && npm ci --ignore-scripts --prefix test/fixtures/seeded-app",
     "night": "node --no-warnings bin/lucubra.ts night"
   },
   "dependencies": {

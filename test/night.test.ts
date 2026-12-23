@@ -9,9 +9,10 @@ import { EvidenceLog } from "../src/audit/log.ts";
 import { runCycle, runNight, RunLog, scoutFromFile, type NightConfig, type NightDeps } from "../src/night.ts";
 import { reportMarkdown } from "../src/report/morning.ts";
 import { defaultExec, type Exec } from "../src/util/exec.ts";
+import { seededApp } from "./helpers/seeded-app.ts";
 
 const REPO = new URL("..", import.meta.url).pathname;
-const TARGET = join(REPO, "target-app");
+const TARGET = seededApp();
 const OSV = join(REPO, "test/fixtures/osv/target-app-seeded.json");
 const hasTarget = existsSync(join(TARGET, "node_modules", "semver"));
 
