@@ -47,6 +47,8 @@ export interface DebateClaim {
 export interface DebateSpend {
   mayRun(): boolean;
   record(step: string, usd: number | null): void;
+  /** An answer paid for before a restart, so a rebuilt ledger still counts it. */
+  replayed?(step: string, usd: number | null): void;
 }
 
 export interface DebateClaimOptions {
@@ -490,6 +492,7 @@ export async function debateClaim(opts: DebateClaimOptions): Promise<DebateOutco
     const file = cacheFile(root, key, member, round);
     const cached = readCache(file, promptSha256);
     if (cached) {
+      spend?.replayed?.(`debate:${finding.id}:${member}:${round}`, cached.usd);
       capture({
         member,
         round,
@@ -630,13 +633,12 @@ export async function debateClaim(opts: DebateClaimOptions): Promise<DebateOutco
   }
 
   const decision = decide({ record, fallbackRounds });
-  const transcriptName = [
+  const transcriptBase = [
     safeDebateFilePart(finding.id),
     safeDebateFilePart(finding.package?.name ?? "unknown"),
     safeDebateFilePart(finding.package?.version ?? "unknown"),
     safeDebateFilePart(baseSha.slice(0, 7)),
-  ].join("-") + ".json";
-  const transcriptPath = join(root, "evidence", "debates", transcriptName);
+  ].join("-");
   const sessionIds = [...new Set([...callsByKey.values()].map((call) => call.sessionId).filter((id): id is string => !!id))];
   const sessionIdsByMember = {
     defender: [...new Set([...callsByKey.values()].filter((call) => call.member === "defender").map((call) => call.sessionId).filter((id): id is string => !!id))],
@@ -679,6 +681,9 @@ export async function debateClaim(opts: DebateClaimOptions): Promise<DebateOutco
   };
   const published = `${redactPublished(JSON.stringify(transcript, null, 2), root, homedir())}\n`;
   const transcriptSha256 = sha256(published);
+  // The hash is in the name, so a later debate on the same commit never overwrites a file a signed statement points at.
+  const transcriptName = `${transcriptBase}-${transcriptSha256.slice(0, 12)}.json`;
+  const transcriptPath = join(root, "evidence", "debates", transcriptName);
   mkdirSync(dirname(transcriptPath), { recursive: true });
   const temp = `${transcriptPath}.${process.pid}.${randomUUID()}.tmp`;
   writeFileSync(temp, published);

@@ -5,7 +5,9 @@
  * stopped and a finished step is never redone:
  *
  *   plan   (per cycle)            scout -> enrich -> triage
- *   assess (per night+commit+findings)  tracer -> probe -> refute -> tirion-refute -> record -> fix -> publish
+ *   assess (per night+commit+findings)  tracer -> probe -> refute -> debate -> record -> fix -> learn -> publish
+ *
+ * The debate keeps the step id "tirion-refute", so older journals and reports still read.
  *
  * The assess epoch id is the night, the commit and a digest of the findings, so
  * a cycle that sees nothing new replays in milliseconds and appends nothing,
@@ -41,7 +43,10 @@ import { runProbes, probeVerdict } from "./probe/run.ts";
 import { refuterVerdict } from "./oracle/refuter.ts";
 import { runHttpProbes, type HttpProbeConfig } from "./probe/http.ts";
 import { sonarTaintVerdict } from "./oracle/sonar-taint.ts";
-import { tirionRefuterVerdict } from "./tirion/refuter.ts";
+import { debateClaim, safeDebateFilePart, type DebateOutcome, type DebateSide } from "./crew/debate.ts";
+import { dream, lessonsFor, lessonsFromNight, openLessons, recordLessons, type LessonRole } from "./memory/lessons.ts";
+import { listInbox, MERGE_TOOL, openInbox, parseMergeArguments, queueMerge } from "./approve/inbox.ts";
+import { planFixed } from "./vex/fixed.ts";
 import { tirionFix, type TirionFix } from "./tirion/fixer.ts";
 import { promote } from "./vex/promote.ts";
 import { buildVexDocument, buildVexStatement, serializeVex, type VexStatement } from "./vex/openvex.ts";
@@ -129,11 +134,31 @@ export interface CycleResult {
   summary: NightSummary | null;
 }
 
-export interface DebateSide {
-  first: "holds" | "broken" | null;
-  last: "holds" | "broken" | null;
-  reason: string;
-  withdrawnBecause: string | null;
+export type { DebateSide } from "./crew/debate.ts";
+
+/** One debate as the tirion-refute step journals it. */
+interface DebateRow extends Omit<DebateOutcome, "verdict"> {
+  /** findingKey of the advisory. */
+  findingId: string;
+  package: string;
+}
+
+export interface LessonsSummary {
+  learned: string[];
+  refreshed: number;
+  live: number;
+  expired: number;
+  dreamId: string | null;
+  note: string | null;
+}
+
+export interface MergeRequestRow {
+  id: string;
+  pullRequest: number;
+  headSha: string;
+  findingId: string;
+  package: string;
+  version: string;
 }
 
 export interface FindingRow {
@@ -201,23 +226,9 @@ export interface NightSummary {
   /** Absent in summaries written before the sonar-gate step existed. */
   sonarGate?: SonarGateSummary;
   beliefs: BeliefIndexSummary;
-  lessons?: {
-    learned: string[];
-    refreshed: number;
-    live: number;
-    expired: number;
-    dreamId: string | null;
-    note: string | null;
-  };
+  lessons?: LessonsSummary;
   fixed?: { id: string; package: string; from: string; to: string | null; reason: string }[];
-  mergeRequests?: {
-    id: string;
-    pullRequest: number;
-    headSha: string;
-    findingId: string;
-    package: string;
-    version: string;
-  }[];
+  mergeRequests?: MergeRequestRow[];
 }
 
 const PLAN_TASK = "lucubra-plan";
@@ -238,6 +249,7 @@ export const DURABLE_STEP_IDS = [
   "tirion-refute",
   "record",
   "fix",
+  "learn",
   "publish",
 ] as const;
 
@@ -257,6 +269,14 @@ export class RunLog {
 
 function digest(v: unknown): string {
   return createHash("sha256").update(JSON.stringify(v)).digest("hex");
+}
+
+/** Two agents, two rounds. */
+const DEBATE_CALLS = 4;
+
+/** Saved debate answers belong to one night: a restart reuses them, the next night asks again. */
+function debateKey(date: string, baseSha: string, f: Finding): string {
+  return safeDebateFilePart(`${date}-${baseSha.slice(0, 7)}-${f.id}-${f.package?.name ?? "unknown"}-${f.package?.version ?? "unknown"}`);
 }
 
 function gitHead(root: string, bin?: string): string {
@@ -431,6 +451,73 @@ export function latestStatements(log: EvidenceLog, trusted: readonly KeyObject[]
   return out;
 }
 
+/** Lessons are advice. A broken store costs the advice, never the night. */
+async function adviceFor(root: string, role: LessonRole, pkg: string | undefined, now: Date): Promise<string[]> {
+  try {
+    return await lessonsFor(openLessons(root, now).store, { role, ...(pkg ? { package: pkg } : {}) }, now);
+  } catch {
+    return [];
+  }
+}
+
+/** Learn from this night, then let Omega drop what expired. No lesson changes a decision. */
+async function learnFrom(root: string, debates: readonly DebateRow[], fixes: readonly { result: UpgradeResult; package: string; targetVersion: string }[], now: Date): Promise<LessonsSummary> {
+  const out: LessonsSummary = { learned: [], refreshed: 0, live: 0, expired: 0, dreamId: null, note: null };
+  try {
+    const opened = openLessons(root, now);
+    out.note = opened.note ? "the lessons file was damaged; it was set aside and a new one started" : null;
+    const lessons = lessonsFromNight({
+      debates: debates.map((d) => ({ findingId: d.findingId.split("|")[0]!, package: d.package, outcome: d.outcome })),
+      fixes: fixes.map((f) => ({ findingId: f.result.findingId, package: f.package, targetVersion: f.targetVersion, passed: f.result.passed, stoppedAt: f.result.stoppedAt, detail: `${f.result.ladder.map((r) => r.detail).join("; ")}; ${f.result.detail}` })),
+    });
+    const known = new Set((await opened.store.list("agent")).map((r) => r.content));
+    await recordLessons(opened.store, lessons, now);
+    const texts = [...new Set(lessons.map((l) => l.text))];
+    out.learned = texts.filter((t) => !known.has(t));
+    out.refreshed = texts.length - out.learned.length;
+    const slept = await dream(root, opened.store, now);
+    out.expired = slept.expired;
+    out.dreamId = slept.dreamId;
+    out.live = (await opened.store.list("agent")).length - out.learned.length;
+  } catch {
+    // The full error can name local paths, and this text is published.
+    out.note = "the lessons step did not finish; no decision depends on it";
+  }
+  return out;
+}
+
+/** Merges that wait for a person right now. Read on every cycle, so a decided one leaves the report. */
+async function pendingMerges(root: string, now: Date): Promise<MergeRequestRow[]> {
+  if (!existsSync(join(root, ".omega", "approvals.json"))) return [];
+  const rows: MergeRequestRow[] = [];
+  for (const request of await listInbox(openInbox(root), now)) {
+    if (request.status !== "pending" || request.toolName !== MERGE_TOOL) continue;
+    const a = parseMergeArguments(request.arguments);
+    if (a) rows.push({ id: request.id, pullRequest: a.pullRequest, headSha: a.headSha, findingId: a.findingId, package: a.package, version: a.version });
+  }
+  return rows;
+}
+
+function readLock(targetDir: string): unknown {
+  try { return JSON.parse(readFileSync(join(targetDir, "package-lock.json"), "utf8")); } catch { return null; }
+}
+
+function lockedVersion(lock: unknown, name: string): string | null {
+  const entry = (lock as { packages?: Record<string, { version?: unknown }> } | null)?.packages?.[`node_modules/${name}`];
+  return typeof entry?.version === "string" ? entry.version : null;
+}
+
+function sideSays(role: string, side: DebateSide | null): string {
+  if (!side) return `${role} gave no usable answer`;
+  const last = side.last === "holds" ? "the claim holds" : side.last === "broken" ? "the claim is broken" : "nothing usable in the last round";
+  return `${role} says ${last}: ${side.reason}`;
+}
+
+/** Why a contested claim goes to a person, with both arguments. */
+function contestedReason(d: DebateRow): string {
+  return `the two agents did not settle it in ${d.rounds} round(s). ${sideSays("Challenger", d.challenger)}. ${sideSays("Defender", d.defender)}. A person must decide; the debate is in ${d.transcriptPath}.`;
+}
+
 const TRIAGE = (x: unknown) => x as {
   items: { finding: Finding; path: AssessPath; rank: number; reasons: string[]; fastpath: { justification: "component_not_present"; verdict: OracleVerdict } | null }[];
   dropped: string[];
@@ -444,7 +531,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
   const baseSha = (deps.commit ?? (() => gitHead(cfg.target.outside ? targetDir : root, deps.bins?.git)))();
   const sha7 = baseSha.slice(0, 7);
   // A run on another project keeps its results in its own folder, which has no templates of its own.
-  const ownPrompts = join(root, "prompts", "refuter.md");
+  const ownPrompts = join(root, "prompts", "challenger.md");
   const promptsDir = existsSync(ownPrompts) ? dirname(ownPrompts) : join(dirname(fileURLToPath(import.meta.url)), "..", "prompts");
   const nightId = `night:${opts.date}`;
   const statement = (predicate: Parameters<typeof buildStatement>[2]) => buildStatement(cfg.repoUrl, baseSha, predicate, cfg.target.ref);
@@ -588,20 +675,41 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           const ready = deps.tirionReady ? await deps.tirionReady() : { ready: false, detail: "no readiness check" };
           if (!ready.ready) return { result: { ran: false, ready: false, detail: `tirion not ready: ${ready.detail}`, verdicts: [], ledger: ledger.state() } as never };
           const verdicts: { findingId: string; verdict: OracleVerdict }[] = [];
+          const debates: DebateRow[] = [];
+          let unfunded = 0;
           for (const [i, f] of assessIds.entries()) {
             const forF = (["tracer", "probe", "refute"] as const).map((k) => (ctx.priorResults[k] as unknown as OracleVerdict[])[i]!);
-            if (!forF.every((v) => v.verdict === "not_reachable")) continue; // only try to break claims that could promote
-            if (!ledger.fits(DEFAULT_COST_USD.assess)) break;
-            const r = await tirionRefuterVerdict({
-              finding: f,
-              claim: { status: "not_affected", justification: "vulnerable_code_not_in_execute_path", impactStatement: forF.map((v) => v.detail).join(" "), evidenceIds: forF.map((v) => v.evidenceRef) },
-              repo: cfg.repoUrl, baseSha, targetDir, promptsDir, outDir: join(root, "prompts", "out"), now: deps.now,
-              ...(deps.exec ? { exec: deps.exec } : {}),
-            });
-            verdicts.push({ findingId: findingKey(f), verdict: r.verdict });
-            recordTirion(ledger, `tirion-refute:${f.id}`, r.usd ?? null);
+            if (!forF.every((v) => v.verdict === "not_reachable")) continue; // only debate claims that could promote
+            const key = findingKey(f);
+            // A debate is up to four calls. Half a debate settles nothing, so it starts only when all four fit.
+            const saved = existsSync(join(root, ".omega", "debates", debateKey(opts.date, baseSha, f)));
+            if (!saved && !ledger.fits(DEFAULT_COST_USD.assess * DEBATE_CALLS)) { unfunded++; continue; }
+            try {
+              const d = await debateClaim({
+                finding: f,
+                claim: { status: "not_affected", justification: "vulnerable_code_not_in_execute_path", impactStatement: forF.map((v) => v.detail).join(" "), evidenceIds: forF.map((v) => v.evidenceRef) },
+                repo: cfg.repoUrl, baseSha, targetDir, promptsDir, root, now: deps.now,
+                key: debateKey(opts.date, baseSha, f),
+                lessons: await adviceFor(root, "challenger", f.package?.name, deps.now()),
+                spend: {
+                  mayRun: () => ledger.fits(DEFAULT_COST_USD.assess),
+                  record: (step, usd) => recordTirion(ledger, step, usd),
+                  replayed: (step, usd) => ledger.record(step, usd ?? DEFAULT_COST_USD.assess, "paid before a restart"),
+                },
+                ...(deps.exec ? { exec: deps.exec } : {}),
+              });
+              const { verdict, ...rest } = d;
+              verdicts.push({ findingId: key, verdict });
+              debates.push({ findingId: key, package: f.package?.name ?? "", ...rest });
+              opts.log.write("debate", { finding: f.id, package: f.package?.name ?? null, outcome: d.outcome, rounds: d.rounds, calls: d.calls, usd: d.usd });
+            } catch (e) {
+              // The three deterministic checks still stand; the statement says the debate gave no answer.
+              opts.log.write("debate.failed", { finding: f.id, error: e instanceof Error ? e.message : String(e) });
+              verdicts.push({ findingId: key, verdict: parseHandOff(OracleVerdict, { oracle: "tirion_refuter", kind: "model_judge", verdict: "unknown", evidenceRef: "tirion:error", detail: "the debate could not be completed; see debate.failed in the run log", observedAt: deps.now().toISOString(), baseSha }, "night.debate") });
+            }
           }
-          return { result: JSON.parse(JSON.stringify({ ran: true, ready: true, detail: ready.detail, verdicts, ledger: ledger.state() })) };
+          const detail = `${ready.detail}; ${debates.length} claim(s) debated${unfunded ? `; ${unfunded} not debated, over tonight's budget` : ""}`;
+          return { result: JSON.parse(JSON.stringify({ ran: true, ready: true, detail, verdicts, debates, ledger: ledger.state() })) };
         },
       },
       {
@@ -618,6 +726,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           for (const t of (ctx.priorResults["tirion-refute"] as unknown as { verdicts: { findingId: string; verdict: OracleVerdict }[] }).verdicts) {
             byFinding.set(t.findingId, [...(byFinding.get(t.findingId) ?? []), t.verdict]);
           }
+          const debates = new Map(((ctx.priorResults["tirion-refute"] as unknown as { debates?: DebateRow[] }).debates ?? []).map((d) => [d.findingId, d]));
           const sonar = (ctx.priorResults["sonar-taint"] as unknown as SonarTaintSummary | undefined)?.verdicts ?? [];
           const sonarPromotion = new Map<string, OracleVerdict[]>();
           const sonarRecorded = new Map<string, OracleVerdict[]>();
@@ -638,6 +747,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             let predicate: z_input;
             let oracles: OracleVerdict[];
             let reason: string;
+            const debate = debates.get(findingKey(f));
             if (item.fastpath) {
               oracles = [item.fastpath.verdict];
               reason = item.fastpath.verdict.detail;
@@ -646,7 +756,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               const promotionOracles = [...(byFinding.get(findingKey(f)) ?? []), ...(sonarPromotion.get(f.id) ?? [])];
               // Unknown SonarQube answers are recorded on the statement but do not enter promotion.
               oracles = [...promotionOracles, ...(sonarRecorded.get(f.id) ?? [])];
-              const outcome = await promote({ statementId: sid, findingId: f.id, baseSha, verdicts: promotionOracles, now });
+              const outcome = await promote({ statementId: sid, findingId: f.id, baseSha, verdicts: promotionOracles, now, ...(debate?.outcome === "contested" ? { contested: contestedReason(debate) } : {}) });
               const sym = symbolsFor(f.id, f.aliases);
               const entries = sym ? sym.entryPoints.map((e) => (e === "default" ? `${sym.package}()` : `${sym.package}.${e}`)).join(", ") : "the vulnerable functions";
               reason = outcome.status === "not_affected"
@@ -682,17 +792,35 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               decision: predicate.decision, ...(predicate.justification ? { justification: predicate.justification } : {}), reason,
               oracles: oracles.map((v) => ({ oracle: v.oracle, kind: v.kind, verdict: v.verdict, detail: v.detail, evidenceRef: v.evidenceRef })),
               leaf, statementId: sid, rank: item.rank, reasons: item.reasons,
+              ...(debate ? { debate: { outcome: debate.outcome, transcript: debate.transcriptPath, rounds: debate.rounds, challenger: debate.challenger, defender: debate.defender } } : {}),
             });
           }
+          // An old "affected" answer whose version left the lockfile and the scan is now "fixed".
+          const scout = plan.steps.find((x) => x.stepId === "scout")!.result as unknown as { findings: ScoutFinding[]; skipped: string[] };
+          const lock = readLock(targetDir);
+          const fixed: NonNullable<NightSummary["fixed"]> = [];
+          for (const p of planFixed({ latest, findings: scout.findings.map((x) => ({ id: x.finding.id, package: x.finding.package ?? null })), scan: { succeeded: true, skipped: scout.skipped }, lock, baseSha, now })) {
+            const pkg = { name: p.finding.package!.name, version: p.finding.package!.version };
+            const run = { omegaRunId: nightId, step: "record", idempotencyKey: `lc:${p.finding.id}:${sha7}` };
+            // The withdrawal first: it has no time in it, so a restart between the two cannot write it twice.
+            log.append(signStatement(statement({ ...p.withdrawal, finding: findingRef(p.finding, pkg) }), deps.privateKey));
+            log.append(signStatement(statement({ kind: "assessment", statementId: p.statementId, finding: findingRef(p.finding, pkg), decision: "fixed", supersedes: p.supersedes, reason: p.reason, evidence: p.evidence, run }), deps.privateKey));
+          }
+          // Read back from the log, so a restarted step still names what the first try wrote.
+          for (const [key, { statement: s }] of latestStatements(log, [deps.publicKey])) {
+            const p = s.predicate;
+            if (p.decision !== "fixed" || key !== findingKey(p.finding) || p.run?.omegaRunId !== nightId || !p.finding.package) continue;
+            fixed.push({ id: p.finding.id, package: p.finding.package.name, from: p.finding.package.version, to: lockedVersion(lock, p.finding.package.name), reason: p.reason ?? "" });
+          }
           await pauseIfAsked(deps, "record");
-          return { result: JSON.parse(JSON.stringify(rows)) };
+          return { result: JSON.parse(JSON.stringify({ rows, fixed })) };
         },
       },
       {
         stepId: "fix", stepKind: "activity", metadata: meta,
         handler: async (ctx) => {
           const mode = deps.fix ?? "local";
-          const rows = ctx.priorResults["record"] as unknown as FindingRow[];
+          const { rows } = recorded(ctx.priorResults["record"]);
           const results: UpgradeResult[] = [];
           const priorTirion = ctx.priorResults["tirion-refute"] as unknown as { ran?: boolean; ready?: boolean; ledger?: LedgerState } | undefined;
           const ledger = new BudgetLedger(priorTirion?.ledger ?? { capUsd: cfg.budgetUsd, entries: [] });
@@ -730,7 +858,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               ...(cfg.sonar?.projectKey ? { sonar: { projectKey: cfg.sonar.projectKey, ...(deps.sonarToken?.trim() ? { token: deps.sonarToken.trim() } : {}) } } : {}),
               ...(deps.sonarFetch ? { gateFetch: deps.sonarFetch } : {}),
               ...(deps.sleep ? { sleep: deps.sleep } : {}),
-              ...(useTirion ? { tirion: fixTirion, repo: cfg.repoUrl, promptsDir, tirionOutDir: join(root, "prompts", "out"), mayRunTirion } : {}),
+              ...(useTirion ? { tirion: fixTirion, repo: cfg.repoUrl, promptsDir, tirionOutDir: join(root, "prompts", "out"), mayRunTirion, lessons: await adviceFor(root, "fixer", item.finding.package?.name, deps.now()) } : {}),
             };
             let res: UpgradeResult;
             try {
@@ -748,6 +876,19 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             }
             for (let run = 0; run < (res.tirionRuns ?? 0); run++) recordTirion(ledger, `fix:${row.id}:${run + 1}`, res.tirionUsd?.[run] ?? null);
             results.push(res);
+            const gate = res.ladder.find((x) => x.rung === "gate");
+            if (mode === "pr" && deps.github && res.passed && gate?.pass && res.pullRequest && res.commit && item.finding.package) {
+              // The night only asks. A person approves with `lucubra approvals approve <id>`.
+              try {
+                const request = await queueMerge(openInbox(root), {
+                  ...deps.github, pullRequest: res.pullRequest, headSha: res.commit, findingId: row.id,
+                  package: item.finding.package.name, version: item.finding.fixedVersion, gate: "OK", nightId,
+                }, deps.now());
+                opts.log.write("merge.queued", { finding: row.id, pullRequest: res.pullRequest, request: request.id });
+              } catch (e) {
+                opts.log.write("merge.queue_failed", { finding: row.id, error: e instanceof Error ? e.message : String(e) });
+              }
+            }
             log.append(signStatement(statement({
               kind: "fix", statementId: row.statementId, finding: findingRef(item.finding, item.finding.package ? { name: item.finding.package.name, version: item.finding.package.version } : undefined),
               decision: res.passed ? "deferred" : "refused",
@@ -761,9 +902,21 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
         },
       },
       {
+        stepId: "learn", stepKind: "activity", metadata: meta,
+        handler: async (ctx) => {
+          const debates = (ctx.priorResults["tirion-refute"] as unknown as { debates?: DebateRow[] }).debates ?? [];
+          const { results } = ctx.priorResults["fix"] as unknown as { results: UpgradeResult[] };
+          const fixes = results.flatMap((result) => {
+            const f = triage.items.find((i) => i.finding.id === result.findingId)?.finding;
+            return f?.package && f.fixedVersion ? [{ result, package: f.package.name, targetVersion: f.fixedVersion }] : [];
+          });
+          return { result: JSON.parse(JSON.stringify(await learnFrom(root, debates, fixes, deps.now()))) };
+        },
+      },
+      {
         stepId: "publish", stepKind: "activity", metadata: meta,
         handler: async (ctx) => {
-          const rows = ctx.priorResults["record"] as unknown as FindingRow[];
+          const { rows } = recorded(ctx.priorResults["record"]);
           const latest = latestStatements(log, [deps.publicKey]);
           const vexStatements: VexStatement[] = [];
           const commitOf = (x: Statement) => JSON.stringify(x.subject[0]!.digest);
@@ -780,8 +933,8 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               ...(p.justification ? { justification: p.justification } : {}),
               ...(p.impactStatement ? { impactStatement: p.impactStatement } : {}),
               ...(p.decision === "affected" ? { actionStatement: p.reason ?? "Upgrade to a fixed version." } : {}),
-              assessedAt: p.oracles.map((o) => o.observedAt).sort(byCodeUnit).at(-1) ?? deps.now().toISOString(),
-              notes: { evidence: p.oracles.map((o) => o.evidenceRef), receiptLeaf: leaf, supersedes: p.supersedes ?? null },
+              assessedAt: [...p.oracles, ...p.evidence].map((o) => o.observedAt).sort(byCodeUnit).at(-1) ?? deps.now().toISOString(),
+              notes: { evidence: [...p.oracles.map((o) => o.evidenceRef), ...p.evidence.map((x) => x.ref)], receiptLeaf: leaf, supersedes: p.supersedes ?? null },
             }));
           }
           const sth = log.writeTreeHead(deps.privateKey, deps.now());
@@ -813,6 +966,8 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
             fixes,
             sonarTaint,
             sonarGate,
+            lessons: ctx.priorResults["learn"] as unknown as LessonsSummary,
+            ...(recorded(ctx.priorResults["record"]).fixed.length ? { fixed: recorded(ctx.priorResults["record"]).fixed } : {}),
             // Replaced by runCycle after the log is complete; a replayed publish must not be trusted for this.
             beliefs: { path: join(".omega", "beliefs.json"), ok: false, detail: "belief index has not been rebuilt yet" },
           };
@@ -828,6 +983,8 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
     if (assess.status === "succeeded") {
       // Written on every cycle, replayed or not, so each night has its own summary and report.
       summary = { ...(assess.steps.find((s) => s.stepId === "publish")!.result as unknown as NightSummary), date: opts.date, beliefs };
+      const merges = await pendingMerges(root, deps.now()).catch(() => []);
+      if (merges.length) summary.mergeRequests = merges;
       mkdirSync(join(root, "runs"), { recursive: true });
       writeFileSync(join(root, "runs", `${opts.date}.summary.json`), JSON.stringify(summary, null, 2) + "\n");
       writeReport(root, summary);
@@ -847,6 +1004,11 @@ function findingKey(f: { id: string; package?: { name: string; version: string }
 
 function findingRef(f: Finding, pkg: { name: string; version: string } | undefined) {
   return { source: f.source, id: f.id, severity: f.severity, aliases: f.aliases, ...(f.rule ? { rule: f.rule } : {}), ...(pkg ? { package: pkg } : {}) };
+}
+
+/** The record step's result. Journals from before "fixed" answers hold the rows alone. */
+function recorded(x: unknown): { rows: FindingRow[]; fixed: NonNullable<NightSummary["fixed"]> } {
+  return Array.isArray(x) ? { rows: x as FindingRow[], fixed: [] } : (x as { rows: FindingRow[]; fixed: NonNullable<NightSummary["fixed"]> });
 }
 
 function pickOracle(v: OracleVerdict) {

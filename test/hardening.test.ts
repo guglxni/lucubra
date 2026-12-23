@@ -104,7 +104,7 @@ describe("night label boundaries", () => {
       "tirion-refute",
       "record",
       "fix",
-      "publish",
+      "learn", "publish",
     ]);
   });
 });

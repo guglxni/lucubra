@@ -69,6 +69,8 @@ export interface UpgradeOptions {
   repo?: string;
   promptsDir?: string;
   tirionOutDir?: string;
+  /** Advice from earlier nights for the Tirion author. Data only; no check reads it. */
+  lessons?: string[];
   /** "local" leaves the gate unjudged; "pr" polls it after the pull request exists. */
   mode?: "local" | "pr";
   /** SonarQube project for the gate rung. Token is optional for public projects. */
@@ -553,6 +555,7 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
         promptsDir: o.promptsDir ?? join(o.root, "prompts"),
         outDir: o.tirionOutDir ?? join(o.root, "prompts", "out"),
         correction,
+        ...(o.lessons ? { lessons: o.lessons } : {}),
         ...(o.exec ? { exec: o.exec } : {}),
       });
     } catch (e) {
