@@ -83,7 +83,7 @@ There is no spare night. If tonight's run breaks, the fallback is to restart it 
 | ID | Task | Depends | Acceptance | Status |
 | --- | --- | --- | --- | --- |
 | T-050 | README final: agents, how to run, every AI tool used, links to SonarQube project and run log | all | Checklist in REQUIREMENTS section 5 satisfied except video and posts | todo |
-| T-051 | Demo video, 3 minutes or less (script in docs/DEMO.md) | T-040 | Uploaded, link in README | todo |
+| T-051 | Demo video, 3 minutes or less (script in docs/DEMO.md) | T-040 | Uploaded, link in README | done |
 | T-052 | SonarQube gate green on `main` | all | Screenshot and link | todo |
 | T-053 | Feedback form, star Omega, social posts (Aaryan posts from his own accounts) | T-051 | Done by a person | todo |
 | T-054 | Make the repo public (only after Aaryan says yes) | T-050 | `gh repo edit guglxni/lucubra --visibility public --accept-visibility-change-consequences` | todo |
@@ -144,3 +144,4 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 - 2026-12-23, bot check and seeded fixture, claude: the bot had called a log it could not check a failed log; it now says NOT CHECKED, and `listen` takes `--key`. A person merged pull request 3, which fixed the demo app and broke three tests that used it as the vulnerable example; they now use a pinned copy with the same assertions.
 - 2026-12-23, Telegram in the film and posts, claude: the demo film now shows the bot answering `/why` and `/verify` with its real replies for the unattended night, and the post drafts describe the bot. The film is still under 3 minutes; two spoken "sped up" lines went, their on-screen labels stayed.
 - 2026-12-23, website, claude: built and hosted https://yellow-bay-01ef3de0f.4.azurestaticapps.net (source in `site/`). It uses the published unattended night: the real alerts, the bot's real replies, and a log check that runs in the browser with real signatures. The "pull the plug" part is a labelled replay.
+- 2026-12-23, demo film online, claude: the film is public at https://youtu.be/w5bd-buveWs and linked from the README and the website. The post drafts now lead with the seven alerts and link to both.

@@ -97,7 +97,7 @@ Never install anything under the `@omega/` scope from npm. Those names are priva
 - [ ] Public GitHub repo started during the event, README per R-NF-5
 - [ ] SonarQube Cloud project link, gate passing on `main`
 - [ ] Run log showing 6 or more hours unattended in a row
-- [ ] Demo video of 3 minutes or less: Tirion building, agents at work, pull-the-plug test
+- [x] Demo video of 3 minutes or less: Tirion building, agents at work, pull-the-plug test
 - [ ] Feedback form submitted
 - [ ] Social posts on X and LinkedIn tagging Sonar, Future AGI and WeMakeDevs (only for the social prize)
 - [ ] Omega repo starred from the registered account (bonus draw)

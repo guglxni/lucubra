@@ -15,6 +15,10 @@ Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hack
 
 **[Try it in your browser](https://yellow-bay-01ef3de0f.4.azurestaticapps.net)**: sort the seven alerts from our real unattended night, pull the plug, ask the Telegram bot, and check the signed log yourself. The site's source is in [site/](site/README.md).
 
+**[Watch the demo film](https://youtu.be/w5bd-buveWs)** (3 minutes): Tirion building the project, the crew at work, and the pull-the-plug test.
+
+[![Demo film: 7 alerts, 2 are real](site/public/media/film.jpg)](https://youtu.be/w5bd-buveWs)
+
 ![Morning report from the unattended six-hour night: seven alerts, five noise, two real with tested fixes](docs/img/morning-report.png)
 
 > Status: working. The night runs end to end on the seeded target app. It ran unattended for six hours on 23 December: see the [run log](nights/2026-12-22-unattended/runs/2026-12-22.jsonl), the [report](nights/2026-12-22-unattended/report/2026-12-22.md) and [every published night](nights/README.md), including the one that failed. [What is built and what is not yet](#what-is-built-and-what-is-not-yet) lists every part, and [Tools used](#tools-used) says which tool built which files.
