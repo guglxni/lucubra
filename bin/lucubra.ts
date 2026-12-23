@@ -8,6 +8,7 @@ import { loadPublicKey } from "../src/audit/dsse.ts";
 import { verifyLog } from "../src/audit/verify.ts";
 import { asofCommand, nightCommand, plugTestCommand, reportCommand, serveCommand } from "../src/cli/commands.ts";
 import { telegramCommand } from "../src/cli/telegram.ts";
+import { lessonsCommand } from "../src/cli/lessons.ts";
 import { confinePath } from "../src/util/safe-path.ts";
 
 const USAGE = `usage: lucubra <command> [options]
@@ -49,6 +50,9 @@ commands:
            listen --root <path> [--date <YYYY-MM-DD>]
   plug-test kill a night with SIGKILL mid-step, restart it, check nothing was duplicated
            --root <path> --key <path> --osv-json <file> --offline --step <id> (default: record)
+  lessons  show lessons carried from earlier nights, and undo one dream cycle
+           --root <path> (default: .) --json
+           --undo-dream <id>  restore the store to before that dream
 `;
 
 function verifyCommand(argv: string[]): number {
@@ -101,6 +105,8 @@ async function main(argv: string[]): Promise<number> {
       return asofCommand(rest);
     case "serve":
       return serveCommand(rest);
+    case "lessons":
+      return lessonsCommand(rest);
     case "telegram":
       return telegramCommand(rest);
     case undefined:
