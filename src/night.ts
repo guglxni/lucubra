@@ -129,6 +129,13 @@ export interface CycleResult {
   summary: NightSummary | null;
 }
 
+export interface DebateSide {
+  first: "holds" | "broken" | null;
+  last: "holds" | "broken" | null;
+  reason: string;
+  withdrawnBecause: string | null;
+}
+
 export interface FindingRow {
   id: string;
   aliases: string[];
@@ -143,6 +150,13 @@ export interface FindingRow {
   statementId: string;
   rank: number;
   reasons: string[];
+  debate?: {
+    outcome: "upheld" | "refuted" | "contested" | "incomplete";
+    transcript: string;
+    rounds: number;
+    challenger: DebateSide | null;
+    defender: DebateSide | null;
+  };
 }
 
 export interface SonarTaintSummary {
@@ -187,6 +201,23 @@ export interface NightSummary {
   /** Absent in summaries written before the sonar-gate step existed. */
   sonarGate?: SonarGateSummary;
   beliefs: BeliefIndexSummary;
+  lessons?: {
+    learned: string[];
+    refreshed: number;
+    live: number;
+    expired: number;
+    dreamId: string | null;
+    note: string | null;
+  };
+  fixed?: { id: string; package: string; from: string; to: string | null; reason: string }[];
+  mergeRequests?: {
+    id: string;
+    pullRequest: number;
+    headSha: string;
+    findingId: string;
+    package: string;
+    version: string;
+  }[];
 }
 
 const PLAN_TASK = "lucubra-plan";

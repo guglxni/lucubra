@@ -42,6 +42,7 @@ function row(partial: Partial<FindingRow> & { id: string }): FindingRow {
     statementId: partial.statementId ?? `lc-stmt:${partial.id}:abcdef1`,
     rank: partial.rank ?? 1,
     reasons: partial.reasons ?? [],
+    ...(partial.debate ? { debate: partial.debate } : {}),
   };
 }
 
@@ -510,6 +511,74 @@ describe("read-only bot", () => {
       expect(text).toMatch(/jelly: not_reachable/);
       expect(text).toMatch(/probe: unknown/);
     }
+  });
+
+  it("shows the debate and transcript in /why", () => {
+    const finding = row({
+      id: "GHSA-debate",
+      debate: {
+        outcome: "contested",
+        transcript: "debates/GHSA-debate.md",
+        rounds: 2,
+        challenger: { first: "broken", last: "holds", reason: "dynamic dispatch could reach it", withdrawnBecause: null },
+        defender: { first: "holds", last: "holds", reason: "the probe covered every route", withdrawnBecause: null },
+      },
+    });
+    const text = answer("/why GHSA-debate", summary({ findings: [finding] }), cleanShift, verifyOk).join("\n");
+    expect(text).toContain("Debate: Challenger said the claim was broken: dynamic dispatch could reach it.");
+    expect(text).toContain("Defender answered that the claim holds: the probe covered every route.");
+    expect(text).toContain("Challenger changed their mind, from broken to holds; the claim is contested.");
+    expect(text).toContain("Transcript: debates/GHSA-debate.md");
+  });
+
+  it("shows contested claims and merge approvals under Needs you without running them", () => {
+    const finding = row({
+      id: "GHSA-contested",
+      decision: "under_investigation",
+      debate: {
+        outcome: "contested",
+        transcript: "debates/GHSA-contested.md",
+        rounds: 2,
+        challenger: { first: "broken", last: "broken", reason: "a route reaches it", withdrawnBecause: null },
+        defender: { first: "holds", last: "holds", reason: "the route is not shipped", withdrawnBecause: null },
+      },
+    });
+    const s = summary({
+      findings: [finding],
+      mergeRequests: [{
+        id: "lc-approval:GHSA-contested",
+        pullRequest: 7,
+        headSha: "abcdef1234567890",
+        findingId: "GHSA-contested",
+        package: "lodash",
+        version: "4.17.20",
+      }],
+    });
+    const text = answer("/needs", s, cleanShift, verifyOk).join("\n");
+    expect(text).toContain("Settle GHSA-contested (lodash): the claim is contested.");
+    expect(text).toContain("Transcript: <code>debates/GHSA-contested.md</code>.");
+    expect(text).toContain("pull request #7, commit <code>abcdef1</code>.");
+    expect(text).toContain("<code>node bin/lucubra.ts approvals approve lc-approval:GHSA-contested</code>");
+  });
+
+  it("adds fixed findings and lessons to the report", () => {
+    const s = summary({
+      fixed: [{ id: "GHSA-fixed", package: "semver", from: "7.5.1", to: "7.5.2", reason: "Upgraded semver." }],
+      lessons: {
+        learned: ["Read the lockfile before the call graph."],
+        refreshed: 1,
+        live: 2,
+        expired: 0,
+        dreamId: "dream-1",
+        note: null,
+      },
+    });
+    const text = answer("/report", s, cleanShift, verifyOk).join("\n");
+    expect(text).toContain("<b>Fixed since the last answer</b>");
+    expect(text).toContain("GHSA-fixed (semver): 7.5.1 -&gt; 7.5.2. Upgraded semver.");
+    expect(text).toContain("<b>Learned tonight</b>");
+    expect(text).toContain("Read the lockfile before the call graph.");
+    expect(text).toContain("Two older lessons are still live.");
   });
 
   it("does not echo an unknown id, hostile text, or unknown command", () => {
