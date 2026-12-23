@@ -6,6 +6,7 @@ import type { UpgradeResult } from "../src/fixer/upgrade.ts";
 import type { FindingRow, NightSummary } from "../src/night.ts";
 import { changedItems, disagreementItems, reportHtml, reportMarkdown, reportText, writeReport } from "../src/report/morning.ts";
 import { cleanErrorText, readShift } from "../src/report/shift.ts";
+import { flippedShift, splitVote } from "./helpers/changed-night.ts";
 
 function row(partial: Partial<FindingRow> & { id: string }): FindingRow {
   return {
@@ -514,26 +515,10 @@ describe("morning report", () => {
       id: "GHSA-xxjr-mmjv-4gpg",
       package: "lodash",
       decision: "affected",
-      oracles: [
-        { oracle: "jelly", kind: "static_analysis", verdict: "not_reachable", detail: "no match", evidenceRef: "jelly:1" },
-        { oracle: "probe", kind: "execution", verdict: "not_reachable", detail: "no call", evidenceRef: "probe:1" },
-        { oracle: "refuter", kind: "static_analysis", verdict: "not_reachable", detail: "no hit", evidenceRef: "refuter:1" },
-        { oracle: "tirion_refuter", kind: "model_judge", verdict: "reachable", detail: "route reaches it", evidenceRef: "tirion:1" },
-      ],
+      oracles: splitVote,
     });
     const s = summary({ findings: [finding] });
-    const shift = readShift([
-      line("2026-12-22T19:40:00.000Z", "cycle.end", {
-        cycle: 0,
-        baseSha: "aaaaaaa1111111",
-        decisions: { "GHSA-xxjr-mmjv-4gpg": "not_affected" },
-      }),
-      line("2026-12-22T21:50:00.000Z", "cycle.end", {
-        cycle: 1,
-        baseSha: "dcd6640abcdef",
-        decisions: { "GHSA-xxjr-mmjv-4gpg": "affected" },
-      }),
-    ].join("\n"));
+    const shift = flippedShift("GHSA-xxjr-mmjv-4gpg", "dcd6640abcdef");
 
     const md = reportMarkdown(s, shift, "UTC");
     expect(md).toContain("## Answers that changed\n\n- GHSA-xxjr-mmjv-4gpg (lodash): not affected, then affected from 9:50 PM UTC, after the code moved to `dcd6640`.");

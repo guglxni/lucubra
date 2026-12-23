@@ -30,8 +30,6 @@ import { isElevenLabsKey, speak } from "../deliver/voice.ts";
 import { nightLabel } from "../util/label.ts";
 import { confinePath } from "../util/safe-path.ts";
 
-export { parseHttpsApp };
-
 export const TELEGRAM_USAGE = `usage: lucubra telegram <setup|send|listen> [options]
   setup                 pair this terminal with one private Telegram chat
   setup --voice         add or replace only the ElevenLabs key for the voice note

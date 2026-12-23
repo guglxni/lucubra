@@ -33,11 +33,11 @@ const buzz = (kind) => telegram?.HapticFeedback?.notificationOccurred(kind);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 function clock(time, ringing) {
-  const [, hour, minute] = /(\d+):(\d+)/.exec(time) ?? [0, 7, 0];
+  const [hour, minute] = time.split(":").map((part) => Number.parseInt(part, 10));
   const turn = (angle, length, width) => `<line x1="100" y1="118" x2="100" y2="${118 - length}" stroke="#17233b" stroke-width="${width}" stroke-linecap="round" transform="rotate(${angle} 100 118)"/>`;
   const box = make("div", { className: ringing ? "ringing" : "" });
-  // Only numbers from the regular expression above go into this markup.
-  box.innerHTML = `<svg class="clock" viewBox="0 0 200 210" aria-hidden="true"><g class="bells"><path d="M52 176 38 200M148 176l14 24" stroke="#17233b" stroke-width="10" stroke-linecap="round"/><path d="M28 72a34 34 0 0 1 56-34zM172 72a34 34 0 0 0-56-34z" fill="#b8391f"/><path class="hammer" d="M100 44V22M90 22h20" stroke="#17233b" stroke-width="8" stroke-linecap="round"/><circle cx="100" cy="118" r="76" fill="#b8391f"/><circle cx="100" cy="118" r="61" fill="#fffaf0"/>${turn((Number(hour) % 12) * 30 + Number(minute) / 2, 32, 8)}${turn(Number(minute) * 6, 47, 5)}<circle cx="100" cy="118" r="6" fill="#b8391f"/></g></svg>`;
+  // Only the two numbers above go into this markup.
+  box.innerHTML = `<svg class="clock" viewBox="0 0 200 210" aria-hidden="true"><g class="bells"><path d="M52 176 38 200M148 176l14 24" stroke="#17233b" stroke-width="10" stroke-linecap="round"/><path d="M28 72a34 34 0 0 1 56-34zM172 72a34 34 0 0 0-56-34z" fill="#b8391f"/><path class="hammer" d="M100 44V22M90 22h20" stroke="#17233b" stroke-width="8" stroke-linecap="round"/><circle cx="100" cy="118" r="76" fill="#b8391f"/><circle cx="100" cy="118" r="61" fill="#fffaf0"/>${turn((hour % 12) * 30 + minute / 2, 32, 8)}${turn(minute * 6, 47, 5)}<circle cx="100" cy="118" r="6" fill="#b8391f"/></g></svg>`;
   return box;
 }
 

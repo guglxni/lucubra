@@ -3,12 +3,13 @@ import { PassThrough } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { parseHttpsApp, readHiddenLine, waitForPairing } from "../src/cli/telegram.ts";
+import { readHiddenLine, waitForPairing } from "../src/cli/telegram.ts";
 import { answer, listen, type ListenClient } from "../src/deliver/bot.ts";
 import { TelegramInlineKeyboardMarkup } from "../src/contracts.ts";
 import {
   createTelegram,
   deliverReport,
+  parseHttpsApp,
   isTelegramBotToken,
   readTelegramCredentials,
   reportKeyboard,
@@ -21,6 +22,7 @@ import { DEFAULT_ELEVENLABS_MODEL, DEFAULT_ELEVENLABS_VOICE, isElevenLabsKey, sp
 import type { UpgradeResult } from "../src/fixer/upgrade.ts";
 import type { FindingRow, NightSummary } from "../src/night.ts";
 import { readShift, type ShiftFacts } from "../src/report/shift.ts";
+import { flippedShift, splitVote } from "./helpers/changed-night.ts";
 
 function row(partial: Partial<FindingRow> & { id: string }): FindingRow {
   return {
@@ -288,16 +290,10 @@ describe("telegram report", () => {
     const finding = row({
       id: "GHSA-one",
       decision: "affected",
-      oracles: [
-        { oracle: "jelly", kind: "static_analysis", verdict: "not_reachable", detail: "no match", evidenceRef: "jelly:1" },
-        { oracle: "tirion_refuter", kind: "model_judge", verdict: "reachable", detail: "route reaches it", evidenceRef: "tirion:1" },
-      ],
+      oracles: splitVote,
     });
     const s = summary({ findings: [finding] });
-    const shift = readShift([
-      line("2026-12-22T19:40:00.000Z", "cycle.end", { cycle: 0, baseSha: "aaaaaaa1111111", decisions: { "GHSA-one": "not_affected" } }),
-      line("2026-12-22T21:50:00.000Z", "cycle.end", { cycle: 1, baseSha: "bbbbbbb2222222", decisions: { "GHSA-one": "affected" } }),
-    ].join("\n"));
+    const shift = flippedShift("GHSA-one", "bbbbbbb2222222");
     const labels = (keyboard: ReturnType<typeof reportKeyboard>) => keyboard.inline_keyboard.flat().map((button) => button.text);
     expect(labels(reportKeyboard(s, {}, shift))).toContain("What changed");
     expect(labels(reportKeyboard(s, {}, cleanShift))).toContain("What changed");
@@ -528,18 +524,10 @@ describe("read-only bot", () => {
       id: "GHSA-one",
       package: "lodash",
       decision: "affected",
-      oracles: [
-        { oracle: "jelly", kind: "static_analysis", verdict: "not_reachable", detail: "no match", evidenceRef: "jelly:1" },
-        { oracle: "probe", kind: "execution", verdict: "not_reachable", detail: "no call", evidenceRef: "probe:1" },
-        { oracle: "refuter", kind: "static_analysis", verdict: "not_reachable", detail: "no hit", evidenceRef: "refuter:1" },
-        { oracle: "tirion_refuter", kind: "model_judge", verdict: "reachable", detail: "route reaches it", evidenceRef: "tirion:1" },
-      ],
+      oracles: splitVote,
     });
     const s = summary({ findings: [finding] });
-    const shift = readShift([
-      line("2026-12-22T19:40:00.000Z", "cycle.end", { cycle: 0, baseSha: "aaaaaaa1111111", decisions: { "GHSA-one": "not_affected" } }),
-      line("2026-12-22T21:50:00.000Z", "cycle.end", { cycle: 1, baseSha: "bbbbbbb2222222", decisions: { "GHSA-one": "affected" } }),
-    ].join("\n"));
+    const shift = flippedShift("GHSA-one", "bbbbbbb2222222");
 
     const text = answer("/changed", s, shift, verifyOk, { timeZone: "UTC" }).join("\n");
     expect(text).toContain("<b>Answers that changed</b>");
