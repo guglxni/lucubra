@@ -148,6 +148,7 @@ export async function nightCommand(argv: string[]): Promise<number> {
   const fix = values.fix as "off" | "local" | "pr";
   if (!["off", "local", "pr"].includes(fix)) { console.error("--fix is off, local or pr"); return 2; }
   const gh = /github\.com\/([^/]+)\/([^/#?]+)/.exec(config.repoUrl);
+  if (config.target.outside && (fix !== "off" || values.pull)) { console.error("an outside project is read only: use --fix off and no --pull"); return 2; }
   const deps: NightDeps = {
     root,
     config,

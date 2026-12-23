@@ -18,6 +18,7 @@ import {
   deliverReport,
   isTelegramBotToken,
   loadReportInputs,
+  parseHttpsApp,
   readTelegramCredentials,
   redactErrorText,
   reportKeyboard,
@@ -32,9 +33,9 @@ import { confinePath } from "../util/safe-path.ts";
 export const TELEGRAM_USAGE = `usage: lucubra telegram <setup|send|listen> [options]
   setup                 pair this terminal with one private Telegram chat
   setup --voice         add or replace only the ElevenLabs key for the voice note
-  send  --root <path> --date <YYYY-MM-DD> [--no-voice]
+  send  --root <path> --date <YYYY-MM-DD> [--no-voice] [--app <https url>]
                         deliver the finished night's morning report
-  listen --root <path> [--date <YYYY-MM-DD>] [--key <public key>]
+  listen --root <path> [--date <YYYY-MM-DD>] [--key <public key>] [--app <https url>]
                         answer read-only questions; without --date use the newest summary`;
 
 const PAIRING_TIMEOUT_MS = 5 * 60_000;
@@ -327,7 +328,7 @@ function fallbackSummary(date: string): NightSummary {
 }
 
 async function sendCommand(argv: string[]): Promise<number> {
-  let values: { root?: string; date?: string; "no-voice"?: boolean };
+  let values: { root?: string; date?: string; "no-voice"?: boolean; app?: string };
   try {
     ({ values } = parseArgs({
       args: argv,
@@ -335,9 +336,17 @@ async function sendCommand(argv: string[]): Promise<number> {
         root: { type: "string", default: "." },
         date: { type: "string" },
         "no-voice": { type: "boolean", default: false },
+        app: { type: "string" },
       },
       strict: true,
     }));
+  } catch (error) {
+    console.error(redactErrorText(error));
+    return 2;
+  }
+  let appUrl: string | undefined;
+  try {
+    appUrl = parseHttpsApp(values.app);
   } catch (error) {
     console.error(redactErrorText(error));
     return 2;
@@ -369,7 +378,11 @@ async function sendCommand(argv: string[]): Promise<number> {
   }
 
   try {
-    const result = await deliverReport(root, date, { credentials: config, voice: values["no-voice"] !== true });
+    const result = await deliverReport(root, date, {
+      credentials: config,
+      voice: values["no-voice"] !== true,
+      ...(appUrl ? { appUrl } : {}),
+    });
     const voice = result.voiceMessageId ? `, voice message ${result.voiceMessageId}` : "";
     console.log(`telegram ${result.status}: message ${result.messageId}${voice}`);
     if (result.voiceError) {
@@ -393,7 +406,7 @@ function normalizeListenArgs(argv: string[]): string[] {
 }
 
 async function listenCommand(argv: string[]): Promise<number> {
-  let values: { root?: string; date?: string; key?: string };
+  let values: { root?: string; date?: string; key?: string; app?: string };
   try {
     ({ values } = parseArgs({
       args: normalizeListenArgs(argv),
@@ -401,9 +414,17 @@ async function listenCommand(argv: string[]): Promise<number> {
         root: { type: "string", default: "." },
         date: { type: "string" },
         key: { type: "string" },
+        app: { type: "string" },
       },
       strict: true,
     }));
+  } catch (error) {
+    console.error(redactErrorText(error));
+    return 2;
+  }
+  let appUrl: string | undefined;
+  try {
+    appUrl = parseHttpsApp(values.app);
   } catch (error) {
     console.error(redactErrorText(error));
     return 2;
@@ -449,7 +470,10 @@ async function listenCommand(argv: string[]): Promise<number> {
     return 1;
   }
   const repoUrl = readRepoUrl(root);
-  const reportOptions = repoUrl ? { repoUrl } : {};
+  const reportOptions = {
+    ...(repoUrl ? { repoUrl } : {}),
+    ...(appUrl ? { appUrl } : {}),
+  };
 
   const current = () => {
     const date = fixedDate ?? newestSummaryDate(root);
@@ -483,13 +507,20 @@ async function listenCommand(argv: string[]): Promise<number> {
     const name = command.trim().replace(/^\//, "").split(/\s/)[0]?.toLowerCase();
     if (name !== "report") return undefined;
     const loaded = current();
-    return loaded ? reportKeyboard(loaded.summary, reportOptions) : undefined;
+    return loaded ? reportKeyboard(loaded.summary, reportOptions, loaded.shift) : undefined;
   };
 
   const controller = new AbortController();
   const stop = () => controller.abort();
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
+  if (appUrl) {
+    try {
+      await client.setAppButton(creds.chatId, "Morning edition", appUrl);
+    } catch (error) {
+      console.error(`telegram menu button not set: ${redactErrorText(error, [creds.token])}`);
+    }
+  }
   try {
     console.log("lucubra telegram listening for the paired private chat");
     await listen({

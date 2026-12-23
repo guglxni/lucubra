@@ -130,6 +130,8 @@ section { padding-inline: var(--edge); }
 .phone-section { min-height: 130svh; padding-block: 16svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: 6vw; align-items: start; max-width: calc(var(--wide) + 2 * var(--edge)); margin-inline: auto; }
 .phone-copy { max-width: 600px; text-shadow: 0 1px 18px rgb(8 10 20 / .75); }
 .phone-copy p { margin-top: 20px; font-size: 1.2rem; } .phone-copy .small { font-size: 1.05rem; color: var(--cream); }
+.mini-copy { margin-top: 14svh; } .mini-copy h3 { font: 700 clamp(1.8rem, 3.2vw, 2.7rem)/1.08 var(--display); } .mini-copy ul { margin-top: 20px; padding-left: 1.1em; display: grid; gap: 10px; }
+.mini-frame { width: 100%; height: min(780px, 84svh); margin-top: 14svh; border: 0; border-radius: 26px; background: #0c0e13; box-shadow: 0 50px 90px rgb(0 0 0 / .5), 0 0 0 9px #0c0e13; }
 .chat { display: flex; flex-direction: column; height: min(740px, 78svh); border-radius: 26px; overflow: hidden; background: #dfe6ea; color: var(--ink); box-shadow: 0 50px 90px rgb(0 0 0 / .5), 0 0 0 9px #0c0e13; }
 .chat-top { background: #fff; padding: 16px 20px; display: flex; gap: 10px; align-items: baseline; } .chat-top b { font: 700 1.35rem/1 var(--display); } .chat-top span { color: var(--ink-2); font-size: 1rem; }
 .messages { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -193,7 +195,7 @@ dialog h3 { font-size: 2rem; padding-right: 80px; } dialog p { margin-top: 12px;
   .slip:nth-child(7) { grid-column: 1 / -1; width: min(100%, 340px); justify-self: center; }
   .how h2 { padding-right: 0; }
   .how-grid { grid-template-columns: minmax(0, 1fr); gap: 0; } .stage { top: 72px; z-index: 1; } .steps li, .steps li:first-child { min-height: 56svh; padding-top: 0; justify-content: center; }
-  .phone-section { grid-template-columns: minmax(0, 1fr); gap: 40px; } .chat { width: min(100%, 430px); margin-inline: auto; }
+  .phone-section { grid-template-columns: minmax(0, 1fr); gap: 40px; } .chat, .mini-frame { width: min(100%, 430px); margin-inline: auto; } .mini-copy, .mini-frame { margin-top: 0; }
   .entries { grid-template-columns: minmax(0, 1fr); } .tree-wrap { overflow-x: auto; padding-inline: var(--edge); } #tree { min-width: 760px; }
   .night-list a { grid-template-columns: minmax(0, 1fr); }
   .plug { padding-top: 46svh; align-items: end; } .plug-panel { margin-inline: auto; }

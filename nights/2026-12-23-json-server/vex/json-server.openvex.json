@@ -1,0 +1,2377 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/guglxni/lucubra/blob/main/nights/2026-12-23-json-server/vex/json-server.openvex.json#2026-12-23",
+  "author": "Lucubra <lucubra@users.noreply.github.com>",
+  "timestamp": "2026-12-23T17:03:41.241Z",
+  "version": 1,
+  "statements": [
+    {
+      "@id": "lc-stmt:GHSA-35jh-r3h4-6jhm:78ea713",
+      "vulnerability": {
+        "name": "GHSA-35jh-r3h4-6jhm",
+        "aliases": [
+          "CVE-2021-23337"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash.template@4.5.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "lodash.template@4.5.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000000; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-r5fr-rjxr-66jc/lodash@4.17.21:78ea713",
+      "vulnerability": {
+        "name": "GHSA-r5fr-rjxr-66jc",
+        "aliases": [
+          "CVE-2026-4800"
+        ]
+      },
+      "timestamp": "2026-12-23T17:02:06.578Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.21"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The app never calls lodash.template: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 3000 web requests to the running server; refuter says failed to refute: no import, property access, re-export or dynamic access of template in 19 shipped files; tirion_refuter says failed to refute after checking All src CLI/server/router/mixin modules and their lodash imports/usages; template is neither referenced nor dynamically dispatched, and request-driven paths reach only fixed lodash/lowdb methods; Installed production node_modules, including lowdb and lodash-id; lowdb creates a private lodash context but never calls template, and no require('lodash.template') or _.template caller exists outside lodash's own implementation; package-lock.json: only one lodash copy (4.17.21), no nested second copy; lodash.template 4.5.0 is a dev-only transitive package via remarkable -> autolinker -> gulp-header, absent from installed node_modules; package.json scripts, .github/workflows/node.js.yml, and .husky/pre-commit: server/build/test paths do not invoke gulp-header or lodash.template.",
+      "status_notes": "evidence: jelly:sha256:cad93a91bba9d42db475309eb44da76887adff670c5436f81f2720ce2507805e, probe:sha256:5abda8edf3e0a7e8886dfd2ed92ac638760336f98de6b71ccc917def18f0b94d, refuter:sha256:494624b3d048e24f38119a4cd1b0f98917631bc6f1efe7475aeec73ac9643ff8, tirion:session:sess_d7e580336f13cb4c; receipt leaf 000001; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-r5fr-rjxr-66jc/lodash.template@4.5.0:78ea713",
+      "vulnerability": {
+        "name": "GHSA-r5fr-rjxr-66jc",
+        "aliases": [
+          "CVE-2026-4800"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash.template@4.5.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "lodash.template@4.5.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000002; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-xxjr-mmjv-4gpg:78ea713",
+      "vulnerability": {
+        "name": "GHSA-xxjr-mmjv-4gpg",
+        "aliases": [
+          "CVE-2025-13465"
+        ]
+      },
+      "timestamp": "2026-12-23T17:03:40.795Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.21"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The app never calls lodash.unset, lodash.omit, lodash.pullAt: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 3000 web requests to the running server; refuter says failed to refute: no import, property access, re-export or dynamic access of unset, omit, pullAt in 19 shipped files; tirion_refuter says failed to refute after checking All 19 runtime files under src, including CLI/server entry points, route handlers, dynamic requires, and lodash call sites: only fixed lodash methods are invoked; no unset/omit/pullAt calls or attacker-controlled method dispatch.; Runtime dependencies lowdb (lib/main.js and adapters) and lodash-id/src/index.js, including their lodash calls: no target-function calls.; package-lock.json and node_modules for duplicate lodash copies and direct lodash/unset, lodash/omit, or lodash/pullAt imports: only top-level lodash 4.17.21 was found; lodash/fp re-exports are not loaded by the application.; HTTP-controlled query paths, ids, bodies, _embed/_expand values, and nested-route parameters: they flow into fixed methods such as get/set/filter/orderBy, never into target-function arguments..",
+      "status_notes": "evidence: jelly:sha256:cad93a91bba9d42db475309eb44da76887adff670c5436f81f2720ce2507805e, probe:sha256:bd67024f5e8f9439db51ef0db92f83ca5be7d5691bbbc909fdbd1fad9adff243, refuter:sha256:494624b3d048e24f38119a4cd1b0f98917631bc6f1efe7475aeec73ac9643ff8, tirion:session:sess_88f4a6c8b0b20f96; receipt leaf 000003; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-fjxv-7rqg-78g4/form-data@3.0.1:78ea713",
+      "vulnerability": {
+        "name": "GHSA-fjxv-7rqg-78g4",
+        "aliases": [
+          "CVE-2025-7783"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/form-data@3.0.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "form-data@3.0.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000004; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-fjxv-7rqg-78g4/form-data@4.0.0:78ea713",
+      "vulnerability": {
+        "name": "GHSA-fjxv-7rqg-78g4",
+        "aliases": [
+          "CVE-2025-7783"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/form-data@4.0.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "form-data@4.0.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000005; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-w7jw-789q-3m8p:78ea713",
+      "vulnerability": {
+        "name": "GHSA-w7jw-789q-3m8p",
+        "aliases": [
+          "CVE-2026-9277"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/shell-quote@1.8.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "shell-quote@1.8.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000006; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-grv7-fg5c-xmjg/braces@2.3.2:78ea713",
+      "vulnerability": {
+        "name": "GHSA-grv7-fg5c-xmjg",
+        "aliases": [
+          "CVE-2024-4068"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/braces@2.3.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "braces@2.3.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000007; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-grv7-fg5c-xmjg/braces@3.0.2:78ea713",
+      "vulnerability": {
+        "name": "GHSA-grv7-fg5c-xmjg",
+        "aliases": [
+          "CVE-2024-4068"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/braces@3.0.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "braces@3.0.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000008; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-952p-6rrq-rcjv/micromatch@3.1.10:78ea713",
+      "vulnerability": {
+        "name": "GHSA-952p-6rrq-rcjv",
+        "aliases": [
+          "CVE-2024-4067"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/micromatch@3.1.10"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "micromatch@3.1.10 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000009; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-952p-6rrq-rcjv/micromatch@4.0.5:78ea713",
+      "vulnerability": {
+        "name": "GHSA-952p-6rrq-rcjv",
+        "aliases": [
+          "CVE-2024-4067"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/micromatch@4.0.5"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "micromatch@4.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000010; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-96hv-2xvq-fx4p:78ea713",
+      "vulnerability": {
+        "name": "GHSA-96hv-2xvq-fx4p",
+        "aliases": [
+          "CVE-2026-48779"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/ws@7.5.9"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "ws@7.5.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000011; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-hmw2-7cc7-3qxx/form-data@3.0.1:78ea713",
+      "vulnerability": {
+        "name": "GHSA-hmw2-7cc7-3qxx",
+        "aliases": [
+          "CVE-2026-12143"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/form-data@3.0.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "form-data@3.0.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000012; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-hmw2-7cc7-3qxx/form-data@4.0.0:78ea713",
+      "vulnerability": {
+        "name": "GHSA-hmw2-7cc7-3qxx",
+        "aliases": [
+          "CVE-2026-12143"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/form-data@4.0.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "form-data@4.0.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000013; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-3h5v-q93c-6h6q:78ea713",
+      "vulnerability": {
+        "name": "GHSA-3h5v-q93c-6h6q",
+        "aliases": [
+          "CVE-2024-37890"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/ws@7.5.9"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "ws@7.5.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000014; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-ghv9-86vm-4v8m/cross-spawn@6.0.5:78ea713",
+      "vulnerability": {
+        "name": "GHSA-ghv9-86vm-4v8m",
+        "aliases": [
+          "CVE-2026-137199"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/cross-spawn@6.0.5"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "cross-spawn@6.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000015; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-ghv9-86vm-4v8m/cross-spawn@7.0.3:78ea713",
+      "vulnerability": {
+        "name": "GHSA-ghv9-86vm-4v8m",
+        "aliases": [
+          "CVE-2026-137199"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/cross-spawn@7.0.3"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "cross-spawn@7.0.3 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000016; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-37g9-w4hg-h9qr:78ea713",
+      "vulnerability": {
+        "name": "GHSA-37g9-w4hg-h9qr",
+        "aliases": [
+          "CVE-2026-140009"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/ws@7.5.9"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "ws@7.5.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000017; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-qwcr-r2fm-qrc7/body-parser@1.20.1:78ea713",
+      "vulnerability": {
+        "name": "GHSA-qwcr-r2fm-qrc7",
+        "aliases": [
+          "CVE-2024-45590"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.499Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/body-parser@1.20.1"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000018; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-qwcr-r2fm-qrc7/body-parser@1.20.2:78ea713",
+      "vulnerability": {
+        "name": "GHSA-qwcr-r2fm-qrc7",
+        "aliases": [
+          "CVE-2024-45590"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/body-parser@1.20.2"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000019; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-37ch-88jc-xwx2:78ea713",
+      "vulnerability": {
+        "name": "GHSA-37ch-88jc-xwx2",
+        "aliases": [
+          "CVE-2024-45296",
+          "CVE-2026-4867",
+          "GHSA-9wv6-86v2-598j"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/path-to-regexp@0.1.7"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000020; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-9wv6-86v2-598j/path-to-regexp@0.1.7:78ea713",
+      "vulnerability": {
+        "name": "GHSA-9wv6-86v2-598j",
+        "aliases": [
+          "CVE-2024-45296",
+          "CVE-2026-4867",
+          "GHSA-37ch-88jc-xwx2"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/path-to-regexp@0.1.7"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000021; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-9wv6-86v2-598j/path-to-regexp@1.8.0:78ea713",
+      "vulnerability": {
+        "name": "GHSA-9wv6-86v2-598j",
+        "aliases": [
+          "CVE-2024-45296",
+          "CVE-2026-4867",
+          "GHSA-37ch-88jc-xwx2"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/path-to-regexp@1.8.0"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000022; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-rf6f-7fwh-wjgh:78ea713",
+      "vulnerability": {
+        "name": "GHSA-rf6f-7fwh-wjgh",
+        "aliases": [
+          "CVE-2026-33228"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/flatted@3.2.9"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "flatted@3.2.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000023; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-25h7-pfq9-p65f:78ea713",
+      "vulnerability": {
+        "name": "GHSA-25h7-pfq9-p65f",
+        "aliases": [
+          "CVE-2026-32141"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/flatted@3.2.9"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "flatted@3.2.9 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000024; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-3xgq-45jj-v275/cross-spawn@6.0.5:78ea713",
+      "vulnerability": {
+        "name": "GHSA-3xgq-45jj-v275",
+        "aliases": [
+          "CVE-2024-21538"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/cross-spawn@6.0.5"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "cross-spawn@6.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000025; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-3xgq-45jj-v275/cross-spawn@7.0.3:78ea713",
+      "vulnerability": {
+        "name": "GHSA-3xgq-45jj-v275",
+        "aliases": [
+          "CVE-2024-21538"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/cross-spawn@7.0.3"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "cross-spawn@7.0.3 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000026; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-w3gc-668g-rf8f/cross-spawn@6.0.5:78ea713",
+      "vulnerability": {
+        "name": "GHSA-w3gc-668g-rf8f",
+        "aliases": [
+          "CVE-2026-137197"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/cross-spawn@6.0.5"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "cross-spawn@6.0.5 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000027; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-w3gc-668g-rf8f/cross-spawn@7.0.3:78ea713",
+      "vulnerability": {
+        "name": "GHSA-w3gc-668g-rf8f",
+        "aliases": [
+          "CVE-2026-137197"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/cross-spawn@7.0.3"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "cross-spawn@7.0.3 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000028; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-rhx6-c78j-4q9w:78ea713",
+      "vulnerability": {
+        "name": "GHSA-rhx6-c78j-4q9w",
+        "aliases": [
+          "CVE-2024-52798"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/path-to-regexp@0.1.7"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000029; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-rv95-896h-c2vc:78ea713",
+      "vulnerability": {
+        "name": "GHSA-rv95-896h-c2vc",
+        "aliases": [
+          "CVE-2024-29041"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/express@4.18.2"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000030; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-v6h2-p8h4-qcjw:78ea713",
+      "vulnerability": {
+        "name": "GHSA-v6h2-p8h4-qcjw",
+        "aliases": [
+          "CVE-2025-5889"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/brace-expansion@1.1.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000031; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-pxg6-pf52-xh8x:78ea713",
+      "vulnerability": {
+        "name": "GHSA-pxg6-pf52-xh8x",
+        "aliases": [
+          "CVE-2024-47764"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/cookie@0.5.0"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000032; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-4mjr-xmp4-gh2g:78ea713",
+      "vulnerability": {
+        "name": "GHSA-4mjr-xmp4-gh2g",
+        "aliases": [
+          "CVE-2026-82417"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/qs@6.11.0"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000033; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-w7fw-mjwx-w883:78ea713",
+      "vulnerability": {
+        "name": "GHSA-w7fw-mjwx-w883",
+        "aliases": [
+          "CVE-2026-2391"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/qs@6.11.0"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000034; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-mwcw-c2x4-8c55:78ea713",
+      "vulnerability": {
+        "name": "GHSA-mwcw-c2x4-8c55",
+        "aliases": [
+          "CVE-2024-55565"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/nanoid@3.3.6"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000035; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-mh99-v99m-4gvg:78ea713",
+      "vulnerability": {
+        "name": "GHSA-mh99-v99m-4gvg",
+        "aliases": [
+          "CVE-2026-14257"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/brace-expansion@1.1.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000036; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-7r86-cg39-jmmj:78ea713",
+      "vulnerability": {
+        "name": "GHSA-7r86-cg39-jmmj",
+        "aliases": [
+          "CVE-2026-27903"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/minimatch@3.1.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "minimatch@3.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000037; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-cm22-4g7w-348p:78ea713",
+      "vulnerability": {
+        "name": "GHSA-cm22-4g7w-348p",
+        "aliases": [
+          "CVE-2024-43800"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/serve-static@1.15.0"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000038; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-6pq8-jhm2-2vcw:78ea713",
+      "vulnerability": {
+        "name": "GHSA-6pq8-jhm2-2vcw",
+        "aliases": [
+          "CVE-2026-110816"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/qs@6.11.0"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000039; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-73wf-gq98-2v4g:78ea713",
+      "vulnerability": {
+        "name": "GHSA-73wf-gq98-2v4g",
+        "aliases": [
+          "CVE-2026-73088"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/browserslist@4.21.10"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "browserslist@4.21.10 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000040; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-6rw7-vpxm-498p:78ea713",
+      "vulnerability": {
+        "name": "GHSA-6rw7-vpxm-498p",
+        "aliases": [
+          "CVE-2025-15284"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/qs@6.11.0"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000041; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-rgw5-rvv9-x895:78ea713",
+      "vulnerability": {
+        "name": "GHSA-rgw5-rvv9-x895",
+        "aliases": [
+          "CVE-2026-69152"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/brace-expansion@1.1.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000042; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-3ppc-4f35-3m26:78ea713",
+      "vulnerability": {
+        "name": "GHSA-3ppc-4f35-3m26",
+        "aliases": [
+          "CVE-2026-26996"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/minimatch@3.1.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "minimatch@3.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000043; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-v5mp-jgw5-2x6j:78ea713",
+      "vulnerability": {
+        "name": "GHSA-v5mp-jgw5-2x6j",
+        "aliases": [
+          "CVE-2026-63376"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/toml@2.3.6"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000044; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-968p-4wvh-cqc8/@babel/helpers@7.22.15:78ea713",
+      "vulnerability": {
+        "name": "GHSA-968p-4wvh-cqc8",
+        "aliases": [
+          "CVE-2025-27789"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/%40babel/helpers@7.22.15"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "@babel/helpers@7.22.15 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000045; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-968p-4wvh-cqc8/@babel/runtime@7.22.15:78ea713",
+      "vulnerability": {
+        "name": "GHSA-968p-4wvh-cqc8",
+        "aliases": [
+          "CVE-2025-27789"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/%40babel/runtime@7.22.15"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "@babel/runtime@7.22.15 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000046; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-27r3-jxmh-p828/body-parser@1.20.1:78ea713",
+      "vulnerability": {
+        "name": "GHSA-27r3-jxmh-p828",
+        "aliases": [
+          "CVE-2026-111181"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/body-parser@1.20.1"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000047; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-27r3-jxmh-p828/body-parser@1.20.2:78ea713",
+      "vulnerability": {
+        "name": "GHSA-27r3-jxmh-p828",
+        "aliases": [
+          "CVE-2026-111181"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/body-parser@1.20.2"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000048; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-2883-xcg3-v3hh/js-yaml@3.14.1:78ea713",
+      "vulnerability": {
+        "name": "GHSA-2883-xcg3-v3hh",
+        "aliases": [
+          "CVE-2026-84375"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/js-yaml@3.14.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000049; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-2883-xcg3-v3hh/js-yaml@4.1.0:78ea713",
+      "vulnerability": {
+        "name": "GHSA-2883-xcg3-v3hh",
+        "aliases": [
+          "CVE-2026-84375"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/js-yaml@4.1.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000050; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-m6fv-jmcg-4jfg:78ea713",
+      "vulnerability": {
+        "name": "GHSA-m6fv-jmcg-4jfg",
+        "aliases": [
+          "CVE-2024-43799"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/send@0.18.0"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000051; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-2g4f-4pwh-qvx6/ajv@6.12.6:78ea713",
+      "vulnerability": {
+        "name": "GHSA-2g4f-4pwh-qvx6",
+        "aliases": [
+          "CVE-2025-69873"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/ajv@6.12.6"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "ajv@6.12.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000052; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-2g4f-4pwh-qvx6/ajv@8.12.0:78ea713",
+      "vulnerability": {
+        "name": "GHSA-2g4f-4pwh-qvx6",
+        "aliases": [
+          "CVE-2025-69873"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/ajv@8.12.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "ajv@8.12.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000053; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-23c5-xmqv-rm74:78ea713",
+      "vulnerability": {
+        "name": "GHSA-23c5-xmqv-rm74",
+        "aliases": [
+          "CVE-2026-27904"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/minimatch@3.1.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "minimatch@3.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000054; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-52cp-r559-cp3m/js-yaml@3.14.1:78ea713",
+      "vulnerability": {
+        "name": "GHSA-52cp-r559-cp3m",
+        "aliases": [
+          "CVE-2026-59869"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/js-yaml@3.14.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000055; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-52cp-r559-cp3m/js-yaml@4.1.0:78ea713",
+      "vulnerability": {
+        "name": "GHSA-52cp-r559-cp3m",
+        "aliases": [
+          "CVE-2026-59869"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/js-yaml@4.1.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000056; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-h895-cgqg-jf52:78ea713",
+      "vulnerability": {
+        "name": "GHSA-h895-cgqg-jf52",
+        "aliases": [
+          "CVE-2026-114142"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/toml@2.3.6"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000057; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-c83g-rgw3-j3cx:78ea713",
+      "vulnerability": {
+        "name": "GHSA-c83g-rgw3-j3cx",
+        "aliases": [
+          "CVE-2026-73089"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/browserslist@4.21.10"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "browserslist@4.21.10 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000058; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-f886-m6hf-6m8v:78ea713",
+      "vulnerability": {
+        "name": "GHSA-f886-m6hf-6m8v",
+        "aliases": [
+          "CVE-2026-33750"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/brace-expansion@1.1.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000059; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-6j4f-fj2g-mc7p:78ea713",
+      "vulnerability": {
+        "name": "GHSA-6j4f-fj2g-mc7p",
+        "aliases": [
+          "CVE-2026-102276"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/brace-expansion@1.1.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000060; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-qhr7-859c-m2p7:78ea713",
+      "vulnerability": {
+        "name": "GHSA-qhr7-859c-m2p7",
+        "aliases": [
+          "CVE-2026-102278"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/brace-expansion@1.1.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000061; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-qw6h-vgh9-j6wx:78ea713",
+      "vulnerability": {
+        "name": "GHSA-qw6h-vgh9-j6wx",
+        "aliases": [
+          "CVE-2024-43796"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/express@4.18.2"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000062; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-vc2v-76pw-4v95:78ea713",
+      "vulnerability": {
+        "name": "GHSA-vc2v-76pw-4v95",
+        "aliases": [
+          "CVE-2026-87776"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/compression@1.7.4"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000063; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-75v8-2h7p-7m2m:78ea713",
+      "vulnerability": {
+        "name": "GHSA-75v8-2h7p-7m2m",
+        "aliases": [
+          "CVE-2025-46653"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/formidable@2.1.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "formidable@2.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000064; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-4qx8-w7c3-pj3p:78ea713",
+      "vulnerability": {
+        "name": "GHSA-4qx8-w7c3-pj3p",
+        "aliases": [
+          "CVE-2026-114141"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/toml@2.3.6"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000065; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-9j65-hcg3-gc64:78ea713",
+      "vulnerability": {
+        "name": "GHSA-9j65-hcg3-gc64",
+        "aliases": [
+          "CVE-2026-114143"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/toml@2.3.6"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000066; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-3v7f-55p6-f55p:78ea713",
+      "vulnerability": {
+        "name": "GHSA-3v7f-55p6-f55p",
+        "aliases": [
+          "CVE-2026-33672"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/picomatch@2.3.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "picomatch@2.3.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000067; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-9qmh-m7c6-f92p:78ea713",
+      "vulnerability": {
+        "name": "GHSA-9qmh-m7c6-f92p",
+        "aliases": [
+          "CVE-2026-114144"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/toml@2.3.6"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000068; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-67hx-6x53-jw92:78ea713",
+      "vulnerability": {
+        "name": "GHSA-67hx-6x53-jw92",
+        "aliases": [
+          "CVE-2023-45133"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/%40babel/traverse@7.22.20"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "@babel/traverse@7.22.20 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000069; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-c2c7-rcm5-vvqj:78ea713",
+      "vulnerability": {
+        "name": "GHSA-c2c7-rcm5-vvqj",
+        "aliases": [
+          "CVE-2026-33671"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/picomatch@2.3.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "picomatch@2.3.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000070; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-w5hq-g745-h8pq/uuid@3.4.0:78ea713",
+      "vulnerability": {
+        "name": "GHSA-w5hq-g745-h8pq",
+        "aliases": [
+          "CVE-2026-41907",
+          "CVE-2026-41988"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/uuid@3.4.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "uuid@3.4.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000071; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-w5hq-g745-h8pq/uuid@8.3.2:78ea713",
+      "vulnerability": {
+        "name": "GHSA-w5hq-g745-h8pq",
+        "aliases": [
+          "CVE-2026-41907",
+          "CVE-2026-41988"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/uuid@8.3.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "uuid@8.3.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000072; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-q2hr-2g5m-vwhr:78ea713",
+      "vulnerability": {
+        "name": "GHSA-q2hr-2g5m-vwhr",
+        "aliases": [
+          "CVE-2026-102277"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/brace-expansion@1.1.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000073; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-28wg-ghj8-5hjv:78ea713",
+      "vulnerability": {
+        "name": "GHSA-28wg-ghj8-5hjv",
+        "aliases": [
+          "CVE-2026-67214"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/nanoid@3.3.6"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000074; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-mh29-5h37-fv8m/js-yaml@3.14.1:78ea713",
+      "vulnerability": {
+        "name": "GHSA-mh29-5h37-fv8m",
+        "aliases": [
+          "CVE-2025-64718"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/js-yaml@3.14.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000075; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-mh29-5h37-fv8m/js-yaml@4.1.0:78ea713",
+      "vulnerability": {
+        "name": "GHSA-mh29-5h37-fv8m",
+        "aliases": [
+          "CVE-2025-64718"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/js-yaml@4.1.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000076; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-qr28-fpjm-wq7f:78ea713",
+      "vulnerability": {
+        "name": "GHSA-qr28-fpjm-wq7f",
+        "aliases": [
+          "CVE-2026-118664"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/decode-uri-component@0.2.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "decode-uri-component@0.2.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000077; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-395f-4hp3-45gv:78ea713",
+      "vulnerability": {
+        "name": "GHSA-395f-4hp3-45gv",
+        "aliases": [
+          "CVE-2026-13311"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/shell-quote@1.8.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "shell-quote@1.8.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000078; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-vcc3-ghjq-m6fr:78ea713",
+      "vulnerability": {
+        "name": "GHSA-vcc3-ghjq-m6fr",
+        "aliases": [
+          "CVE-2026-45822"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/decode-uri-component@0.2.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "decode-uri-component@0.2.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000079; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-h67p-54hq-rp68/js-yaml@3.14.1:78ea713",
+      "vulnerability": {
+        "name": "GHSA-h67p-54hq-rp68",
+        "aliases": [
+          "CVE-2026-53550"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/js-yaml@3.14.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000080; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-h67p-54hq-rp68/js-yaml@4.1.0:78ea713",
+      "vulnerability": {
+        "name": "GHSA-h67p-54hq-rp68",
+        "aliases": [
+          "CVE-2026-53550"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/js-yaml@4.1.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000081; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-v422-hmwv-36x6/body-parser@1.20.1:78ea713",
+      "vulnerability": {
+        "name": "GHSA-v422-hmwv-36x6",
+        "aliases": [
+          "CVE-2026-12590"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/body-parser@1.20.1"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000082; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-v422-hmwv-36x6/body-parser@1.20.2:78ea713",
+      "vulnerability": {
+        "name": "GHSA-v422-hmwv-36x6",
+        "aliases": [
+          "CVE-2026-12590"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/body-parser@1.20.2"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000083; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-xwg4-73v4-xw9w:78ea713",
+      "vulnerability": {
+        "name": "GHSA-xwg4-73v4-xw9w",
+        "aliases": [
+          "CVE-2026-73086"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/nanoid@3.3.6"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000084; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-3jxr-9vmj-r5cp:78ea713",
+      "vulnerability": {
+        "name": "GHSA-3jxr-9vmj-r5cp",
+        "aliases": [
+          "CVE-2026-13149"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/brace-expansion@1.1.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "brace-expansion@1.1.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000085; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-82x6-q7mm-w9cf:78ea713",
+      "vulnerability": {
+        "name": "GHSA-82x6-q7mm-w9cf",
+        "aliases": [
+          "CVE-2026-77465"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/toml@2.3.6"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "toml@2.3.6 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000086; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-9f6g-j8ch-79g4:78ea713",
+      "vulnerability": {
+        "name": "GHSA-9f6g-j8ch-79g4",
+        "aliases": [
+          "CVE-2026-87859"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/morgan@1.10.0"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000087; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-4vj7-5mj6-jm8m:78ea713",
+      "vulnerability": {
+        "name": "GHSA-4vj7-5mj6-jm8m",
+        "aliases": [
+          "CVE-2026-5078"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/morgan@1.10.0"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000088; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-2v37-7h3g-55p8:78ea713",
+      "vulnerability": {
+        "name": "GHSA-2v37-7h3g-55p8",
+        "aliases": [
+          "CVE-2026-67213"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/nanoid@3.3.6"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000089; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-jxfw-x594-9x9m:78ea713",
+      "vulnerability": {
+        "name": "GHSA-jxfw-x594-9x9m",
+        "aliases": [
+          "CVE-2026-15603"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/morgan@1.10.0"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000090; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-rfgr-cjwv-66j6/semver@5.7.2:78ea713",
+      "vulnerability": {
+        "name": "GHSA-rfgr-cjwv-66j6",
+        "aliases": [
+          "CVE-2026-137201"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/semver@5.7.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "semver@5.7.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000091; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-rfgr-cjwv-66j6/semver@6.3.1:78ea713",
+      "vulnerability": {
+        "name": "GHSA-rfgr-cjwv-66j6",
+        "aliases": [
+          "CVE-2026-137201"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/semver@6.3.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "semver@6.3.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000092; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-rfgr-cjwv-66j6/semver@7.5.4:78ea713",
+      "vulnerability": {
+        "name": "GHSA-rfgr-cjwv-66j6",
+        "aliases": [
+          "CVE-2026-137201"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/semver@7.5.4"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "semver@7.5.4 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000093; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-jqcg-44mw-7w3h:78ea713",
+      "vulnerability": {
+        "name": "GHSA-jqcg-44mw-7w3h",
+        "aliases": [
+          "CVE-2026-90711"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/proxy-addr@2.0.7"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000094; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-76c9-3jph-rj3q:78ea713",
+      "vulnerability": {
+        "name": "GHSA-76c9-3jph-rj3q",
+        "aliases": [
+          "CVE-2025-7339"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:46.500Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/on-headers@1.0.2"
+            }
+          ]
+        }
+      ],
+      "status": "under_investigation",
+      "status_notes": "evidence: jelly:no-entry-points, probe:skipped, refuter:no-entry-points; receipt leaf 000095; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-4x5r-pxfx-6jf8:78ea713",
+      "vulnerability": {
+        "name": "GHSA-4x5r-pxfx-6jf8",
+        "aliases": [
+          "CVE-2026-49356"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/%40babel/core@7.22.20"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "@babel/core@7.22.20 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000096; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-vpq2-c234-7xj6:78ea713",
+      "vulnerability": {
+        "name": "GHSA-vpq2-c234-7xj6",
+        "aliases": [
+          "CVE-2026-3449"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/%40tootallnate/once@1.1.2"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "@tootallnate/once@1.1.2 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000097; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-fv7c-fp4j-7gwp:78ea713",
+      "vulnerability": {
+        "name": "GHSA-fv7c-fp4j-7gwp",
+        "aliases": [
+          "CVE-2026-44728"
+        ]
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/%40babel/plugin-transform-modules-systemjs@7.22.11"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "@babel/plugin-transform-modules-systemjs@7.22.11 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000098; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-5p4m-2wfm-xmqj/js-yaml@3.14.1:78ea713",
+      "vulnerability": {
+        "name": "GHSA-5p4m-2wfm-xmqj"
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/js-yaml@3.14.1"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "js-yaml@3.14.1 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000099; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-5p4m-2wfm-xmqj/js-yaml@4.1.0:78ea713",
+      "vulnerability": {
+        "name": "GHSA-5p4m-2wfm-xmqj"
+      },
+      "timestamp": "2026-12-23T17:00:27.205Z",
+      "products": [
+        {
+          "@id": "pkg:github/typicode/json-server@78ea713",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/js-yaml@4.1.0"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "js-yaml@4.1.0 is only in the dev dependency group of app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: app/package-lock.json#sha256:83f32735813035afdb470925c38a4b31d3d67f2dd5f0e18cd4b023eed0b556ed; receipt leaf 000100; supersedes none"
+    }
+  ]
+}

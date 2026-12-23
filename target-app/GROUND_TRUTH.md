@@ -21,3 +21,7 @@ The table describes the app as seeded, with semver 7.5.1. Pull request #3, writt
 ## The label route (23 December, evening)
 
 `GET /packages/label` was added while a night was running, to test the flip on purpose. It passes the caller's `as` value to lodash as the template variable name, which is the option CVE-2021-23337 is about. From that commit on, GHSA-35jh-r3h4-6jhm and GHSA-r5fr-rjxr-66jc should be affected until lodash is upgraded. The other two lodash advisories should stay not affected.
+
+That last expectation, written before the run, was wrong for one of them. Tirion pointed out that a caller who injects code through the template can call `_.unset` from inside it, so GHSA-xxjr-mmjv-4gpg is reachable too. The call graph, the probe and the static refuter all missed it. The input Tirion gave as its example does not work as written: its trailing `//` breaks the generated function and the route answers 400. With the function closed properly, the request does run `_.unset` on lodash 4.17.20, and lodash 4.18.1 refuses it.
+
+"Affected" here means that a caller can reach the vulnerable function. For GHSA-r5fr-rjxr-66jc the route reaches `template`, but it passes nothing from the caller as an `imports` key name, which is what that advisory is about. Lucubra does not check at that level, so it errs towards affected.

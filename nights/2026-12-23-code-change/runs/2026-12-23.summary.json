@@ -1,0 +1,485 @@
+{
+  "date": "2026-12-23",
+  "baseSha": "dcd6640a34a9ee019c8aaefd3be8e63b067fb256",
+  "generatedAt": "2026-12-23T16:20:00.863Z",
+  "findings": [
+    {
+      "id": "GHSA-35jh-r3h4-6jhm",
+      "aliases": [
+        "CVE-2021-23337"
+      ],
+      "package": "lodash",
+      "version": "4.17.20",
+      "path": "assess",
+      "decision": "affected",
+      "reason": "Upgrade lodash to 4.17.21 or later. quorum not met: refuted by jelly, probe, refuter (a decisive failure vetoes the quorum)",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "reachable",
+          "detail": "call graph reaches it at target-app/src/label.ts:9:28:18:6, target-app/src/label.ts:13:23:13:101",
+          "evidenceRef": "jelly:sha256:80985d7dc90e82e5ead1665ef651ef0d209fa209a08882ffe7ce6a3a404b9ab9"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "reachable",
+          "detail": "reached template within 826 generated calls",
+          "evidenceRef": "probe:sha256:fbebab4b803df171ca33a218beba6b327d739bb2dc4ee9e980fc66d6498e4839"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "reachable",
+          "detail": "refuted: src/label.ts:13 uses _.template",
+          "evidenceRef": "refuter:sha256:a502a5bfe04ce966e90e0fb3d7c24619d7f26793575cba4362e9c052a6d72589"
+        },
+        {
+          "oracle": "sonar_taint",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "SonarQube reported no taint issues for guglxni_lucubra branch main",
+          "evidenceRef": "sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7"
+        }
+      ],
+      "leaf": 5,
+      "statementId": "lc-stmt:GHSA-35jh-r3h4-6jhm:dcd6640",
+      "rank": 1,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.2061",
+        "no model cost (fast path)",
+        "severity 7.2"
+      ]
+    },
+    {
+      "id": "GHSA-29mw-wpgm-hmr9",
+      "aliases": [
+        "CVE-2020-28500"
+      ],
+      "package": "lodash",
+      "version": "4.17.20",
+      "path": "assess",
+      "decision": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "reason": "The app never calls lodash.toNumber, lodash.trim, lodash.trimEnd: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 828 generated calls across every route; refuter says failed to refute: no import, property access, re-export or dynamic access of toNumber, trim, trimEnd in 3 shipped files; tirion_refuter says answer not in the expected shape: no JSON object in the last message.",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "no call-graph path from the entry module to the vulnerable functions",
+          "evidenceRef": "jelly:sha256:80985d7dc90e82e5ead1665ef651ef0d209fa209a08882ffe7ce6a3a404b9ab9"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "not_reachable",
+          "detail": "not reached in 828 generated calls across every route",
+          "evidenceRef": "probe:sha256:76ab1dbf614f544a6225b39f5465dae434476d20dbb8794dfdd40c95c091b226"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "failed to refute: no import, property access, re-export or dynamic access of toNumber, trim, trimEnd in 3 shipped files",
+          "evidenceRef": "refuter:sha256:30cb40841ccfa712ad6ac87e60e8f40f0ba3d304c833e409bb00ed93d2944d11"
+        },
+        {
+          "oracle": "tirion_refuter",
+          "kind": "model_judge",
+          "verdict": "unknown",
+          "detail": "answer not in the expected shape: no JSON object in the last message",
+          "evidenceRef": "tirion:refuter:unparsed"
+        },
+        {
+          "oracle": "sonar_taint",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "SonarQube reported no taint issues for guglxni_lucubra branch main",
+          "evidenceRef": "sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7"
+        }
+      ],
+      "leaf": 7,
+      "statementId": "lc-stmt:GHSA-29mw-wpgm-hmr9:dcd6640",
+      "rank": 2,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0742",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-xvch-5gv4-984h",
+      "aliases": [
+        "CVE-2021-44906"
+      ],
+      "package": "minimist",
+      "version": "1.2.5",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "minimist@1.2.5 is only in the dev dependency group of target-app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "minimist@1.2.5 is only in the dev dependency group of target-app/package-lock.json; it is not shipped",
+          "evidenceRef": "target-app/package-lock.json#sha256:98c52a4bdc8451b8c2c73d8f3d5260db07411de3cda6f8b9b75596502242232c"
+        }
+      ],
+      "leaf": 8,
+      "statementId": "lc-stmt:GHSA-xvch-5gv4-984h:dcd6640",
+      "rank": 3,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0458",
+        "no model cost (fast path)",
+        "severity 9.8"
+      ]
+    },
+    {
+      "id": "GHSA-r5fr-rjxr-66jc",
+      "aliases": [
+        "CVE-2026-4800"
+      ],
+      "package": "lodash",
+      "version": "4.17.20",
+      "path": "assess",
+      "decision": "affected",
+      "reason": "Upgrade lodash to 4.18.0 or later. quorum not met: refuted by jelly, probe, refuter (a decisive failure vetoes the quorum)",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "reachable",
+          "detail": "call graph reaches it at target-app/src/label.ts:9:28:18:6, target-app/src/label.ts:13:23:13:101",
+          "evidenceRef": "jelly:sha256:80985d7dc90e82e5ead1665ef651ef0d209fa209a08882ffe7ce6a3a404b9ab9"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "reachable",
+          "detail": "reached template within 826 generated calls",
+          "evidenceRef": "probe:sha256:d84a0058b0a3c146d363f7a1c81a7074f9600e5ed2cc677e123aa6559b7327f1"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "reachable",
+          "detail": "refuted: src/label.ts:13 uses _.template",
+          "evidenceRef": "refuter:sha256:a502a5bfe04ce966e90e0fb3d7c24619d7f26793575cba4362e9c052a6d72589"
+        },
+        {
+          "oracle": "sonar_taint",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "SonarQube reported no taint issues for guglxni_lucubra branch main",
+          "evidenceRef": "sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7"
+        }
+      ],
+      "leaf": 9,
+      "statementId": "lc-stmt:GHSA-r5fr-rjxr-66jc:dcd6640",
+      "rank": 4,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0307",
+        "no model cost (fast path)",
+        "severity 8.1"
+      ]
+    },
+    {
+      "id": "GHSA-xxjr-mmjv-4gpg",
+      "aliases": [
+        "CVE-2025-13465"
+      ],
+      "package": "lodash",
+      "version": "4.17.20",
+      "path": "assess",
+      "decision": "affected",
+      "reason": "Upgrade lodash to 4.17.23 or later. quorum not met: refuted by tirion_refuter (a decisive failure vetoes the quorum)",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "no call-graph path from the entry module to the vulnerable functions",
+          "evidenceRef": "jelly:sha256:80985d7dc90e82e5ead1665ef651ef0d209fa209a08882ffe7ce6a3a404b9ab9"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "not_reachable",
+          "detail": "not reached in 828 generated calls across every route",
+          "evidenceRef": "probe:sha256:b21ba81c57c2dfd897da8cd983dfa593e8e4a605c45c7d9fd3ddaeb5de268506"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "failed to refute: no import, property access, re-export or dynamic access of unset, omit, pullAt in 3 shipped files",
+          "evidenceRef": "refuter:sha256:30cb40841ccfa712ad6ac87e60e8f40f0ba3d304c833e409bb00ed93d2944d11"
+        },
+        {
+          "oracle": "tirion_refuter",
+          "kind": "model_judge",
+          "verdict": "reachable",
+          "detail": "refuted: target-app/src/label.ts:13: q.as is passed verbatim as lodash template's variable option. lodash 4.17.20 concatenates it unescaped into function(<variable>) and compiles it with Function (target-app/node_modules/lodash/lodash.js:14874-14894). The compiled function closes over the template import `_`, which is the full lodash object (lodash.js:14809-14810, 1757-1766). A request to /packages/label with name=api and as=`x){ _.unset({}, \"x\"); return \"ok\"; } //` therefore executes _.unset with attacker-chosen arguments and returns 200. The same variable breakout executes _.omit or _.pullAt. This is a runtime path from the HTTP entry point that the static scan and generated probe do not exercise.",
+          "evidenceRef": "tirion:session:sess_f7b527666674e09a"
+        },
+        {
+          "oracle": "sonar_taint",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "detail": "SonarQube reported no taint issues for guglxni_lucubra branch main",
+          "evidenceRef": "sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7"
+        }
+      ],
+      "leaf": 11,
+      "statementId": "lc-stmt:GHSA-xxjr-mmjv-4gpg:dcd6640",
+      "rank": 5,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0195",
+        "no model cost (fast path)",
+        "severity 6.9"
+      ]
+    }
+  ],
+  "skipped": [],
+  "treeHead": {
+    "size": 16,
+    "rootHash": "ea9059568092dcc546ff6c5dec980b55c55666d3e6e25a2d0d188874a3dddf59",
+    "timestamp": "2026-12-23T16:19:56.794Z"
+  },
+  "verify": {
+    "ok": true,
+    "failures": [],
+    "warnings": []
+  },
+  "vexFile": "vex/lucubra.openvex.json",
+  "vexctl": {
+    "ran": true,
+    "ok": true,
+    "detail": "vexctl v0.4 loaded all 5 statement(s) unchanged"
+  },
+  "grype": {
+    "ran": true,
+    "ok": true,
+    "detail": "grype: 3 active, 1 suppressed by the VEX feed",
+    "matches": [
+      "GHSA-35jh-r3h4-6jhm",
+      "GHSA-r5fr-rjxr-66jc",
+      "GHSA-xxjr-mmjv-4gpg"
+    ],
+    "suppressed": [
+      "GHSA-29mw-wpgm-hmr9"
+    ]
+  },
+  "budget": {
+    "capUsd": 6,
+    "spentUsd": 0.9996400000000001
+  },
+  "tirion": "provider:bedrock-2",
+  "fixes": [
+    {
+      "findingId": "GHSA-35jh-r3h4-6jhm",
+      "branch": "lc/GHSA-35jh-r3h4-6jhm/dcd6640",
+      "commit": "1bedc1477f09105e7385eb32a233e4c18d85cd12",
+      "passed": true,
+      "stoppedAt": null,
+      "ladder": [
+        {
+          "rung": "diff_policy",
+          "pass": true,
+          "detail": "diff policy clean",
+          "artifactSha256": "65c66c70a0e71eca81f7be1ef54a8986a9555e093dd00b5581b00fdfa85d7764"
+        },
+        {
+          "rung": "repro",
+          "pass": true,
+          "detail": "GHSA-35jh-r3h4-6jhm gone, no new advisories",
+          "artifactSha256": "62ee761f2dbbc12f208d892f355aa9d26c62d29044dd500034ee0cc398e7561d"
+        },
+        {
+          "rung": "suite",
+          "pass": true,
+          "detail": "9/9 passed",
+          "artifactSha256": "e96c3e5ce9d7ec879057189f57d79efd516a4fc6452fefbcd4c668b7e1b67d94"
+        },
+        {
+          "rung": "coverage",
+          "pass": true,
+          "detail": "changed-line coverage 0/0",
+          "artifactSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "rung": "gate",
+          "pass": true,
+          "detail": "quality gate passed; ready for a person to merge",
+          "artifactSha256": "c7e717905dde072d807b54104fb4c004f6eef55e0a2900a2cf019db663293d77"
+        }
+      ],
+      "pullRequest": 5,
+      "detail": "ladder passed through coverage on lc/GHSA-35jh-r3h4-6jhm/dcd6640; installed lodash@4.17.21; quality gate passed; ready for a person to merge; opened pull request 5; the new test fails on the old version",
+      "author": "tirion",
+      "tirionSession": "sess_d594c86882f3c0ec",
+      "tirionRuns": 1,
+      "tirionUsd": [
+        0.085966
+      ]
+    },
+    {
+      "findingId": "GHSA-r5fr-rjxr-66jc",
+      "branch": "lc/GHSA-r5fr-rjxr-66jc/dcd6640",
+      "commit": "23a2ef84c6598e2cc546df41941c177ebf9b89d7",
+      "passed": false,
+      "stoppedAt": "suite",
+      "ladder": [
+        {
+          "rung": "diff_policy",
+          "pass": true,
+          "detail": "diff policy clean",
+          "artifactSha256": "f443ed5820f8453b80c8d7521d2432991440e885765bd3e4a9090011d2421f92"
+        },
+        {
+          "rung": "repro",
+          "pass": true,
+          "detail": "GHSA-r5fr-rjxr-66jc gone, no new advisories",
+          "artifactSha256": "8f0f1b989fd06ed2eebd0a83b6d96e46a8e91c91946009bb456486973cdfa593"
+        },
+        {
+          "rung": "suite",
+          "pass": false,
+          "detail": "9/10 passed, 1 failed",
+          "artifactSha256": "309f1ed9f5915913b0215a55a203c09aee7c4e031ae4800bd311b0dd95f5af4f"
+        }
+      ],
+      "pullRequest": null,
+      "detail": "refused at suite: 9/10 passed, 1 failed; installed lodash@4.18.1; tried 4.18.0, 4.18.1",
+      "author": "tirion",
+      "tirionSession": "sess_0faa6c256809bc28",
+      "tirionRuns": 2,
+      "tirionUsd": [
+        0.146589,
+        0.100692
+      ]
+    },
+    {
+      "findingId": "GHSA-xxjr-mmjv-4gpg",
+      "branch": "lc/GHSA-xxjr-mmjv-4gpg/dcd6640",
+      "commit": "2277c5b055952a8fbf21acfe832ff6d68578bd74",
+      "passed": true,
+      "stoppedAt": null,
+      "ladder": [
+        {
+          "rung": "diff_policy",
+          "pass": true,
+          "detail": "diff policy clean",
+          "artifactSha256": "6156d3d32a8e1fa0d9e7a006c44b076563afea3f18ac9d0b24ac1471e4bbbc9b"
+        },
+        {
+          "rung": "repro",
+          "pass": true,
+          "detail": "GHSA-xxjr-mmjv-4gpg gone, no new advisories",
+          "artifactSha256": "f10a7843dafdcf38c8f11edc4f08ebf474fbfec09fdb688b335be399ddb2da2d"
+        },
+        {
+          "rung": "suite",
+          "pass": true,
+          "detail": "10/10 passed",
+          "artifactSha256": "34ccac46d591c632870bf107f1de36a8687b1ecdf4298b3c0b5b548531f7fc14"
+        },
+        {
+          "rung": "coverage",
+          "pass": true,
+          "detail": "changed-line coverage 0/0",
+          "artifactSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "rung": "gate",
+          "pass": true,
+          "detail": "quality gate passed; ready for a person to merge",
+          "artifactSha256": "c7e717905dde072d807b54104fb4c004f6eef55e0a2900a2cf019db663293d77"
+        }
+      ],
+      "pullRequest": 6,
+      "detail": "ladder passed through coverage on lc/GHSA-xxjr-mmjv-4gpg/dcd6640; installed lodash@4.18.1; tried 4.17.23, 4.18.1; quality gate passed; ready for a person to merge; opened pull request 6; the new test also passes on the old version, so it does not prove the fix",
+      "author": "tirion",
+      "tirionSession": "sess_1ca3f0f22ba172a5",
+      "tirionRuns": 2,
+      "tirionUsd": [
+        0.184883,
+        0.22967
+      ]
+    }
+  ],
+  "sonarTaint": {
+    "ran": true,
+    "detail": "queried SonarQube for 4 finding(s): 0 reachable, 4 unknown",
+    "verdicts": [
+      {
+        "findingId": "GHSA-35jh-r3h4-6jhm",
+        "verdict": {
+          "oracle": "sonar_taint",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "evidenceRef": "sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7",
+          "detail": "SonarQube reported no taint issues for guglxni_lucubra branch main",
+          "observedAt": "2026-12-23T16:07:36.534Z",
+          "baseSha": "dcd6640a34a9ee019c8aaefd3be8e63b067fb256"
+        }
+      },
+      {
+        "findingId": "GHSA-29mw-wpgm-hmr9",
+        "verdict": {
+          "oracle": "sonar_taint",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "evidenceRef": "sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7",
+          "detail": "SonarQube reported no taint issues for guglxni_lucubra branch main",
+          "observedAt": "2026-12-23T16:07:36.845Z",
+          "baseSha": "dcd6640a34a9ee019c8aaefd3be8e63b067fb256"
+        }
+      },
+      {
+        "findingId": "GHSA-r5fr-rjxr-66jc",
+        "verdict": {
+          "oracle": "sonar_taint",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "evidenceRef": "sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7",
+          "detail": "SonarQube reported no taint issues for guglxni_lucubra branch main",
+          "observedAt": "2026-12-23T16:07:37.060Z",
+          "baseSha": "dcd6640a34a9ee019c8aaefd3be8e63b067fb256"
+        }
+      },
+      {
+        "findingId": "GHSA-xxjr-mmjv-4gpg",
+        "verdict": {
+          "oracle": "sonar_taint",
+          "kind": "static_analysis",
+          "verdict": "unknown",
+          "evidenceRef": "sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7",
+          "detail": "SonarQube reported no taint issues for guglxni_lucubra branch main",
+          "observedAt": "2026-12-23T16:07:37.305Z",
+          "baseSha": "dcd6640a34a9ee019c8aaefd3be8e63b067fb256"
+        }
+      }
+    ]
+  },
+  "sonarGate": {
+    "ran": true,
+    "status": "OK",
+    "detail": "branch main: quality gate passed; 0 open issue(s)",
+    "openIssues": {}
+  },
+  "beliefs": {
+    "path": ".omega/beliefs.json",
+    "ok": true,
+    "detail": "rebuilt .omega/beliefs.json from the signed log (10 beliefs)"
+  }
+}

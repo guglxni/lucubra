@@ -15,13 +15,15 @@ Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hack
 
 **[Try it in your browser](https://yellow-bay-01ef3de0f.4.azurestaticapps.net)**: sort the seven alerts from our real unattended night, pull the plug, ask the Telegram bot, and check the signed log yourself. The site's source is in [site/](site/README.md).
 
+**[Play the morning edition](https://yellow-bay-01ef3de0f.4.azurestaticapps.net/morning.html)**: the morning report as a deck of alarm clocks. Snooze or get up, then see what the crew found. It uses real published nights, works on a phone and opens inside Telegram.
+
 **[Watch the demo film](https://youtu.be/w5bd-buveWs)** (3 minutes): Tirion building the project, the crew at work, and the pull-the-plug test.
 
 [![Demo film: 7 alerts, 2 are real](site/public/media/film.jpg)](https://youtu.be/w5bd-buveWs)
 
 ![Morning report from the unattended six-hour night: seven alerts, five noise, two real with tested fixes](docs/img/morning-report.png)
 
-> Status: working. The night runs end to end on the seeded target app. It ran unattended for six hours on 23 December: see the [run log](nights/2026-12-22-unattended/runs/2026-12-22.jsonl), the [report](nights/2026-12-22-unattended/report/2026-12-22.md) and [every published night](nights/README.md), including the one that failed. [What is built and what is not yet](#what-is-built-and-what-is-not-yet) lists every part, and [Tools used](#tools-used) says which tool built which files.
+> Status: working. The night runs end to end on the seeded target app. It ran unattended for six hours on 23 December: see the [run log](nights/2026-12-22-unattended/runs/2026-12-22.jsonl), the [report](nights/2026-12-22-unattended/report/2026-12-22.md) and [every published night](nights/README.md), including the one that failed. In a [shorter run that evening](nights/README.md), the demo app's code was changed on purpose: the next cycle withdrew three old answers, Tirion caught a path the other checks missed, and SonarQube passed two of its fixes. It has also run on [a project I did not write](nights/README.md#what-to-know-when-reading-them), json-server: 72 of 101 alerts cleared, 29 left undecided. [What is built and what is not yet](#what-is-built-and-what-is-not-yet) lists every part, and [Tools used](#tools-used) says which tool built which files.
 
 ---
 
@@ -129,6 +131,7 @@ A night can hand over on Telegram: the same report as the page, with what went w
 | --- | --- |
 | Scout, triage, fast path, KEV and EPSS ranking | Built; runs live with OSV-Scanner |
 | Tracer (Jelly 0.13.0), probe (generated Vitest), static refuter | Built and tested on the target app |
+| Probe for a whole server (`src/probe/http.ts`), for projects that are not laid out like the demo app | Built in Claude Code; run live on json-server 0.17.4 on 23 Dec with 3,000 web requests. CommonJS servers only. Risky functions are listed by hand for `lodash`, `semver` and `minimist`; every other advisory stays undecided |
 | Tirion refuter | Built; read only, runs when Tirion is signed in (`--tirion auto`) |
 | Omega promotion contract and durable night (`runOmegaDurableTaskEpoch`, `SqliteDurableRunStore`) | Built; plug-test passes |
 | OpenVEX feed, signed in-toto statements, Merkle log, verify | Built; vexctl v0.4.4 loads the feed |
@@ -138,7 +141,10 @@ A night can hand over on Telegram: the same report as the page, with what went w
 | Belief memory on Omega's `FileMemoryStore`, rebuilt from the signed log; `asof` | Built and tested |
 | SonarQube taint oracle | Built; runs live. On the seeded app it has found no taint flow into a vulnerable call, so it answers "unknown" and never counts as proof |
 | SonarQube webhook trigger (`serve`) | Built and tested locally with signed requests; plain `node:http`, because the published Omega packages do not export their webhook registry |
-| Morning report on Telegram, with a voice note, and a read-only bot (`telegram`) | Built by Tirion, finished in Claude Code. On 23 Dec a finished night was sent to a real phone by hand, text and voice note. The bot's buttons were tried on that phone too. Sending at the end of a night has unit tests only |
+| Morning report on Telegram, with a voice note, and a read-only bot (`telegram`) | Built by Tirion, finished in Claude Code. On 23 Dec a finished night was sent to a real phone by hand, text and voice note. The bot's buttons were tried on that phone too. That evening the code change run sent its own report when it ended ([run log](nights/2026-12-23-code-change/runs/2026-12-23.jsonl)) |
+| The morning edition, a Telegram Mini App and web page (`site/public/morning.html`) | Built in Claude Code. It shows published nights only, so a new night does not appear in it by itself. `telegram send` and `telegram listen` add its button with `--app <url>`; Tirion wrote that part |
+| "Answers that changed" and "Where the crew disagreed" in the report and the bot (`/changed`) | Built by Tirion, finished in Claude Code |
+| Stale answers withdrawn when the code changes | Built; run live on 23 Dec, with a risky route added on purpose while the night ran. Three `not_affected` answers were withdrawn and became `affected`. A `fixed` statement after the merge is not built: the alert drops out of the report, but the feed keeps the last answer |
 | Mutation rung (Stryker) | Built, not wired into the night |
 | Omega debate society, Learner, critic rung | Not built |
 

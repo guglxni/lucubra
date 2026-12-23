@@ -4,6 +4,7 @@ Live at https://yellow-bay-01ef3de0f.4.azurestaticapps.net. It is separate from 
 
 What is real on it, and what is not:
 
+- `morning.html` is the morning edition: a published night as a deck of cards. It also opens inside Telegram as a Mini App. Telegram's own script loads only there, and the page reads nothing about the reader. The advisory titles and the "tested afterwards" note are written by hand in `build-data.ts`; the rest comes from the night's files.
 - The seven alerts, their evidence, the bot's replies and the signed log come from the [unattended night](../nights/2026-12-22-unattended/report/2026-12-22.md). `build-data.ts` makes them with Lucubra's own code.
 - The log check runs in your browser: Ed25519 signatures, then the RFC 9162 Merkle root ([src/log.js](src/log.js)). The "hide a real alert" button changes one entry in your browser only.
 - "Pull the plug" is a replay of the steps, sped up. For the real thing, run `node bin/lucubra.ts plug-test`.

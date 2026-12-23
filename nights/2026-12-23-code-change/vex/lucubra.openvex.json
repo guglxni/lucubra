@@ -1,0 +1,129 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/guglxni/lucubra/blob/main/vex/lucubra.openvex.json#2026-12-23",
+  "author": "Lucubra <lucubra@users.noreply.github.com>",
+  "timestamp": "2026-12-23T16:19:56.795Z",
+  "version": 2,
+  "statements": [
+    {
+      "@id": "lc-stmt:GHSA-35jh-r3h4-6jhm:dcd6640",
+      "vulnerability": {
+        "name": "GHSA-35jh-r3h4-6jhm",
+        "aliases": [
+          "CVE-2021-23337"
+        ]
+      },
+      "timestamp": "2026-12-23T16:07:36.534Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@dcd6640",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "affected",
+      "action_statement": "Upgrade lodash to 4.17.21 or later. quorum not met: refuted by jelly, probe, refuter (a decisive failure vetoes the quorum)",
+      "action_statement_timestamp": "2026-12-23T16:07:36.534Z",
+      "status_notes": "evidence: jelly:sha256:80985d7dc90e82e5ead1665ef651ef0d209fa209a08882ffe7ce6a3a404b9ab9, probe:sha256:fbebab4b803df171ca33a218beba6b327d739bb2dc4ee9e980fc66d6498e4839, refuter:sha256:a502a5bfe04ce966e90e0fb3d7c24619d7f26793575cba4362e9c052a6d72589, sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7; receipt leaf 000005; supersedes lc-stmt:GHSA-35jh-r3h4-6jhm:4c06811"
+    },
+    {
+      "@id": "lc-stmt:GHSA-29mw-wpgm-hmr9:dcd6640",
+      "vulnerability": {
+        "name": "GHSA-29mw-wpgm-hmr9",
+        "aliases": [
+          "CVE-2020-28500"
+        ]
+      },
+      "timestamp": "2026-12-23T16:07:53.729Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@dcd6640",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The app never calls lodash.toNumber, lodash.trim, lodash.trimEnd: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 828 generated calls across every route; refuter says failed to refute: no import, property access, re-export or dynamic access of toNumber, trim, trimEnd in 3 shipped files; tirion_refuter says answer not in the expected shape: no JSON object in the last message.",
+      "status_notes": "evidence: jelly:sha256:80985d7dc90e82e5ead1665ef651ef0d209fa209a08882ffe7ce6a3a404b9ab9, probe:sha256:76ab1dbf614f544a6225b39f5465dae434476d20dbb8794dfdd40c95c091b226, refuter:sha256:30cb40841ccfa712ad6ac87e60e8f40f0ba3d304c833e409bb00ed93d2944d11, tirion:refuter:unparsed, sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7; receipt leaf 000007; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-xvch-5gv4-984h:dcd6640",
+      "vulnerability": {
+        "name": "GHSA-xvch-5gv4-984h",
+        "aliases": [
+          "CVE-2021-44906"
+        ]
+      },
+      "timestamp": "2026-12-23T16:07:33.883Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@dcd6640",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/minimist@1.2.5"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "minimist@1.2.5 is only in the dev dependency group of target-app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: target-app/package-lock.json#sha256:98c52a4bdc8451b8c2c73d8f3d5260db07411de3cda6f8b9b75596502242232c; receipt leaf 000008; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-r5fr-rjxr-66jc:dcd6640",
+      "vulnerability": {
+        "name": "GHSA-r5fr-rjxr-66jc",
+        "aliases": [
+          "CVE-2026-4800"
+        ]
+      },
+      "timestamp": "2026-12-23T16:07:37.060Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@dcd6640",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "affected",
+      "action_statement": "Upgrade lodash to 4.18.0 or later. quorum not met: refuted by jelly, probe, refuter (a decisive failure vetoes the quorum)",
+      "action_statement_timestamp": "2026-12-23T16:07:37.060Z",
+      "status_notes": "evidence: jelly:sha256:80985d7dc90e82e5ead1665ef651ef0d209fa209a08882ffe7ce6a3a404b9ab9, probe:sha256:d84a0058b0a3c146d363f7a1c81a7074f9600e5ed2cc677e123aa6559b7327f1, refuter:sha256:a502a5bfe04ce966e90e0fb3d7c24619d7f26793575cba4362e9c052a6d72589, sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7; receipt leaf 000009; supersedes lc-stmt:GHSA-r5fr-rjxr-66jc:4c06811"
+    },
+    {
+      "@id": "lc-stmt:GHSA-xxjr-mmjv-4gpg:dcd6640",
+      "vulnerability": {
+        "name": "GHSA-xxjr-mmjv-4gpg",
+        "aliases": [
+          "CVE-2025-13465"
+        ]
+      },
+      "timestamp": "2026-12-23T16:10:21.025Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@dcd6640",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "affected",
+      "action_statement": "Upgrade lodash to 4.17.23 or later. quorum not met: refuted by tirion_refuter (a decisive failure vetoes the quorum)",
+      "action_statement_timestamp": "2026-12-23T16:10:21.025Z",
+      "status_notes": "evidence: jelly:sha256:80985d7dc90e82e5ead1665ef651ef0d209fa209a08882ffe7ce6a3a404b9ab9, probe:sha256:b21ba81c57c2dfd897da8cd983dfa593e8e4a605c45c7d9fd3ddaeb5de268506, refuter:sha256:30cb40841ccfa712ad6ac87e60e8f40f0ba3d304c833e409bb00ed93d2944d11, tirion:session:sess_f7b527666674e09a, sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7; receipt leaf 000011; supersedes lc-stmt:GHSA-xxjr-mmjv-4gpg:4c06811"
+    }
+  ]
+}

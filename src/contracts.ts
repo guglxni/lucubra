@@ -153,6 +153,7 @@ export const TelegramUpdateList = z.array(TelegramUpdate);
 export const TelegramInlineKeyboardButton = z.union([
   z.object({ text: z.string().min(1), callback_data: z.string().min(1).max(64) }).passthrough(),
   z.object({ text: z.string().min(1), url: z.string().min(1) }).passthrough(),
+  z.object({ text: z.string().min(1), web_app: z.object({ url: z.url() }).passthrough() }).passthrough(),
 ]);
 
 export const TelegramInlineKeyboardMarkup = z

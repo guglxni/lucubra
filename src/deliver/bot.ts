@@ -6,7 +6,7 @@
 import type { VerifyReport } from "../audit/verify.ts";
 import type { TelegramChatId, TelegramInlineKeyboardMarkup, TelegramUpdate } from "../contracts.ts";
 import type { NightSummary } from "../night.ts";
-import { needsItems, wrongItems } from "../report/morning.ts";
+import { changedItems, disagreementItems, needsItems, wrongItems } from "../report/morning.ts";
 import type { ShiftFacts } from "../report/shift.ts";
 import {
   escapeHtml,
@@ -52,7 +52,7 @@ export interface ListenOptions {
 const HELP = [
   "<b>Lucubra</b>",
   "I send the morning report and answer read-only questions about it.",
-  "Try /report, /needs, /wrong, /slept, /why &lt;advisory id or CVE alias&gt;, or /verify.",
+  "Try /report, /needs, /wrong, /slept, /why &lt;advisory id or CVE alias&gt;, /changed, or /verify.",
   "I cannot merge, run or change anything.",
 ].join("\n");
 
@@ -126,6 +126,18 @@ function pack(title: string, lines: string[]): string[] {
 
 function section(title: string, lines: string[], empty: string): string[] {
   return pack(title, lines.length > 0 ? lines : [empty]);
+}
+
+function changedAnswer(summary: NightSummary, shift: ShiftFacts | null, options: AnswerOptions): string[] {
+  const changed = changedItems(summary, shift, options.timeZone);
+  const disagreements = disagreementItems(summary);
+  if (changed.length === 0 && disagreements.length === 0) {
+    return ["No answer changed, and nobody disagreed."];
+  }
+  const messages: string[] = [];
+  if (changed.length > 0) messages.push(...section("Answers that changed", changed, ""));
+  if (disagreements.length > 0) messages.push(...section("Where the crew disagreed", disagreements, ""));
+  return messages;
 }
 
 function whyOne(summary: NightSummary, query: string): string[] {
@@ -222,6 +234,8 @@ export function answer(
       return section("What went wrong", wrongItems(summary, shift, options.timeZone), "Nothing went wrong.");
     case "slept":
       return section("What we let you sleep through", sleepLinesForChat(summary), "No findings were cleared as not affected.");
+    case "changed":
+      return changedAnswer(summary, shift, options);
     case "why":
       return argument === "" ? whyAll(summary) : whyOne(summary, argument);
     case "verify":

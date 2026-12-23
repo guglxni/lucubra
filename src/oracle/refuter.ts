@@ -113,7 +113,8 @@ export function refuteStatic(targetDir: string, scanDirs: readonly string[], pkg
               hits.push({ file: rel, line: i + 1, why: ep === "default" ? `calls ${b}() from ${pkg}` : `uses ${b}.${ep}` });
             }
           }
-          if (new RegExp(`\\b${esc(b)}\\s*\\[(?!\\s*["'](\\w+)["']\\s*\\])`).test(ln)) hits.push({ file: rel, line: i + 1, why: `dynamic property access on ${b}, which cannot be ruled out` });
+          // A number is never a function name: `argv._[0]` is an argument list, not the library.
+          if (new RegExp(`\\b${esc(b)}\\s*\\[(?!\\s*(?:["']\\w+["']|\\d+)\\s*\\])`).test(ln)) hits.push({ file: rel, line: i + 1, why: `dynamic property access on ${b}, which cannot be ruled out` });
           for (const ep of entryPoints) if (new RegExp(`\\b${esc(b)}\\s*\\[\\s*["']${esc(ep)}["']\\s*\\]`).test(ln)) hits.push({ file: rel, line: i + 1, why: `uses ${b}["${ep}"]` });
           if (new RegExp(`(?:Object\\.(?:values|entries|keys)|\\.\\.\\.)\\s*\\(?\\s*${esc(b)}\\b`).test(ln)) hits.push({ file: rel, line: i + 1, why: `iterates over ${b}, which cannot be ruled out` });
         });

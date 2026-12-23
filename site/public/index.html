@@ -33,7 +33,7 @@
   <div class="hero-copy">
     <h1><span>Sleep through the noise.</span> <span>Wake up to the proof.</span></h1>
     <p>Lucubra is an AI crew that works through your security alerts overnight, proves which ones matter, and signs the proof.</p>
-    <div class="actions"><a class="button" href="#alerts">Try a real night</a><a class="button quiet" href="#film">Watch the film</a></div>
+    <div class="actions"><a class="button" href="#alerts">Try a real night</a><a class="button quiet" href="/morning.html">Play the morning report</a><a class="button quiet" href="#film">Watch the film</a></div>
   </div>
   <button class="lamp" type="button" aria-pressed="true">Put out the lamp</button>
 </section>
@@ -86,6 +86,18 @@
     <div class="chat-buttons" id="chat-buttons"></div>
     <form id="ask"><label for="ask-text" class="hidden">Message</label><input id="ask-text" name="ask" autocomplete="off" placeholder="/why CVE-2021-44906"><button class="button" type="submit">Send</button></form>
   </div>
+  <div class="phone-copy mini-copy" id="mini-app">
+    <h3>Or play it: the morning edition.</h3>
+    <p>The bot also opens a Telegram Mini App. Every alert is a ringing alarm clock, and you choose: snooze it, or get up. Then you see what the crew found.</p>
+    <ul>
+      <li><b>Your call against theirs.</b> At the end you see how many you got right.</li>
+      <li><b>What changed overnight.</b> Which answers were withdrawn, who disagreed, and what needs you.</li>
+      <li><b>Check it yourself.</b> One tap checks the signed log on your phone.</li>
+    </ul>
+    <p class="small">In Telegram, tap “Morning edition” beside the message box. My bot is paired with my phone, so here is the same app, running in this page.</p>
+    <div class="actions" style="margin-top: 24px"><a class="button" href="/morning.html">Open it full screen</a></div>
+  </div>
+  <iframe class="mini-frame" src="/morning.html" title="The morning edition, running in the page" loading="lazy"></iframe>
 </section>
 
 <div class="paper">
@@ -110,9 +122,11 @@
 <section class="nights" id="nights" aria-labelledby="nights-title">
   <h2 id="nights-title">One night failed. We published that too.</h2>
   <div class="night-list">
+    <a href="/nights/2026-12-23-json-server.html"><strong>Someone else’s project</strong><span>I ran it on json-server, which I did not write. Of 101 alerts it cleared 72 and left 29 undecided. It sent the real server 3,000 requests to check the two in lodash.</span><em>Read the report</em></a>
     <a href="/nights/2026-12-22-first-try.html"><strong>The first try</strong><span>It failed four times, because git wanted a passphrase at 1 AM and nobody was there to type it. It finished once a person stepped in.</span><em>Read the report</em></a>
     <a href="/nights/2026-12-22-unattended.html"><strong>The unattended night</strong><span>Six hours with nobody at the keyboard and no failed cycles. The first cycle did the work. The rest found nothing new.</span><em>Read the report</em></a>
     <a href="/nights/2026-12-23-pull-requests.html"><strong>The pull request night</strong><span>Tirion wrote two upgrades with tests. SonarQube passed both. A person merged one, because Lucubra never merges.</span><em>Read the report</em></a>
+    <a href="/nights/2026-12-23-code-change.html"><strong>The night the code changed</strong><span>I added a risky route on purpose, part-way through a shorter run. The crew withdrew three of its own answers. Tirion caught one that every other check had missed.</span><em>Read the report</em></a>
   </div>
 </section>
 </div>
