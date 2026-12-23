@@ -1,12 +1,13 @@
 import { performance } from "node:perf_hooks";
 import { describe, expect, it } from "vitest";
+import _ from "lodash";
 import { handle } from "../src/routes.ts";
 
 // GHSA-xxjr-mmjv-4gpg (CVE-2025-13465) regression for the lodash upgrade.
-// No route calls the advisory's unset/omit/pullAt path, but the label route does
-// pass caller input to _.template. On lodash 4.17.20 a hostile `as` is compiled
-// into the generated function instead of rejected, so this test fails there and
-// pins correct, fast behavior on 4.17.23.
+// The app's caller-controlled lodash sink is GET /packages/label, which passes
+// `as` to _.template. On lodash 4.17.23 the compiler still accepts code in
+// options.imports keys, the template injection fixed in 4.18.0, so the route
+// and the template sink are both exercised.
 describe("GHSA-xxjr-mmjv-4gpg", () => {
   it("refuses a hostile template variable correctly and quickly", () => {
     const hostile = 'pkg) { return "pwned"; } function dummy(';
@@ -16,5 +17,10 @@ describe("GHSA-xxjr-mmjv-4gpg", () => {
 
     expect(reply).toEqual({ status: 400, body: { error: "unknown template variable" } });
     expect(elapsed).toBeLessThan(1_000);
+  });
+
+  it("rejects code hidden in a template imports key", () => {
+    const imports = { 'x){return "pwned";}/*': 1 };
+    expect(() => _.template("<%= value %>", { imports })).toThrow();
   });
 });
