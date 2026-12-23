@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 import { loadPublicKey } from "../src/audit/dsse.ts";
 import { verifyLog } from "../src/audit/verify.ts";
 import { asofCommand, nightCommand, plugTestCommand, reportCommand, serveCommand } from "../src/cli/commands.ts";
+import { approvalsCommand } from "../src/cli/approvals.ts";
 import { telegramCommand } from "../src/cli/telegram.ts";
 import { confinePath } from "../src/util/safe-path.ts";
 
@@ -47,6 +48,8 @@ commands:
   telegram pair a bot, deliver a finished night, or answer read-only questions
            setup [--voice] | send --root <path> --date <YYYY-MM-DD> [--no-voice]
            listen --root <path> [--date <YYYY-MM-DD>]
+  approvals review the merge inbox, or approve one exact pull request at a terminal
+           list | approve <id> | reject <id> --reason <text> --root <path>
   plug-test kill a night with SIGKILL mid-step, restart it, check nothing was duplicated
            --root <path> --key <path> --osv-json <file> --offline --step <id> (default: record)
 `;
@@ -103,6 +106,8 @@ async function main(argv: string[]): Promise<number> {
       return serveCommand(rest);
     case "telegram":
       return telegramCommand(rest);
+    case "approvals":
+      return approvalsCommand(rest);
     case undefined:
     case "help":
     case "--help":
