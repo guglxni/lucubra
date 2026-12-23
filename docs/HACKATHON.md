@@ -40,7 +40,7 @@ For the top finalists the judges run the pull-the-plug test themselves: `node bi
 
 | Prize | What is judged | Our entry |
 | --- | --- | --- |
-| Best Morning Report | Clear, useful, honest about what went wrong, fun to read; shown in the demo | `report/<date>.html`, `.md` and a short `.txt` |
+| Best Morning Report | Clear, useful, honest about what went wrong, fun to read; shown in the demo | `report/<date>.html`, `.md`, a short `.txt`, and the same report on Telegram with a voice note |
 | Best social media post | One post on X and one on LinkedIn, both saying it is for the Night Shift hackathon and tagging all three; links go in the submission, posts up before the deadline | A person posts. X: @SonarSource, @FutureAGI_, @WeMakeDevs. LinkedIn: Sonar, Future AGI, WeMakeDevs |
 | HomeView draw | Omega starred on GitHub before the deadline | A person stars it |
 

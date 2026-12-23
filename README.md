@@ -91,6 +91,11 @@ node bin/lucubra.ts verify --dir . --key keys/lucubra.pub
 # morning report, rebuilt from the night's summary
 node bin/lucubra.ts report
 
+# the report on your phone: pair a Telegram bot once, then each night sends itself
+node bin/lucubra.ts telegram setup            # --voice adds or changes only the ElevenLabs key
+node bin/lucubra.ts telegram send --date 2026-12-22
+node bin/lucubra.ts telegram listen
+
 # what did we believe about an advisory at a past moment, and every answer since
 node bin/lucubra.ts asof --id GHSA-35jh-r3h4-6jhm --at 2026-12-22T20:00:00Z
 node bin/lucubra.ts asof --id GHSA-35jh-r3h4-6jhm --history
@@ -107,6 +112,12 @@ The published feed says "not affected" about this app only. Grype 0.124 matches 
 
 On the seeded target app a night answers: the four lodash advisories are not affected (only `get` is used; Jelly, the probe and the refuter agree), semver's two range ReDoS advisories are affected (a route passes the caller's range to `satisfies`) and each gets an upgrade branch through the ladder, and minimist is not affected because it is dev-only. See [target-app/GROUND_TRUTH.md](target-app/GROUND_TRUTH.md).
 
+### The report on your phone
+
+A night can hand over on Telegram: the same report as the page, with what went wrong in it, and an optional voice note: a spoken summary of about ten seconds, not a reading of the whole report. Create a bot with [@BotFather](https://t.me/BotFather), run `telegram setup`, type the token (it is not shown) and send the bot the six-digit code. After that every online night delivers its own report; `--telegram off` stops it. A second run for the same night edits the message instead of sending another.
+
+`telegram listen` lets you ask about the night: `/needs`, `/wrong`, `/slept`, `/why <advisory>`, `/verify`. The bot answers only the chat you paired and can only read. It cannot merge, run or change anything. The token stays in `~/.lucubra/telegram.json`, readable by you alone. If Telegram is down, the night still finishes and the run log says the delivery failed.
+
 ### What is built and what is not yet
 
 | Part | State |
@@ -122,6 +133,7 @@ On the seeded target app a night answers: the four lodash advisories are not aff
 | Belief memory on Omega's `FileMemoryStore`, rebuilt from the signed log; `asof` | Built and tested |
 | SonarQube taint oracle | Built; runs live. On the seeded app it has found no taint flow into a vulnerable call, so it answers "unknown" and never counts as proof |
 | SonarQube webhook trigger (`serve`) | Built and tested locally with signed requests; plain `node:http`, because the published Omega packages do not export their webhook registry |
+| Morning report on Telegram, with a voice note, and a read-only bot (`telegram`) | Built by Tirion, finished in Claude Code. On 23 Dec a finished night was sent to a real phone by hand, text and voice note. Sending at the end of a night and the bot's answers have unit tests only |
 | Mutation rung (Stryker) | Built, not wired into the night |
 | Omega debate society, Learner, critic rung | Not built |
 
@@ -143,9 +155,14 @@ Other tools and AI tools (the hackathon asks that every one be listed here; add 
 | [colinhacks/zod](https://github.com/colinhacks/zod) | Hand-off contracts between crew roles | MIT |
 | [SonarSource/sonarqube-mcp-server](https://github.com/SonarSource/sonarqube-mcp-server) | SonarQube tools for the crew | see repo |
 | [steven1518/vex-bench](https://github.com/steven1518/vex-bench) | Calibration night benchmark | MIT |
+| [Telegram Bot API](https://core.telegram.org/bots/api) | Delivers the morning report and answers questions about it, called with plain `fetch` | service |
 | [HyperFrames](https://github.com/heygen-com/hyperframes) and [GSAP](https://gsap.com) | Demo video only: turns an HTML page into the film | see each project |
+| [Blender](https://www.blender.org) 5.3 (Eevee) and [Rapier](https://github.com/dimforge/rapier.js) | Demo video only: the miniature 3D world, written as Python scripts; Rapier works out how the 425 beads bounce | GPL-3.0; Apache-2.0 |
+| [Three.js](https://github.com/mrdoob/three.js) and [LYGIA](https://github.com/patriciogonzalezvivo/lygia) | Demo video only: the morning window light behind the proof scenes | MIT; Prosperity 3.0 (non-commercial, with a 30-day trial) |
+| [Tone.js](https://github.com/Tonejs/Tone.js) and the [Salamander piano samples](https://github.com/Tonejs/audio) by Alexander Holm | Demo video only: plays the score we wrote for the film | MIT; CC BY 3.0 |
+| [LottieFiles motion-design-skill](https://github.com/LottieFiles/motion-design-skill), [iart-ai motion-skills](https://github.com/iart-ai/motion-skills), blender-skills | Demo video only: guides Claude Code followed for timing, easing and 3D lighting | see each project |
 | [asciinema](https://github.com/asciinema/asciinema), [agg](https://github.com/asciinema/agg), [FFmpeg](https://ffmpeg.org) | Demo video only: terminal recordings, cutting and sound mix | see each project |
-| [ElevenLabs](https://elevenlabs.io) | Demo video only: AI voice (the stock voice "George") and sound effects, through its MCP server. The music is made by our own script | service, free plan |
+| [ElevenLabs](https://elevenlabs.io) | Demo video: AI voices (stock voices) and sound effects, through its MCP server. Also reads the optional voice note of the morning report, when you give it a key | service, free plan |
 | AI tools | Claude (Anthropic) researched and wrote this documentation suite. Tirion was not signed in on any machine before 22 Dec 2026, so the first part of the code was built outside Tirion, in Claude Code cloud sessions: on 18 Dec `src/contracts.ts`, `src/audit/`, `src/scout/`, `src/triage/`, `src/verify/`, `src/vex/`; on 22 Dec `target-app/`, `src/oracle/`, `src/probe/`, `src/tirion/`, `src/fixer/`, `src/night.ts`, `src/report/`, `src/budget.ts`, `src/cli/`, `scripts/` and their tests. From the evening of 22 Dec, Tirion (model: Amazon Ergo 1.0 on Bedrock) built `src/scout/sonar.ts`, `src/oracle/sonar-taint.ts`, `src/trigger/`, `src/memory/beliefs.ts`, the `asof` and `serve` commands, the Grype view, the read-only refuter mode, the probe's self-check, the fixer's follow-up versions and their tests, from written tasks; Claude Code wrote the tasks, reviewed and tested the results, corrected them and merged them. On 23 Dec Tirion also built the path and tool-lookup hardening, the Tirion fixer and the morning report. Each of those commits names its Tirion session. Counted by `git blame` on 23 Dec, a little over half of the lines in `src/`, `bin/`, `scripts/` and `test/` come from commits built by Tirion, and the rest from Claude Code. At run time Tirion is part of the crew (the refuter and the fixer, through `tirion -p ... --format result-json`) once it is signed in; the model provider is named in the `runs/` logs. | n/a |
 
 ## License
