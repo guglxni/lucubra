@@ -9,6 +9,9 @@ const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, calm ? Math.min(ms, 60) : ms));
 
+/** Runs a click's follow-up work. A failure is logged and the page stays usable. */
+const start = (work) => work.catch((error) => console.error("Lucubra site:", error));
+
 function make(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
@@ -141,7 +144,7 @@ function setUpAlerts(alerts) {
     sound.play("slide", 0.6, picked.has(alert) ? 1 : 0.8);
     if (picked.size === 1) say.textContent = "One picked. Which is the other?";
     if (picked.size === 0) say.textContent = opening;
-    if (picked.size === 2) answer();
+    if (picked.size === 2) start(answer());
   }
 
   async function answer() {
@@ -168,7 +171,7 @@ function setUpAlerts(alerts) {
     if (right === 2) sound.play("chime", 0.5);
   }
 
-  reveal.addEventListener("click", answer);
+  reveal.addEventListener("click", () => start(answer()));
   again.addEventListener("click", () => {
     round += 1;
     answered = false;
@@ -278,13 +281,13 @@ function setUpPlug() {
     sound.play("powerup", 0.6);
     say.textContent = `Omega carries on from the last finished step. ${STEPS[done][0]} starts over, and the ${done} before it ${done === 1 ? "stays" : "stay"} done.`;
     if (!calm) gsap.from(rows.slice(0, done).map(({ row }) => row), { x: -12, duration: 0.4, ease: "power3.out", stagger: 0.03, clearProps: "transform" });
-    work();
+    start(work());
   }
   function reset() {
     done = 0;
     rows.forEach((_, index) => mark(index, "", "waiting"));
     say.textContent = "Pull the plug at any moment.";
-    work();
+    start(work());
   }
   button.addEventListener("click", () => {
     if (mode === "running") kill();
@@ -312,7 +315,10 @@ function voiceNote() {
   });
   const button = make("button", { type: "button", ariaLabel: "Play the voice note" });
   const note = make("div", { className: "message voice" }, button, make("div", { className: "wave" }, ...bars), make("span", { textContent: "0:08" }));
-  button.addEventListener("click", () => (audio.paused ? audio.play() : audio.pause()));
+  button.addEventListener("click", () => {
+    if (audio.paused) start(audio.play());
+    else audio.pause();
+  });
   const follow = () => {
     note.classList.toggle("playing", !audio.paused);
     button.ariaLabel = audio.paused ? "Play the voice note" : "Pause the voice note";
@@ -327,6 +333,7 @@ function voiceNote() {
 
 function setUpBot({ replies, buttons, alerts }) {
   const list = $("#messages");
+  list.tabIndex = 0; // so the keyboard can scroll it
   const names = new Map(alerts.flatMap((alert) => [[alert.id.toUpperCase(), alert.id], [alert.cve.toUpperCase(), alert.id]]));
   const add = (node) => {
     list.append(node);
@@ -350,13 +357,13 @@ function setUpBot({ replies, buttons, alerts }) {
   }
   for (const { text, command } of buttons) {
     const button = make("button", { type: "button", textContent: text });
-    button.addEventListener("click", () => send(command, text));
+    button.addEventListener("click", () => start(send(command, text)));
     $("#chat-buttons").append(button);
   }
   $("#ask").addEventListener("submit", (event) => {
     event.preventDefault();
     const field = $("#ask-text");
-    send(field.value.trim() || field.placeholder);
+    start(send(field.value.trim() || field.placeholder));
     field.value = "";
   });
   say(replies.report[0]);
@@ -464,7 +471,7 @@ function setUpLog(log) {
     }
     check.disabled = cheat.disabled = false;
   }
-  check.addEventListener("click", run);
+  check.addEventListener("click", () => start(run()));
   cheat.addEventListener("click", async () => {
     cheated = !cheated;
     leaves[target] = cheated ? tamper(honest, '"decision":"affected"', '"decision":"not_affected"') : honest;
@@ -475,7 +482,7 @@ function setUpLog(log) {
     say(cheated ? "You changed one real alert to “not affected”. The signature is the old one. Now check the log." : "Back to the real log. Check it again.");
   });
   drawEntries();
-  drawTree().then(showRoot);
+  start(drawTree().then(showRoot));
 }
 
 /* ---------- small things ---------- */
@@ -497,11 +504,12 @@ function setUpPage() {
   toggle.addEventListener("click", () => {
     sound.setSound(!sound.isOn());
     label();
-    sound.wake();
+    start(sound.wake());
   });
   label();
-  addEventListener("pointerdown", sound.wake, { passive: true });
-  addEventListener("keydown", sound.wake);
+  const wake = () => start(sound.wake());
+  addEventListener("pointerdown", wake, { passive: true });
+  addEventListener("keydown", wake);
   $(".lamp").addEventListener("click", () => setLamp(!lampOn));
   $("#copy").addEventListener("click", async () => {
     const button = $("#copy");
@@ -529,7 +537,7 @@ function setUpPage() {
 setUpPage();
 setUpSteps();
 setUpPlug();
-startWorld();
+start(startWorld());
 const response = await fetch("/data.json");
 const data = await response.json();
 setUpAlerts(data.alerts);

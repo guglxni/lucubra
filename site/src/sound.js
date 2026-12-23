@@ -79,6 +79,6 @@ export function setSound(next) {
 
 document.addEventListener("visibilitychange", () => {
   if (!context) return;
-  if (document.hidden) context.suspend();
-  else if (on) context.resume();
+  const change = document.hidden ? context.suspend() : on && context.resume();
+  Promise.resolve(change).catch((error) => console.error("Lucubra site:", error));
 });

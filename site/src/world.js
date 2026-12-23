@@ -196,7 +196,7 @@ export async function createWorld(canvas, { calm, onPoke }) {
   const flameInner = new MeshBasicMaterial({ name: "core", color: "#fff0b8", toneMapped: false });
   model.traverse((node) => {
     if (!node.isMesh) return;
-    const name = node.material.name.replace(/[.\d]+$/, "");
+    const name = node.material.name.replace(/\d/g, "");
     node.material = materials.get(name) ?? special[name] ?? { glass, flame: flameOuter, core: flameInner }[name] ?? materials.get("cream");
   });
   const find = (name) => model.getObjectByName(name);
