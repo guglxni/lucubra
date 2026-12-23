@@ -17,6 +17,6 @@ The rules ask the video to show three things: building with Tirion, the agents r
 
 A story worth a sentence if there is room: in a rehearsal, Tirion as refuter found an attack path through a template that a lodash all-clear had missed. Following that up showed our own probe had been blind to every lodash call. We fixed the probe, and it must now prove it can see before its answer counts.
 
-Only if it has really happened before recording: a fix pull request with the SonarQube gate result on it. Do not say it otherwise.
+Worth showing in the 1:05 beat: pull requests [#2](https://github.com/guglxni/lucubra/pull/2) and [#3](https://github.com/guglxni/lucubra/pull/3), written by Tirion in a short night on 23 Dec, each with its SonarQube result. They come from that short night, not from the long run, so say so. Keep both unmerged until the video is recorded: merging them removes the vulnerable semver the demo is about.
 
 Prep checklist: `npm ci --ignore-scripts` and `npm run setup:target` done; key loaded, and never on screen; Grype database updated; notifications off; font 18 pt or larger; one take per beat, cut together; total length under 3:00.

@@ -113,8 +113,8 @@ On the seeded target app a night answers: the four lodash advisories are not aff
 | Tirion refuter | Built; read only, runs when Tirion is signed in (`--tirion auto`) |
 | Omega promotion contract and durable night (`runOmegaDurableTaskEpoch`, `SqliteDurableRunStore`) | Built; plug-test passes |
 | OpenVEX feed, signed in-toto statements, Merkle log, verify | Built; vexctl v0.4.4 loads the feed |
-| Tirion fixer, ladder rungs 1 to 4 | Built; in a short real night on 23 Dec Tirion wrote both semver upgrades and their tests |
-| SonarQube gate on fix pull requests (`--fix pr`) | Built and tested with recorded responses; not yet run on a live pull request |
+| Tirion fixer, ladder rungs 1 to 4 | Built; in short real nights on 23 Dec Tirion wrote both semver upgrades and their tests |
+| SonarQube gate on fix pull requests (`--fix pr`) | Built; run live on 23 Dec. Tirion wrote [#2](https://github.com/guglxni/lucubra/pull/2) and [#3](https://github.com/guglxni/lucubra/pull/3), the gate passed both, and Lucubra left the merge to a person |
 | SonarQube gate on `main`, read at the start of each night | Built; runs live |
 | Belief memory on Omega's `FileMemoryStore`, rebuilt from the signed log; `asof` | Built and tested |
 | SonarQube taint oracle | Built; runs live. On the seeded app it has found no taint flow into a vulnerable call, so it answers "unknown" and never counts as proof |
