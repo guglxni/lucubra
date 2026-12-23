@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 import { loadPublicKey } from "../src/audit/dsse.ts";
 import { verifyLog } from "../src/audit/verify.ts";
 import { asofCommand, nightCommand, plugTestCommand, reportCommand, serveCommand } from "../src/cli/commands.ts";
+import { telegramCommand } from "../src/cli/telegram.ts";
 import { confinePath } from "../src/util/safe-path.ts";
 
 const USAGE = `usage: lucubra <command> [options]
@@ -26,6 +27,7 @@ commands:
            --interval-min <n>     minutes between cycles (default: 30)
            --budget-usd <n>       spend cap for Tirion work (default: from config)
            --tirion auto|on|off   add the Tirion refuter when signed in (default: auto)
+           --telegram auto|on|off deliver the morning report when credentials exist (default: auto)
            --offline              skip the KEV and EPSS downloads
            --pull                 git pull --ff-only before each cycle
            --fix off|local|pr     upgrade affected packages on a local branch through the ladder,
@@ -42,6 +44,9 @@ commands:
            (needs LUCUBRA_WEBHOOK_SECRET; a SUCCESS analysis for sonar.projectKey runs one night)
   report   rebuild report/<date>.md and .html from runs/<date>.summary.json
            --root <path> --date <YYYY-MM-DD>
+  telegram pair a bot, deliver a finished night, or answer read-only questions
+           setup [--voice] | send --root <path> --date <YYYY-MM-DD> [--no-voice]
+           listen --root <path> [--date <YYYY-MM-DD>]
   plug-test kill a night with SIGKILL mid-step, restart it, check nothing was duplicated
            --root <path> --key <path> --osv-json <file> --offline --step <id> (default: record)
 `;
@@ -96,6 +101,8 @@ async function main(argv: string[]): Promise<number> {
       return asofCommand(rest);
     case "serve":
       return serveCommand(rest);
+    case "telegram":
+      return telegramCommand(rest);
     case undefined:
     case "help":
     case "--help":

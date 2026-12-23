@@ -14,11 +14,12 @@ import { verifyLog } from "../audit/verify.ts";
 import { loadKev } from "../scout/kev.ts";
 import { loadEpssForCves } from "../scout/epss.ts";
 import { runOsvScanner } from "../scout/osv.ts";
-import { runNight, scoutFromFile, DURABLE_STEP_IDS, type NightConfig, type NightDeps, type NightSummary } from "../night.ts";
+import { runNight, scoutFromFile, DURABLE_STEP_IDS, RunLog, type NightConfig, type NightDeps, type NightSummary } from "../night.ts";
 import { beliefAsOf, beliefHistory, openBeliefs, rebuildFromLog } from "../memory/beliefs.ts";
 import { createSerialQueue } from "../trigger/queue.ts";
 import { createWebhookServer, type SonarAnalysis } from "../trigger/webhook.ts";
 import { writeReport } from "../report/morning.ts";
+import { deliverReport, readTelegramCredentials, redactErrorText, telegramCredentialsPath } from "../deliver/telegram.ts";
 import { tirionReady } from "../tirion/headless.ts";
 import { systemBin } from "../util/bin.ts";
 import { nightLabel } from "../util/label.ts";
@@ -47,6 +48,42 @@ function keyPath(given: string | undefined): string {
   return given ?? process.env["LUCUBRA_KEY"] ?? join(homedir(), ".lucubra", "lucubra.key");
 }
 
+/**
+ * Delivery is best effort: a Telegram outage must not change the night's exit
+ * code. The run log gets a delivery event, then a terminal night.end so the
+ * shift parser does not mistake the delivery event for a still-running night.
+ */
+async function deliverNight(root: string, date: string, cycles: number): Promise<void> {
+  let event = "deliver.sent";
+  let data: Record<string, unknown> = {};
+  const secrets: string[] = [];
+  try {
+    const credentials = readTelegramCredentials();
+    if (credentials) {
+      secrets.push(credentials.token, credentials.elevenLabsKey ?? "");
+    }
+    const result = await deliverReport(root, date, credentials ? { credentials } : {});
+    data = {
+      status: result.status,
+      messageId: result.messageId,
+      ...(result.voiceMessageId ? { voiceMessageId: result.voiceMessageId } : {}),
+      ...(result.voiceError ? { voiceError: result.voiceError } : {}),
+    };
+  } catch (e) {
+    event = "deliver.failed";
+    const message = redactErrorText(e, secrets);
+    data = { error: message };
+    console.log(`telegram delivery failed: ${message}`);
+  }
+  try {
+    const log = new RunLog(root, date, () => new Date());
+    log.write(event, data);
+    log.write("night.end", { cycles, delivery: event });
+  } catch (e) {
+    console.log(`telegram delivery log failed: ${redactErrorText(e)}`);
+  }
+}
+
 export async function nightCommand(argv: string[]): Promise<number> {
   const { values } = parseArgs({
     args: argv,
@@ -60,6 +97,7 @@ export async function nightCommand(argv: string[]): Promise<number> {
       "interval-min": { type: "string", default: "30" },
       "budget-usd": { type: "string" },
       tirion: { type: "string", default: "auto" },
+      telegram: { type: "string", default: "auto" },
       offline: { type: "boolean", default: false },
       pull: { type: "boolean", default: false },
       "pause-in": { type: "string" },
@@ -102,6 +140,8 @@ export async function nightCommand(argv: string[]): Promise<number> {
   const privateKey = loadPrivateKey(readFileSync(kp, "utf8"));
   const tirion = values.tirion as NightDeps["tirion"];
   if (!["off", "auto", "on"].includes(tirion)) { console.error("--tirion is off, auto or on"); return 2; }
+  const telegram = values.telegram as "off" | "auto" | "on";
+  if (!["off", "auto", "on"].includes(telegram)) { console.error("--telegram is off, auto or on"); return 2; }
   const cacheDir = join(root, ".cache");
   const targetDir = join(root, config.target.dir);
   const sonarToken = process.env["SONARQUBE_TOKEN"]?.trim();
@@ -141,6 +181,10 @@ export async function nightCommand(argv: string[]): Promise<number> {
   const s = last.summary;
   const n = (d: string) => s.findings.filter((f) => f.decision === d).length;
   console.log(`night ${date}: ${res.cycles.length} cycle(s); ${n("not_affected")} not affected, ${n("affected")} affected, ${n("under_investigation")} under investigation; log ${s.verify.ok ? "verifies" : "FAILS"} at ${s.treeHead?.size ?? 0} leaves; report/${date}.md`);
+  if (!values.offline && telegram !== "off") {
+    const shouldDeliver = telegram === "on" || existsSync(telegramCredentialsPath());
+    if (shouldDeliver) await deliverNight(root, date, res.cycles.length);
+  }
   return s.verify.ok ? 0 : 1;
 }
 
