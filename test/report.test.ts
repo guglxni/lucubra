@@ -171,6 +171,24 @@ describe("morning report", () => {
     expect(above.split(/\s+/).filter(Boolean).length).toBeLessThan(350);
   });
 
+  it("reports what a failed command said, not the command line", () => {
+    const failed = (error: string) =>
+      readShift(line("2026-12-22T19:30:02.000Z", "epoch", {
+        task: "lucubra-assess",
+        status: "failed",
+        steps: [{ step: "fix", status: "failed", replayed: false, error }],
+      }));
+    const shift = failed(
+      'Command failed: git -c user.name=Lucubra commit -q -m Upgrade\nerror: Enter passphrase for "/Users/me/.ssh/key": incorrect passphrase supplied\n\nfatal: failed to write commit object',
+    );
+    const md = reportMarkdown(summary({ findings: cleanFindings, fixes: cleanFixes }), shift, "UTC");
+    expect(md).toContain('Failed step fix 1 time: first error: git: Enter passphrase for "[path]');
+    expect(md).toContain("incorrect passphrase supplied");
+    expect(md).not.toContain("/Users/me");
+    expect(failed("Command failed: /usr/bin/npm ci").failedSteps[0]?.firstError).toBe("Command failed: /usr/bin/npm ci");
+    expect(failed("Command failed: /usr/bin/npm ci\nno network").failedSteps[0]?.firstError).toBe("npm: no network");
+  });
+
   it("states failed steps, restarts and fix failures without hiding them", () => {
     const jsonl = [
       line("2026-12-22T19:30:00.000Z", "night.resume", { pid: 1 }),

@@ -1,0 +1,14 @@
+Seven alerts came in: five were noise, two are real, and both have a tested fix waiting; four steps failed.
+
+Needs you:
+- Merge branch lc/GHSA-rfgr-cjwv-66j6/68ed93e for GHSA-rfgr-cjwv-66j6 (semver@7.8.6, writer unknown). It passed our checks. Read it: `git diff main...lc/GHSA-rfgr-cjwv-66j6/68ed93e`. It is the higher of two semver upgrades, so start with this one.
+- Merge branch lc/GHSA-c2qf-rxjj-qqgw/68ed93e for GHSA-c2qf-rxjj-qqgw (semver@7.5.2, writer unknown). It passed our checks. Read it: `git diff main.....
+
+What went wrong:
+- Failed step fix 4 times: first error: git: Enter passphrase for "[path] Load key "[path] incorrect passphrase supplied to decrypt private key?
+- SonarQube taint not configured: sonar.projectKey is missing.
+- Tirion's budget ran out before GHSA-xxjr-mmjv-4gpg; its answer rests on 3 checks instead of 4.
+- SonarQube main gate unknown; open issue count unknown.
+- SonarQube has not judged the fixe...
+
+Full report: report/2026-12-22.md

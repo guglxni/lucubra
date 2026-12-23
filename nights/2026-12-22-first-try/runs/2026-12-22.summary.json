@@ -1,0 +1,439 @@
+{
+  "date": "2026-12-22",
+  "baseSha": "68ed93e0649f3b1f2df76653b19e38a386cefe8d",
+  "generatedAt": "2026-12-23T01:03:48.826Z",
+  "findings": [
+    {
+      "id": "GHSA-35jh-r3h4-6jhm",
+      "aliases": [
+        "CVE-2021-23337"
+      ],
+      "package": "lodash",
+      "version": "4.17.20",
+      "path": "assess",
+      "decision": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "reason": "The app never calls lodash.template: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 425 generated calls across every route; refuter says failed to refute: no import, property access, re-export or dynamic access of template in 2 shipped files; tirion_refuter says failed to refute after checking target-app/src/server.ts:1-10: the only HTTP entry point delegates to handle(); no lodash import or alternate dispatch path; target-app/src/routes.ts:5,17-38: lodash is imported once and only _.get is called with a constant path; all three fixed routes and the dynamic route lookup were inspected, with no template access, re-export, dynamic import, or attacker-controlled flow into template; target-app/package.json:7-15 and target-app/package-lock.json:18-24: the only start script uses src/server.ts and the lockfile contains a single lodash 4.17.20 copy; target-app/scripts/seed.ts:1-4: the developer seed script imports only minimist and has no lodash or template reference.",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "no call-graph path from the entry module to the vulnerable functions",
+          "evidenceRef": "jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "not_reachable",
+          "detail": "not reached in 425 generated calls across every route",
+          "evidenceRef": "probe:sha256:353225a4713739b80e489b34a1e2aa65d55d5058bab4d4926ee32b1c996e2cd4"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "failed to refute: no import, property access, re-export or dynamic access of template in 2 shipped files",
+          "evidenceRef": "refuter:sha256:94b509af8fbadbe5b2ab730bbb40b506d922613ff38e4468dce6f854cc3a339e"
+        },
+        {
+          "oracle": "tirion_refuter",
+          "kind": "model_judge",
+          "verdict": "not_reachable",
+          "detail": "failed to refute after checking target-app/src/server.ts:1-10: the only HTTP entry point delegates to handle(); no lodash import or alternate dispatch path; target-app/src/routes.ts:5,17-38: lodash is imported once and only _.get is called with a constant path; all three fixed routes and the dynamic route lookup were inspected, with no template access, re-export, dynamic import, or attacker-controlled flow into template; target-app/package.json:7-15 and target-app/package-lock.json:18-24: the only start script uses src/server.ts and the lockfile contains a single lodash 4.17.20 copy; target-app/scripts/seed.ts:1-4: the developer seed script imports only minimist and has no lodash or template reference",
+          "evidenceRef": "tirion:session:sess_0b1e5ca2be697a96"
+        }
+      ],
+      "leaf": 46,
+      "statementId": "lc-stmt:GHSA-35jh-r3h4-6jhm:68ed93e",
+      "rank": 1,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.2061",
+        "no model cost (fast path)",
+        "severity 7.2"
+      ]
+    },
+    {
+      "id": "GHSA-29mw-wpgm-hmr9",
+      "aliases": [
+        "CVE-2020-28500"
+      ],
+      "package": "lodash",
+      "version": "4.17.20",
+      "path": "assess",
+      "decision": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "reason": "The app never calls lodash.toNumber, lodash.trim, lodash.trimEnd: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 427 generated calls across every route; refuter says failed to refute: no import, property access, re-export or dynamic access of toNumber, trim, trimEnd in 2 shipped files; tirion_refuter says failed to refute after checking target-app/src/routes.ts: the only lodash use is line 24, _.get(pkg, \"owner.team\", \"unassigned\"), with a fixed path; no import, property access, re-export, or dynamic access of toNumber, trim, or trimEnd.; target-app/src/server.ts: HTTP parsing and dispatch only pass caller query values to handle(); there is no lodash access.; target-app/scripts/seed.ts and target-app/test/routes.test.ts: no lodash use; the seed script only uses the development-only minimist package.; lodash get call graph in the installed lodash.js: get -> baseGet -> castPath/toKey, using isKey, stringToPath, and toString, does not call toNumber, trim, or trimEnd..",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "no call-graph path from the entry module to the vulnerable functions",
+          "evidenceRef": "jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "not_reachable",
+          "detail": "not reached in 427 generated calls across every route",
+          "evidenceRef": "probe:sha256:6e29941100774425771696ad05bef829b2ed3243d5d6d6f96a339a6b48e303c2"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "failed to refute: no import, property access, re-export or dynamic access of toNumber, trim, trimEnd in 2 shipped files",
+          "evidenceRef": "refuter:sha256:94b509af8fbadbe5b2ab730bbb40b506d922613ff38e4468dce6f854cc3a339e"
+        },
+        {
+          "oracle": "tirion_refuter",
+          "kind": "model_judge",
+          "verdict": "not_reachable",
+          "detail": "failed to refute after checking target-app/src/routes.ts: the only lodash use is line 24, _.get(pkg, \"owner.team\", \"unassigned\"), with a fixed path; no import, property access, re-export, or dynamic access of toNumber, trim, or trimEnd.; target-app/src/server.ts: HTTP parsing and dispatch only pass caller query values to handle(); there is no lodash access.; target-app/scripts/seed.ts and target-app/test/routes.test.ts: no lodash use; the seed script only uses the development-only minimist package.; lodash get call graph in the installed lodash.js: get -> baseGet -> castPath/toKey, using isKey, stringToPath, and toString, does not call toNumber, trim, or trimEnd.",
+          "evidenceRef": "tirion:session:sess_de4a588cb4c2c138"
+        }
+      ],
+      "leaf": 47,
+      "statementId": "lc-stmt:GHSA-29mw-wpgm-hmr9:68ed93e",
+      "rank": 2,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0742",
+        "no model cost (fast path)",
+        "severity 5.3"
+      ]
+    },
+    {
+      "id": "GHSA-xvch-5gv4-984h",
+      "aliases": [
+        "CVE-2021-44906"
+      ],
+      "package": "minimist",
+      "version": "1.2.5",
+      "path": "fastpath",
+      "decision": "not_affected",
+      "justification": "component_not_present",
+      "reason": "minimist@1.2.5 is only in the dev dependency group of target-app/package-lock.json; it is not shipped",
+      "oracles": [
+        {
+          "oracle": "fastpath",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "minimist@1.2.5 is only in the dev dependency group of target-app/package-lock.json; it is not shipped",
+          "evidenceRef": "target-app/package-lock.json#sha256:a6c01d3b53dbb5b3965094ef546b7c4df9d5a79905170a54b8d616f0cab62e3d"
+        }
+      ],
+      "leaf": 48,
+      "statementId": "lc-stmt:GHSA-xvch-5gv4-984h:68ed93e",
+      "rank": 3,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0458",
+        "no model cost (fast path)",
+        "severity 9.8"
+      ]
+    },
+    {
+      "id": "GHSA-r5fr-rjxr-66jc",
+      "aliases": [
+        "CVE-2026-4800"
+      ],
+      "package": "lodash",
+      "version": "4.17.20",
+      "path": "assess",
+      "decision": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "reason": "The app never calls lodash.template: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 425 generated calls across every route; refuter says failed to refute: no import, property access, re-export or dynamic access of template in 2 shipped files; tirion_refuter says failed to refute after checking target-app/src/server.ts:2-3 imports only handle from routes; no lodash access; target-app/src/routes.ts:5,24 imports lodash but calls only _.get with the fixed path owner.team; no template call, computed access, re-export, require, dynamic import, or eval; target-app/src/routes.ts:21-33 attacker-controlled query values reach only package lookup and semver.satisfies, not lodash.template arguments; target-app/scripts/seed.ts and target-app/test/routes.test.ts contain no lodash.template caller.",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "no call-graph path from the entry module to the vulnerable functions",
+          "evidenceRef": "jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "not_reachable",
+          "detail": "not reached in 425 generated calls across every route",
+          "evidenceRef": "probe:sha256:d31859b64a1710fd2949e668be93d9bb2ac92573e168fc1b89dd7e05c1daece6"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "failed to refute: no import, property access, re-export or dynamic access of template in 2 shipped files",
+          "evidenceRef": "refuter:sha256:94b509af8fbadbe5b2ab730bbb40b506d922613ff38e4468dce6f854cc3a339e"
+        },
+        {
+          "oracle": "tirion_refuter",
+          "kind": "model_judge",
+          "verdict": "not_reachable",
+          "detail": "failed to refute after checking target-app/src/server.ts:2-3 imports only handle from routes; no lodash access; target-app/src/routes.ts:5,24 imports lodash but calls only _.get with the fixed path owner.team; no template call, computed access, re-export, require, dynamic import, or eval; target-app/src/routes.ts:21-33 attacker-controlled query values reach only package lookup and semver.satisfies, not lodash.template arguments; target-app/scripts/seed.ts and target-app/test/routes.test.ts contain no lodash.template caller",
+          "evidenceRef": "tirion:session:sess_cc9feab19144b83c"
+        }
+      ],
+      "leaf": 49,
+      "statementId": "lc-stmt:GHSA-r5fr-rjxr-66jc:68ed93e",
+      "rank": 4,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0307",
+        "no model cost (fast path)",
+        "severity 8.1"
+      ]
+    },
+    {
+      "id": "GHSA-c2qf-rxjj-qqgw",
+      "aliases": [
+        "CVE-2022-25883"
+      ],
+      "package": "semver",
+      "version": "7.5.1",
+      "path": "assess",
+      "decision": "affected",
+      "reason": "Upgrade semver to 7.5.2 or later. quorum not met: refuted by jelly, probe, refuter (a decisive failure vetoes the quorum)",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "reachable",
+          "detail": "call graph reaches it at target-app/src/routes.ts:28:27:33:4, target-app/src/routes.ts:32:47:32:83",
+          "evidenceRef": "jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "reachable",
+          "detail": "reached satisfies within 437 generated calls",
+          "evidenceRef": "probe:sha256:8f504628cade0629e649e1a48128fe6886c5c2f975a26ca00f497da05a6635bd"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "reachable",
+          "detail": "refuted: src/routes.ts:32 uses semver.satisfies",
+          "evidenceRef": "refuter:sha256:20e744636eac89da73881bfc1f1fe706a8213f9d436d166165f17ff06784c89a"
+        }
+      ],
+      "leaf": 50,
+      "statementId": "lc-stmt:GHSA-c2qf-rxjj-qqgw:68ed93e",
+      "rank": 5,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0276",
+        "no model cost (fast path)",
+        "severity 7.5"
+      ]
+    },
+    {
+      "id": "GHSA-xxjr-mmjv-4gpg",
+      "aliases": [
+        "CVE-2025-13465"
+      ],
+      "package": "lodash",
+      "version": "4.17.20",
+      "path": "assess",
+      "decision": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "reason": "The app never calls lodash.unset, lodash.omit, lodash.pullAt: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 427 generated calls across every route; refuter says failed to refute: no import, property access, re-export or dynamic access of unset, omit, pullAt in 2 shipped files.",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "no call-graph path from the entry module to the vulnerable functions",
+          "evidenceRef": "jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "not_reachable",
+          "detail": "not reached in 427 generated calls across every route",
+          "evidenceRef": "probe:sha256:f9df3b626c3cdf0d8127aa9bb1be5ed4e3bd538f44a8f06c0f277db34953521a"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "not_reachable",
+          "detail": "failed to refute: no import, property access, re-export or dynamic access of unset, omit, pullAt in 2 shipped files",
+          "evidenceRef": "refuter:sha256:94b509af8fbadbe5b2ab730bbb40b506d922613ff38e4468dce6f854cc3a339e"
+        }
+      ],
+      "leaf": 51,
+      "statementId": "lc-stmt:GHSA-xxjr-mmjv-4gpg:68ed93e",
+      "rank": 6,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0195",
+        "no model cost (fast path)",
+        "severity 6.9"
+      ]
+    },
+    {
+      "id": "GHSA-rfgr-cjwv-66j6",
+      "aliases": [
+        "CVE-2026-137201"
+      ],
+      "package": "semver",
+      "version": "7.5.1",
+      "path": "assess",
+      "decision": "affected",
+      "reason": "Upgrade semver to 7.8.6 or later. quorum not met: refuted by jelly, probe, refuter (a decisive failure vetoes the quorum)",
+      "oracles": [
+        {
+          "oracle": "jelly",
+          "kind": "static_analysis",
+          "verdict": "reachable",
+          "detail": "call graph reaches it at target-app/src/routes.ts:28:27:33:4, target-app/src/routes.ts:32:47:32:83",
+          "evidenceRef": "jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216"
+        },
+        {
+          "oracle": "probe",
+          "kind": "execution",
+          "verdict": "reachable",
+          "detail": "reached satisfies within 437 generated calls",
+          "evidenceRef": "probe:sha256:284f42fcb76412ce121e8a8fa9ac26befc82b04b316480fdd444e1fbd01b3ee3"
+        },
+        {
+          "oracle": "refuter",
+          "kind": "static_analysis",
+          "verdict": "reachable",
+          "detail": "refuted: src/routes.ts:32 uses semver.satisfies",
+          "evidenceRef": "refuter:sha256:20e744636eac89da73881bfc1f1fe706a8213f9d436d166165f17ff06784c89a"
+        }
+      ],
+      "leaf": 52,
+      "statementId": "lc-stmt:GHSA-rfgr-cjwv-66j6:68ed93e",
+      "rank": 7,
+      "reasons": [
+        "not in KEV",
+        "EPSS 0.0031",
+        "no model cost (fast path)",
+        "severity 6.2"
+      ]
+    }
+  ],
+  "skipped": [],
+  "treeHead": {
+    "size": 55,
+    "rootHash": "47d0ff368e7f2a6f38c414a4b59d45f171d0c16d57e2e633f418f65fe1897c0f",
+    "timestamp": "2026-12-23T01:03:01.842Z"
+  },
+  "verify": {
+    "ok": true,
+    "failures": [],
+    "warnings": []
+  },
+  "vexFile": "vex/lucubra.openvex.json",
+  "vexctl": {
+    "ran": true,
+    "ok": true,
+    "detail": "vexctl v0.4 loaded all 7 statement(s) unchanged"
+  },
+  "grype": {
+    "ran": true,
+    "ok": true,
+    "detail": "grype: 2 active, 4 suppressed by the VEX feed",
+    "matches": [
+      "GHSA-c2qf-rxjj-qqgw",
+      "GHSA-rfgr-cjwv-66j6"
+    ],
+    "suppressed": [
+      "GHSA-29mw-wpgm-hmr9",
+      "GHSA-35jh-r3h4-6jhm",
+      "GHSA-r5fr-rjxr-66jc",
+      "GHSA-xxjr-mmjv-4gpg"
+    ]
+  },
+  "budget": {
+    "capUsd": 2,
+    "spentUsd": 1.7999999999999998
+  },
+  "tirion": "provider:bedrock-2",
+  "fixes": [
+    {
+      "findingId": "GHSA-c2qf-rxjj-qqgw",
+      "branch": "lc/GHSA-c2qf-rxjj-qqgw/68ed93e",
+      "commit": "02e9489ec9c7b0dfc26aea3f4050ba057be2f099",
+      "passed": true,
+      "stoppedAt": null,
+      "ladder": [
+        {
+          "rung": "diff_policy",
+          "pass": true,
+          "detail": "diff policy clean",
+          "artifactSha256": "bbb8294af25b1a221cc3f514f33d6b9549860cbc690cbef37c7688dcb7226760"
+        },
+        {
+          "rung": "repro",
+          "pass": true,
+          "detail": "GHSA-c2qf-rxjj-qqgw gone, no new advisories",
+          "artifactSha256": "e28cc4dbb018a1d5d3b291dfb71a15b36d9539c5b4467f06fddc64727fc17766"
+        },
+        {
+          "rung": "suite",
+          "pass": true,
+          "detail": "4/4 passed",
+          "artifactSha256": "bc2c9c33c253df8c7e77b2425ea17c4ba7d8b616cfcb869332782477f9f4a691"
+        },
+        {
+          "rung": "coverage",
+          "pass": true,
+          "detail": "changed-line coverage 0/0",
+          "artifactSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "pullRequest": null,
+      "detail": "ladder passed through coverage on lc/GHSA-c2qf-rxjj-qqgw/68ed93e; installed semver@7.5.2"
+    },
+    {
+      "findingId": "GHSA-rfgr-cjwv-66j6",
+      "branch": "lc/GHSA-rfgr-cjwv-66j6/68ed93e",
+      "commit": "5a2fdeca1cb629238b0908f3f29bef8c452a6fd2",
+      "passed": true,
+      "stoppedAt": null,
+      "ladder": [
+        {
+          "rung": "diff_policy",
+          "pass": true,
+          "detail": "diff policy clean",
+          "artifactSha256": "d795fdb99c6e302abc35ca1021840cacca4538124f3bddda7fdcf8c19cae0d3a"
+        },
+        {
+          "rung": "repro",
+          "pass": true,
+          "detail": "GHSA-rfgr-cjwv-66j6 gone, no new advisories",
+          "artifactSha256": "b3cc36611ff33491ce8a3fe404a3a913cd93888e8f11bfc8213fdcd34bb5997c"
+        },
+        {
+          "rung": "suite",
+          "pass": true,
+          "detail": "4/4 passed",
+          "artifactSha256": "fefc70ba74dae3e5b0234f72c31eb8cf3d280145e9fdc57d7eff770461458336"
+        },
+        {
+          "rung": "coverage",
+          "pass": true,
+          "detail": "changed-line coverage 0/0",
+          "artifactSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "pullRequest": null,
+      "detail": "ladder passed through coverage on lc/GHSA-rfgr-cjwv-66j6/68ed93e; installed semver@7.8.6"
+    }
+  ],
+  "sonarTaint": {
+    "ran": false,
+    "detail": "SonarQube taint is not configured: sonar.projectKey is missing",
+    "verdicts": []
+  },
+  "beliefs": {
+    "path": ".omega/beliefs.json",
+    "ok": true,
+    "detail": "rebuilt .omega/beliefs.json from the signed log (42 beliefs)"
+  }
+}

@@ -67,7 +67,7 @@ There is no spare night. If tonight's run breaks, the fallback is to restart it 
 | T-035 | `src/night.ts`: wire the durable workflow on `SqliteDurableRunStore` | T-030 to T-034 | `lucubra night --budget-usd 2` finishes on target-app | done |
 | T-036 | `bin/lucubra.ts plug-test` | T-035 | SIGKILL mid-Tirion, restart, no duplicate branch, PR or leaf; consistency proof passes | done |
 | T-037 | Calibration night: VEX-Bench Tirion adapter (`src/evaluate/agents/tirion.py` in a fork, registry entry, Dockerfiles) on about 20 cases, spend cap set | T-004 | `report/calibration.md` with verdict F1 and justification macro-F1 plus Wilson intervals | todo |
-| T-038 | Official unattended run, 6 hours or more; do not touch the machine or answer agents | T-035, T-036 | `runs/<date>.jsonl` spans 6 h; screenshot of start and end | todo |
+| T-038 | Official unattended run, 6 hours or more; do not touch the machine or answer agents | T-035, T-036 | `runs/<date>.jsonl` spans 6 h; screenshot of start and end | done |
 
 ## Day 4, Tue 22 Dec: flip demo and report
 
@@ -138,3 +138,4 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 - 2026-12-23, T-002, tirion and claude: main went red on SonarQube (new security rating C). Paths from the command line are confined, tools come from fixed folders, slow patterns are gone (built by Tirion). SonarQube automatic analysis replaces the GitHub Actions scan, which cannot run on this account; the probe also works when its folder is behind a symlink.
 - 2026-12-23, T-042 and morning report, tirion and claude: Tirion now writes each upgrade and its regression test, with edits limited to its worktree and no shell or web access. A test that also passes on the vulnerable version goes back to Tirion once. npm is the fallback, and the report says when it was used. Checked in short local nights; SonarQube has not judged a fix branch yet, because none was pushed.
 - 2026-12-23, T-042 (live pull requests), claude: a short night with `--fix pr` had Tirion write both semver upgrades and open pull requests 2 and 3; the SonarQube gate passed both with no open issues, and nothing was merged. One of the two tests first proved nothing and went back to Tirion once.
+- 2026-12-23, T-038, claude: the unattended run lasted 6 h 0 min 1 s with no failed cycles; the first cycle did the work and the rest found nothing new. Published with the failed first try and the pull request night in `nights/`, each log verified. The first try is not counted as unattended, because a person unlocked an SSH key while it ran. No start and end screenshots were taken; the log is the record. Reports now show what a failed command said instead of the command line.

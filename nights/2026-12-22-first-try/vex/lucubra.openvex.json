@@ -1,0 +1,177 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/guglxni/lucubra/blob/main/vex/lucubra.openvex.json#2026-12-22",
+  "author": "Lucubra <lucubra@users.noreply.github.com>",
+  "timestamp": "2026-12-23T01:03:01.889Z",
+  "version": 6,
+  "statements": [
+    {
+      "@id": "lc-stmt:GHSA-35jh-r3h4-6jhm:68ed93e",
+      "vulnerability": {
+        "name": "GHSA-35jh-r3h4-6jhm",
+        "aliases": [
+          "CVE-2021-23337"
+        ]
+      },
+      "timestamp": "2026-12-23T01:01:23.165Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@68ed93e",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The app never calls lodash.template: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 425 generated calls across every route; refuter says failed to refute: no import, property access, re-export or dynamic access of template in 2 shipped files; tirion_refuter says failed to refute after checking target-app/src/server.ts:1-10: the only HTTP entry point delegates to handle(); no lodash import or alternate dispatch path; target-app/src/routes.ts:5,17-38: lodash is imported once and only _.get is called with a constant path; all three fixed routes and the dynamic route lookup were inspected, with no template access, re-export, dynamic import, or attacker-controlled flow into template; target-app/package.json:7-15 and target-app/package-lock.json:18-24: the only start script uses src/server.ts and the lockfile contains a single lodash 4.17.20 copy; target-app/scripts/seed.ts:1-4: the developer seed script imports only minimist and has no lodash or template reference.",
+      "status_notes": "evidence: jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216, probe:sha256:353225a4713739b80e489b34a1e2aa65d55d5058bab4d4926ee32b1c996e2cd4, refuter:sha256:94b509af8fbadbe5b2ab730bbb40b506d922613ff38e4468dce6f854cc3a339e, tirion:session:sess_0b1e5ca2be697a96; receipt leaf 000046; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-29mw-wpgm-hmr9:68ed93e",
+      "vulnerability": {
+        "name": "GHSA-29mw-wpgm-hmr9",
+        "aliases": [
+          "CVE-2020-28500"
+        ]
+      },
+      "timestamp": "2026-12-23T01:02:06.899Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@68ed93e",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The app never calls lodash.toNumber, lodash.trim, lodash.trimEnd: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 427 generated calls across every route; refuter says failed to refute: no import, property access, re-export or dynamic access of toNumber, trim, trimEnd in 2 shipped files; tirion_refuter says failed to refute after checking target-app/src/routes.ts: the only lodash use is line 24, _.get(pkg, \"owner.team\", \"unassigned\"), with a fixed path; no import, property access, re-export, or dynamic access of toNumber, trim, or trimEnd.; target-app/src/server.ts: HTTP parsing and dispatch only pass caller query values to handle(); there is no lodash access.; target-app/scripts/seed.ts and target-app/test/routes.test.ts: no lodash use; the seed script only uses the development-only minimist package.; lodash get call graph in the installed lodash.js: get -> baseGet -> castPath/toKey, using isKey, stringToPath, and toString, does not call toNumber, trim, or trimEnd..",
+      "status_notes": "evidence: jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216, probe:sha256:6e29941100774425771696ad05bef829b2ed3243d5d6d6f96a339a6b48e303c2, refuter:sha256:94b509af8fbadbe5b2ab730bbb40b506d922613ff38e4468dce6f854cc3a339e, tirion:session:sess_de4a588cb4c2c138; receipt leaf 000047; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-xvch-5gv4-984h:68ed93e",
+      "vulnerability": {
+        "name": "GHSA-xvch-5gv4-984h",
+        "aliases": [
+          "CVE-2021-44906"
+        ]
+      },
+      "timestamp": "2026-12-23T01:00:12.380Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@68ed93e",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/minimist@1.2.5"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "minimist@1.2.5 is only in the dev dependency group of target-app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: target-app/package-lock.json#sha256:a6c01d3b53dbb5b3965094ef546b7c4df9d5a79905170a54b8d616f0cab62e3d; receipt leaf 000048; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-r5fr-rjxr-66jc:68ed93e",
+      "vulnerability": {
+        "name": "GHSA-r5fr-rjxr-66jc",
+        "aliases": [
+          "CVE-2026-4800"
+        ]
+      },
+      "timestamp": "2026-12-23T01:02:41.006Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@68ed93e",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The app never calls lodash.template: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 425 generated calls across every route; refuter says failed to refute: no import, property access, re-export or dynamic access of template in 2 shipped files; tirion_refuter says failed to refute after checking target-app/src/server.ts:2-3 imports only handle from routes; no lodash access; target-app/src/routes.ts:5,24 imports lodash but calls only _.get with the fixed path owner.team; no template call, computed access, re-export, require, dynamic import, or eval; target-app/src/routes.ts:21-33 attacker-controlled query values reach only package lookup and semver.satisfies, not lodash.template arguments; target-app/scripts/seed.ts and target-app/test/routes.test.ts contain no lodash.template caller.",
+      "status_notes": "evidence: jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216, probe:sha256:d31859b64a1710fd2949e668be93d9bb2ac92573e168fc1b89dd7e05c1daece6, refuter:sha256:94b509af8fbadbe5b2ab730bbb40b506d922613ff38e4468dce6f854cc3a339e, tirion:session:sess_cc9feab19144b83c; receipt leaf 000049; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-c2qf-rxjj-qqgw:68ed93e",
+      "vulnerability": {
+        "name": "GHSA-c2qf-rxjj-qqgw",
+        "aliases": [
+          "CVE-2022-25883"
+        ]
+      },
+      "timestamp": "2026-12-23T01:00:27.836Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@68ed93e",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/semver@7.5.1"
+            }
+          ]
+        }
+      ],
+      "status": "affected",
+      "action_statement": "Upgrade semver to 7.5.2 or later. quorum not met: refuted by jelly, probe, refuter (a decisive failure vetoes the quorum)",
+      "action_statement_timestamp": "2026-12-23T01:00:27.836Z",
+      "status_notes": "evidence: jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216, probe:sha256:8f504628cade0629e649e1a48128fe6886c5c2f975a26ca00f497da05a6635bd, refuter:sha256:20e744636eac89da73881bfc1f1fe706a8213f9d436d166165f17ff06784c89a; receipt leaf 000050; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-xxjr-mmjv-4gpg:68ed93e",
+      "vulnerability": {
+        "name": "GHSA-xxjr-mmjv-4gpg",
+        "aliases": [
+          "CVE-2025-13465"
+        ]
+      },
+      "timestamp": "2026-12-23T01:00:27.840Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@68ed93e",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The app never calls lodash.unset, lodash.omit, lodash.pullAt: jelly says no call-graph path from the entry module to the vulnerable functions; probe says not reached in 427 generated calls across every route; refuter says failed to refute: no import, property access, re-export or dynamic access of unset, omit, pullAt in 2 shipped files.",
+      "status_notes": "evidence: jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216, probe:sha256:f9df3b626c3cdf0d8127aa9bb1be5ed4e3bd538f44a8f06c0f277db34953521a, refuter:sha256:94b509af8fbadbe5b2ab730bbb40b506d922613ff38e4468dce6f854cc3a339e; receipt leaf 000051; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-rfgr-cjwv-66j6:68ed93e",
+      "vulnerability": {
+        "name": "GHSA-rfgr-cjwv-66j6",
+        "aliases": [
+          "CVE-2026-137201"
+        ]
+      },
+      "timestamp": "2026-12-23T01:00:27.842Z",
+      "products": [
+        {
+          "@id": "pkg:github/guglxni/lucubra@68ed93e",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/semver@7.5.1"
+            }
+          ]
+        }
+      ],
+      "status": "affected",
+      "action_statement": "Upgrade semver to 7.8.6 or later. quorum not met: refuted by jelly, probe, refuter (a decisive failure vetoes the quorum)",
+      "action_statement_timestamp": "2026-12-23T01:00:27.842Z",
+      "status_notes": "evidence: jelly:sha256:6079a1dbb39810f05ed5e0ebd1d1d72764c139647969cc135e6816011a61c216, probe:sha256:284f42fcb76412ce121e8a8fa9ac26befc82b04b316480fdd444e1fbd01b3ee3, refuter:sha256:20e744636eac89da73881bfc1f1fe706a8213f9d436d166165f17ff06784c89a; receipt leaf 000052; supersedes none"
+    }
+  ]
+}

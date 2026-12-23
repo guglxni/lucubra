@@ -1,6 +1,6 @@
 # Social posts (drafts, for a person to post)
 
-One post on X and one on LinkedIn, both saying it is for the Night Shift hackathon and tagging all three sponsors. Attach a picture of the morning report from the long night. Put both links in the submission. Check every number against the published run before posting, and pick the tagged accounts from the suggestions so the tags really link.
+One post on X and one on LinkedIn, both saying it is for the Night Shift hackathon and tagging all three sponsors. Attach `docs/img/morning-report.png`, the morning report from the unattended six-hour night. Put both links in the submission. Check every number against the published run before posting, and pick the tagged accounts from the suggestions so the tags really link.
 
 ## X
 

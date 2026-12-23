@@ -74,8 +74,20 @@ function firstLine(value: unknown): string {
       raw = String(value);
     }
   }
-  const line = (raw.split("\n")[0] ?? "").trim();
-  return line === "" ? "failed with no error recorded" : line;
+  const lines = raw.split("\n").map((l) => l.trim()).filter((l) => l !== "");
+  return commandReason(lines) ?? lines[0] ?? "failed with no error recorded";
+}
+
+/** Node puts the whole command on the first line; what the tool itself said comes after it. */
+function commandReason(lines: string[]): string | null {
+  const prefix = "Command failed: ";
+  const command = lines[0];
+  if (!command?.startsWith(prefix)) return null;
+  const said = lines.slice(1);
+  const reason = said.find((l) => l.startsWith("error: ")) ?? said.find((l) => l.startsWith("fatal: ")) ?? said[0];
+  if (reason === undefined) return null;
+  const program = command.slice(prefix.length).split(" ")[0]?.split("/").at(-1) ?? "";
+  return `${program}: ${reason.replace(/^(?:error|fatal): /, "")}`;
 }
 
 /**

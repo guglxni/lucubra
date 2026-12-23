@@ -13,7 +13,9 @@ The crew runs unattended on [Omega](https://github.com/future-agi/omega) (Future
 
 Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift) (17 to 23 December 2026, closes Wed 23 Dec 11:59 PM IST).
 
-> Status: working. The night runs end to end on the seeded target app. [What is built and what is not yet](#what-is-built-and-what-is-not-yet) lists every part, and [Tools used](#tools-used) says which tool built which files.
+![Morning report from the unattended six-hour night: seven alerts, five noise, two real with tested fixes](docs/img/morning-report.png)
+
+> Status: working. The night runs end to end on the seeded target app. It ran unattended for six hours on 23 December: see the [run log](nights/2026-12-22-unattended/runs/2026-12-22.jsonl), the [report](nights/2026-12-22-unattended/report/2026-12-22.md) and [every published night](nights/README.md), including the one that failed. [What is built and what is not yet](#what-is-built-and-what-is-not-yet) lists every part, and [Tools used](#tools-used) says which tool built which files.
 
 ---
 
@@ -40,6 +42,7 @@ Read in this order if you are a person. AI coding agents start at [AGENTS.md](AG
 | [PLAN.md](PLAN.md) | Ordered task list, one task per agent session, with acceptance checks |
 | [AGENTS.md](AGENTS.md) | Rules for any AI coding agent working in this repo (Tirion reads it automatically) |
 | [CLAUDE.md](CLAUDE.md) | Pointer for Claude Code and other agents that read CLAUDE.md |
+| [nights/](nights/README.md) | Published runs: logs, signed evidence, VEX feeds and morning reports, with what each run does and does not show |
 | [docs/SETUP.md](docs/SETUP.md) | Machine setup with `gh` CLI, installs, secrets, SonarQube Cloud, MCP |
 | [docs/REPOS.md](docs/REPOS.md) | Every external repo with a verified link, license, `gh` clone command and integration steps |
 | [docs/RESEARCH.md](docs/RESEARCH.md) | Every paper and spec, verified link, finding, and the part of the crew it shapes |

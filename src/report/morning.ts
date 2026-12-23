@@ -391,7 +391,7 @@ function wrongItems(s: NightSummary, shift: ShiftFacts | null, timeZone?: string
 
   if (shift && shift.eventCount > 0) {
     for (const step of shift.failedSteps) {
-      items.push(`Failed step ${step.step} ${step.count} ${plural(step.count, "time")}: first error: ${sentence(tidy(step.firstError, 100))}`);
+      items.push(`Failed step ${step.step} ${step.count} ${plural(step.count, "time")}: first error: ${sentence(tidy(step.firstError, 140))}`);
     }
     for (const restart of shift.restarts) {
       items.push(`Restart at ${clock(restart.at, timeZone)}, ${restart.secondsSincePrevious}s after the previous event.`);
