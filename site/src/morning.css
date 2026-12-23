@@ -50,3 +50,10 @@ details summary { cursor: pointer; font-weight: 600; padding: 12px 0; } details 
 nav { position: sticky; bottom: 0; display: flex; gap: 10px; max-width: 620px; width: 100%; margin: 0 auto; padding: 10px 16px max(16px, env(safe-area-inset-bottom)); }
 nav button { flex: 1; } #next { background: var(--amber); border-color: var(--amber); color: #17130a; flex: 2; } #back { background: #0b0e14; border-color: transparent; color: var(--cream); } [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+/* A short screen, such as the chat on the website: keep the two choices in view. */
+nav:has(#next[hidden]) { position: static; }
+@media (max-height: 640px) {
+  .card { padding: 16px 18px; gap: 10px; } .clock { height: 112px; width: auto; } .card h1 { font-size: 1.9rem; } .card h2 { font-size: 1.5rem; }
+}
+.sound { white-space: nowrap; flex: none; } .steps { min-width: 0; }
+@media (max-width: 300px) { header > :first-child { display: none; } .steps { gap: 3px; } .row { flex-wrap: nowrap; grid-template-columns: 1fr 1fr; } .row button { min-width: 0; padding: 0 8px; } }
