@@ -6,7 +6,7 @@
  * the import binding (which it cannot rule out, so it counts as a refutation).
  * Finding nothing means it failed to refute.
  *
- * When Tirion is signed in, src/tirion/refuter.ts adds a model refuter on top;
+ * When Tirion is signed in, src/crew/debate.ts adds a debate between two agents on top;
  * this one always runs and needs no account.
  */
 import { createHash } from "node:crypto";

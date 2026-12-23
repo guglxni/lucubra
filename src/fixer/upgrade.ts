@@ -38,6 +38,8 @@ export interface UpgradeResult {
   ladder: RungResult[];
   pullRequest: number | null;
   detail: string;
+  /** The version on the branch, which can be newer than the advisory's first fixed version. */
+  version?: string;
   /** Absent in summaries written before the Tirion fixer existed. */
   author?: "tirion" | "npm";
   tirionSession?: string | null;
@@ -872,7 +874,7 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
   if (oldVersionNote) detail += `; ${oldVersionNote}`;
   if (followUpFailure) detail += `; ${followUpFailure}`;
   if (tirionFailure) detail += `; ${tirionFailure}`;
-  return resultWith({ commit, passed: ladder.passed, stoppedAt: ladder.stoppedAt, ladder: ladder.results, pullRequest, detail });
+  return resultWith({ commit, passed: ladder.passed, stoppedAt: ladder.stoppedAt, ladder: ladder.results, pullRequest, detail, version: finalVersion });
 }
 
 function versionNote(version: string, tried: readonly string[], packageName: string): string {

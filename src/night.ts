@@ -882,7 +882,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
               try {
                 const request = await queueMerge(openInbox(root), {
                   ...deps.github, pullRequest: res.pullRequest, headSha: res.commit, findingId: row.id,
-                  package: item.finding.package.name, version: item.finding.fixedVersion, gate: "OK", nightId,
+                  package: item.finding.package.name, version: res.version ?? item.finding.fixedVersion, gate: "OK", nightId,
                 }, deps.now());
                 opts.log.write("merge.queued", { finding: row.id, pullRequest: res.pullRequest, request: request.id });
               } catch (e) {
@@ -908,7 +908,7 @@ export async function runCycle(deps: NightDeps, opts: { date: string; cycle: num
           const { results } = ctx.priorResults["fix"] as unknown as { results: UpgradeResult[] };
           const fixes = results.flatMap((result) => {
             const f = triage.items.find((i) => i.finding.id === result.findingId)?.finding;
-            return f?.package && f.fixedVersion ? [{ result, package: f.package.name, targetVersion: f.fixedVersion }] : [];
+            return f?.package && f.fixedVersion ? [{ result, package: f.package.name, targetVersion: result.version ?? f.fixedVersion }] : [];
           });
           return { result: JSON.parse(JSON.stringify(await learnFrom(root, debates, fixes, deps.now()))) };
         },

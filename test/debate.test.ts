@@ -121,6 +121,19 @@ describe("Omega two-member debate", () => {
     expect(out.verdict.evidenceRef).toMatch(/^evidence\/debates\/.+#sha256:[a-f0-9]{64}$/);
   });
 
+  it("runs both agents read only, with the shell denied", async () => {
+    const { options } = fixture();
+    const inner = fakeExec(() => ({ text: answer("holds") }));
+    const seen: string[][] = [];
+    await debateClaim({ ...options, exec: async (cmd, args, opts) => { seen.push(args); return inner(cmd, args, opts); } });
+    expect(seen).toHaveLength(2);
+    for (const args of seen) {
+      const mode = args.indexOf("--mode");
+      expect(args.slice(mode, mode + 4)).toEqual(["--mode", "ask", "--deny-tool", "shell"]);
+      expect(args).toContain("fail-on-ask");
+    }
+  });
+
   it("is refuted when both debaters say broken", async () => {
     const { options } = fixture();
     const out = await debateClaim({ ...options, exec: fakeExec(() => ({ text: answer("broken") })) });
