@@ -227,7 +227,7 @@ export function lessonsFromNight(input: NightLessonFacts): Lesson[] {
     if (outcome === "contested") {
       lessons.push({
         ...base,
-        text: `The ${pkg} claim stayed contested. Treat it as unresolved until new evidence arrives.`,
+        text: `The claim about ${advisory ?? pkg}${advisory === undefined ? "" : ` in ${pkg}`} stayed contested. Treat it as unresolved until new evidence arrives.`,
       });
     } else if (outcome === "refuted" && advisory !== undefined) {
       lessons.push({
