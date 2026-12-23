@@ -639,7 +639,9 @@ export async function debateClaim(opts: DebateClaimOptions): Promise<DebateOutco
     safeDebateFilePart(finding.package?.version ?? "unknown"),
     safeDebateFilePart(baseSha.slice(0, 7)),
   ].join("-");
-  const sessionIds = [...new Set([...callsByKey.values()].map((call) => call.sessionId).filter((id): id is string => !!id))];
+  // Two agents answer at once, so arrival order can differ between runs.
+  const ordered = [...callsByKey.values()].sort((a, b) => a.round - b.round || (a.member < b.member ? -1 : 1));
+  const sessionIds = [...new Set(ordered.map((call) => call.sessionId).filter((id): id is string => !!id))];
   const sessionIdsByMember = {
     defender: [...new Set([...callsByKey.values()].filter((call) => call.member === "defender").map((call) => call.sessionId).filter((id): id is string => !!id))],
     challenger: [...new Set([...callsByKey.values()].filter((call) => call.member === "challenger").map((call) => call.sessionId).filter((id): id is string => !!id))],
@@ -667,16 +669,16 @@ export async function debateClaim(opts: DebateClaimOptions): Promise<DebateOutco
     dissentRegister: result.dissent ?? null,
     outcome: decision.outcome,
     verdict: decision.verdict,
-    calls,
-    usd,
+    // What these answers cost when they were given, so a restart writes the same file again.
+    calls: callsByKey.size,
+    usd: ordered.reduce((sum, call) => sum + (call.usd ?? 0), 0),
     sessionIds,
     tirionSessionIds: sessionIds,
     sessionIdsByMember,
-    sessions: [...callsByKey.values()].map((call) => ({
+    sessions: ordered.map((call) => ({
       member: call.member,
       round: call.round,
       sessionId: call.sessionId,
-      cached: call.cached,
     })),
   };
   const published = `${redactPublished(JSON.stringify(transcript, null, 2), root, homedir())}\n`;

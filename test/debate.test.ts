@@ -300,6 +300,9 @@ describe("Omega two-member debate", () => {
     expect(second.outcome).toBe("upheld");
     expect(second.calls).toBe(0);
     expect(second.usd).toBe(0);
+    // The published file is the same one, and it still shows what the answers cost.
+    expect(second.transcriptPath).toBe(first.transcriptPath);
+    expect(transcriptOf(join(options.root!, second.transcriptPath))).toMatchObject({ calls: 2, usd: 0.02 });
     expect(records).toHaveLength(2);
   });
 
