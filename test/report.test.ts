@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { UpgradeResult } from "../src/fixer/upgrade.ts";
 import type { FindingRow, NightSummary } from "../src/night.ts";
-import { reportHtml, reportMarkdown, reportText, writeReport } from "../src/report/morning.ts";
+import { changedItems, disagreementItems, reportHtml, reportMarkdown, reportText, writeReport } from "../src/report/morning.ts";
 import { cleanErrorText, readShift } from "../src/report/shift.ts";
 
 function row(partial: Partial<FindingRow> & { id: string }): FindingRow {
@@ -129,6 +129,44 @@ describe("shift facts", () => {
     expect(shift.inProgress).toBe(true);
     expect(shift.eventCount).toBe(10);
     expect(shift.cycles.map((c) => c.status)).toEqual(["failed", "replayed"]);
+  });
+
+  it("tracks answer changes after the first sighting and ignores malformed decisions", () => {
+    const jsonl = [
+      line("2026-12-22T19:30:00.000Z", "night.resume"),
+      line("2026-12-22T19:30:01.000Z", "cycle.end", {
+        cycle: 0,
+        baseSha: "aaaaaaa1111111",
+        assess: "succeeded",
+        decisions: { "GHSA-a": "not_affected", "GHSA-b": "affected", "GHSA-gone": "not_affected", "GHSA-bad": "not_affected" },
+      }),
+      line("2026-12-22T19:31:01.000Z", "cycle.end", {
+        cycle: 1,
+        baseSha: "bbbbbbb2222222",
+        assess: "succeeded",
+        decisions: { "GHSA-a": "affected", "GHSA-b": "not_affected", "GHSA-new": "not_affected", "GHSA-bad": 7 },
+      }),
+      line("2026-12-22T19:32:01.000Z", "cycle.end", {
+        cycle: 2,
+        baseSha: "ccccccc3333333",
+        assess: "succeeded",
+        decisions: { "GHSA-a": 42 },
+      }),
+      line("2026-12-22T19:33:01.000Z", "cycle.end", {
+        cycle: 3,
+        baseSha: "ccccccc3333333",
+        assess: "succeeded",
+        decisions: { "GHSA-a": "affected", "GHSA-b": "affected" },
+      }),
+      line("2026-12-22T19:34:01.000Z", "cycle.end", { cycle: 4, baseSha: "ccccccc3333333", decisions: ["not an object"] }),
+    ].join("\n");
+
+    const shift = readShift(jsonl);
+    expect(shift.changes).toEqual([
+      { id: "GHSA-a", from: "not_affected", to: "affected", cycle: 1, ts: "2026-12-22T19:31:01.000Z", baseSha: "bbbbbbb2222222", codeMoved: true },
+      { id: "GHSA-b", from: "affected", to: "not_affected", cycle: 1, ts: "2026-12-22T19:31:01.000Z", baseSha: "bbbbbbb2222222", codeMoved: true },
+      { id: "GHSA-b", from: "not_affected", to: "affected", cycle: 3, ts: "2026-12-22T19:33:01.000Z", baseSha: "ccccccc3333333", codeMoved: false },
+    ]);
   });
 
   it("cleans home and volume paths and caps error text", () => {
@@ -419,5 +457,124 @@ describe("morning report", () => {
     expect(md).not.toContain("The log has the details.");
     expect(md).not.toContain("Still on the clock.");
     expect(md).not.toContain("Two things need you.");
+  });
+
+  it("puts a not-affected to affected change first and says when the code moved", () => {
+    const shift = readShift([
+      line("2026-12-22T19:40:00.000Z", "cycle.end", {
+        cycle: 0,
+        baseSha: "aaaaaaa1111111",
+        decisions: { "GHSA-a": "affected", "GHSA-b": "not_affected" },
+      }),
+      line("2026-12-22T21:50:00.000Z", "cycle.end", {
+        cycle: 1,
+        baseSha: "bbbbbbb2222222",
+        decisions: { "GHSA-a": "not_affected", "GHSA-b": "affected" },
+      }),
+    ].join("\n"));
+    const s = summary({
+      findings: [
+        row({ id: "GHSA-a", package: "lodash", decision: "not_affected" }),
+        row({ id: "GHSA-b", package: "minimist", decision: "affected" }),
+      ],
+    });
+    const items = changedItems(s, shift, "UTC");
+    expect(items).toEqual([
+      "GHSA-b (minimist): not affected, then affected from 9:50 PM UTC, after the code moved to `bbbbbbb`.",
+      "GHSA-a (lodash): affected, then not affected from 9:50 PM UTC, after the code moved to `bbbbbbb`.",
+    ]);
+  });
+
+  it("does not say the code moved when the previous cycle had the same commit", () => {
+    const shift = readShift([
+      line("2026-12-22T19:40:00.000Z", "cycle.end", {
+        cycle: 0,
+        baseSha: "aaaaaaa1111111",
+        decisions: { "GHSA-a": "not_affected" },
+      }),
+      line("2026-12-22T20:40:00.000Z", "cycle.end", {
+        cycle: 1,
+        baseSha: "bbbbbbb2222222",
+        decisions: { "GHSA-a": "not_affected" },
+      }),
+      line("2026-12-22T21:50:00.000Z", "cycle.end", {
+        cycle: 2,
+        baseSha: "bbbbbbb2222222",
+        decisions: { "GHSA-a": "affected" },
+      }),
+    ].join("\n"));
+    const s = summary({ findings: [row({ id: "GHSA-a", package: "lodash", decision: "affected" })] });
+    const item = changedItems(s, shift, "UTC")[0]!;
+    expect(item).toContain("not affected, then affected from 9:50 PM UTC.");
+    expect(item).not.toContain("after the code moved");
+  });
+
+  it("puts changed answers after Needs you and disagreements after What went wrong", () => {
+    const finding = row({
+      id: "GHSA-xxjr-mmjv-4gpg",
+      package: "lodash",
+      decision: "affected",
+      oracles: [
+        { oracle: "jelly", kind: "static_analysis", verdict: "not_reachable", detail: "no match", evidenceRef: "jelly:1" },
+        { oracle: "probe", kind: "execution", verdict: "not_reachable", detail: "no call", evidenceRef: "probe:1" },
+        { oracle: "refuter", kind: "static_analysis", verdict: "not_reachable", detail: "no hit", evidenceRef: "refuter:1" },
+        { oracle: "tirion_refuter", kind: "model_judge", verdict: "reachable", detail: "route reaches it", evidenceRef: "tirion:1" },
+      ],
+    });
+    const s = summary({ findings: [finding] });
+    const shift = readShift([
+      line("2026-12-22T19:40:00.000Z", "cycle.end", {
+        cycle: 0,
+        baseSha: "aaaaaaa1111111",
+        decisions: { "GHSA-xxjr-mmjv-4gpg": "not_affected" },
+      }),
+      line("2026-12-22T21:50:00.000Z", "cycle.end", {
+        cycle: 1,
+        baseSha: "dcd6640abcdef",
+        decisions: { "GHSA-xxjr-mmjv-4gpg": "affected" },
+      }),
+    ].join("\n"));
+
+    const md = reportMarkdown(s, shift, "UTC");
+    expect(md).toContain("## Answers that changed\n\n- GHSA-xxjr-mmjv-4gpg (lodash): not affected, then affected from 9:50 PM UTC, after the code moved to `dcd6640`.");
+    expect(md).toContain("## Where the crew disagreed\n\n- GHSA-xxjr-mmjv-4gpg (lodash): Tracer, Prober and Refuter said the code cannot be reached. Tirion said it can. One objection is enough, so it counts as affected.");
+    expect(md.indexOf("## Needs you")).toBeLessThan(md.indexOf("## Answers that changed"));
+    expect(md.indexOf("## Answers that changed")).toBeLessThan(md.indexOf("## What went wrong"));
+    expect(md.indexOf("## What went wrong")).toBeLessThan(md.indexOf("## Where the crew disagreed"));
+    expect(md.indexOf("## Where the crew disagreed")).toBeLessThan(md.indexOf("## What we let you sleep through"));
+
+    const html = reportHtml(s, shift, "UTC");
+    expect(html).toContain("<h2>Answers that changed</h2>");
+    expect(html).toContain("<h2>Where the crew disagreed</h2>");
+    expect(html).toContain("<code>dcd6640</code>");
+  });
+
+  it("does not claim an objection won when the final answer is not affected", () => {
+    const finding = row({
+      id: "GHSA-x",
+      decision: "not_affected",
+      oracles: [
+        { oracle: "jelly", kind: "static_analysis", verdict: "reachable", detail: "hit", evidenceRef: "jelly:1" },
+        { oracle: "probe", kind: "execution", verdict: "not_reachable", detail: "no call", evidenceRef: "probe:1" },
+      ],
+    });
+    const item = disagreementItems(summary({ findings: [finding] }))[0]!;
+    expect(item).toContain("Tracer said it can.");
+    expect(item).toContain("The final answer is not affected.");
+    expect(item).not.toContain("counts as affected");
+  });
+
+  it("leaves both new headings out when nothing changed and nobody disagreed", () => {
+    const s = summary({ findings: [row({ id: "GHSA-clean" })] });
+    const shift = readShift(cleanLog);
+    const outputs = [
+      reportMarkdown(s, shift, "UTC"),
+      reportHtml(s, shift, "UTC"),
+      reportText(s, shift, "2026-12-22", "UTC"),
+    ];
+    for (const output of outputs) {
+      expect(output).not.toContain("Answers that changed");
+      expect(output).not.toContain("Where the crew disagreed");
+    }
   });
 });

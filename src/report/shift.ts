@@ -32,6 +32,17 @@ export interface ShiftStep {
   replayed: boolean;
 }
 
+export interface ShiftChange {
+  id: string;
+  from: string;
+  to: string;
+  cycle: number;
+  ts: string;
+  baseSha: string;
+  /** True when the cycle before this one looked at another commit. */
+  codeMoved: boolean;
+}
+
 export interface ShiftFacts {
   /** First process start, normally the first night.resume timestamp. */
   firstStart: string | null;
@@ -52,12 +63,16 @@ export interface ShiftFacts {
   pullErrors: string[];
   fixErrors: string[];
   steps: ShiftStep[];
+  /** Answers that changed after an advisory had already been seen. */
+  changes: ShiftChange[];
   /** The last event is not night.end, so the shift is still running. */
   inProgress: boolean;
   eventCount: number;
 }
 
 type RawEvent = Record<string, unknown>;
+
+const DECISIONS = new Set(["not_affected", "affected", "under_investigation", "fixed"]);
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
@@ -118,6 +133,24 @@ function parseTime(ts: string | null): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+function cycleBase(event: RawEvent): string | null {
+  const value = event["baseSha"];
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+function noteDecisions(raw: unknown, where: Omit<ShiftChange, "id" | "from" | "to">, lastDecision: Map<string, string>, changes: ShiftChange[]): void {
+  const decisions = asRecord(raw);
+  if (!decisions) return;
+  for (const [id, decision] of Object.entries(decisions)) {
+    if (id.trim() === "" || typeof decision !== "string" || !DECISIONS.has(decision)) continue;
+    const previous = lastDecision.get(id);
+    if (previous !== undefined && previous !== decision) {
+      changes.push({ id, from: previous, to: decision, ...where });
+    }
+    lastDecision.set(id, decision);
+  }
+}
+
 export function readShift(jsonl: string): ShiftFacts {
   const events: RawEvent[] = [];
   for (const line of jsonl.split("\n")) {
@@ -153,6 +186,9 @@ export function readShift(jsonl: string): ShiftFacts {
   const steps: ShiftStep[] = [];
   const pullErrors: string[] = [];
   const fixErrors: string[] = [];
+  const lastDecision = new Map<string, string>();
+  const changes: ShiftChange[] = [];
+  let previousCycleBase: string | null = null;
   let cyclesStarted = 0;
   let cyclesSucceeded = 0;
   let cyclesFailed = 0;
@@ -177,6 +213,10 @@ export function readShift(jsonl: string): ShiftFacts {
 
     if (kind === "cycle.end") {
       const cycle = typeof event["cycle"] === "number" ? (event["cycle"] as number) : 0;
+      const baseSha = cycleBase(event);
+      const codeMoved = baseSha !== null && previousCycleBase !== null && baseSha !== previousCycleBase;
+      noteDecisions(event["decisions"], { cycle, ts: ts ?? "", baseSha: baseSha ?? "", codeMoved }, lastDecision, changes);
+      previousCycleBase = baseSha;
       const succeeded = event["assess"] === "succeeded";
       const replayed = event["replayed"] === true;
       if (succeeded) {
@@ -279,6 +319,7 @@ export function readShift(jsonl: string): ShiftFacts {
     pullErrors,
     fixErrors,
     steps,
+    changes,
     inProgress: events.length > 0 && events[events.length - 1]!["event"] !== "night.end",
     eventCount: events.length,
   };

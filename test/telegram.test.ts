@@ -3,8 +3,9 @@ import { PassThrough } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { readHiddenLine, waitForPairing } from "../src/cli/telegram.ts";
+import { parseHttpsApp, readHiddenLine, waitForPairing } from "../src/cli/telegram.ts";
 import { answer, listen, type ListenClient } from "../src/deliver/bot.ts";
+import { TelegramInlineKeyboardMarkup } from "../src/contracts.ts";
 import {
   createTelegram,
   deliverReport,
@@ -13,6 +14,7 @@ import {
   reportKeyboard,
   reportMessages,
   writeTelegramCredentials,
+  type SendMessageOptions,
   type TelegramClient,
 } from "../src/deliver/telegram.ts";
 import { DEFAULT_ELEVENLABS_MODEL, DEFAULT_ELEVENLABS_VOICE, isElevenLabsKey, speak, voiceScript, VOICE_MAX_CHARS } from "../src/deliver/voice.ts";
@@ -189,6 +191,14 @@ describe("telegram client and credentials", () => {
     expect(() => createTelegram({ token: "123456:short" })).toThrow("that does not look like a bot token");
   });
 
+  it("accepts only HTTPS morning edition app URLs", () => {
+    expect(parseHttpsApp(undefined)).toBeUndefined();
+    expect(parseHttpsApp("https://example.com/morning")).toBe("https://example.com/morning");
+    for (const value of ["http://example.com/morning", "ftp://example.com/file", "not a url", ""]) {
+      expect(() => parseHttpsApp(value)).toThrow("--app must be an https URL");
+    }
+  });
+
   it("treats message is not modified as unchanged", async () => {
     const client = createTelegram({
       token: "123456:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -262,6 +272,36 @@ describe("telegram report", () => {
 
     const keyboard = reportKeyboard(summary({ findings, fixes }), options);
     expect(keyboard.inline_keyboard.flat().some((button) => "url" in button && button.url === "https://github.com/acme/widget/pull/42")).toBe(true);
+  });
+
+  it("puts the morning edition web app button first and parses the keyboard contract", () => {
+    const url = "https://example.com/morning";
+    const keyboard = reportKeyboard(summary(), { appUrl: url });
+    expect(keyboard.inline_keyboard[0]).toEqual([{ text: "Open the morning edition", web_app: { url } }]);
+    expect(TelegramInlineKeyboardMarkup.parse(keyboard)).toEqual(keyboard);
+
+    const messages = reportMessages(summary(), cleanShift, "2026-12-22", { appUrl: url });
+    expect(messages.replyMarkup.inline_keyboard[0]).toEqual([{ text: "Open the morning edition", web_app: { url } }]);
+  });
+
+  it("shows the What changed button only when there is something to show", () => {
+    const finding = row({
+      id: "GHSA-one",
+      decision: "affected",
+      oracles: [
+        { oracle: "jelly", kind: "static_analysis", verdict: "not_reachable", detail: "no match", evidenceRef: "jelly:1" },
+        { oracle: "tirion_refuter", kind: "model_judge", verdict: "reachable", detail: "route reaches it", evidenceRef: "tirion:1" },
+      ],
+    });
+    const s = summary({ findings: [finding] });
+    const shift = readShift([
+      line("2026-12-22T19:40:00.000Z", "cycle.end", { cycle: 0, baseSha: "aaaaaaa1111111", decisions: { "GHSA-one": "not_affected" } }),
+      line("2026-12-22T21:50:00.000Z", "cycle.end", { cycle: 1, baseSha: "bbbbbbb2222222", decisions: { "GHSA-one": "affected" } }),
+    ].join("\n"));
+    const labels = (keyboard: ReturnType<typeof reportKeyboard>) => keyboard.inline_keyboard.flat().map((button) => button.text);
+    expect(labels(reportKeyboard(s, {}, shift))).toContain("What changed");
+    expect(labels(reportKeyboard(s, {}, cleanShift))).toContain("What changed");
+    expect(labels(reportKeyboard(summary(), {}, cleanShift))).not.toContain("What changed");
   });
 
   it("puts a failed night or log in the first line", () => {
@@ -353,6 +393,28 @@ describe("delivery", () => {
     expect(edits).toHaveLength(1);
     expect(voices).toHaveLength(1);
     expect(JSON.parse(readFileSync(stateFile, "utf8")).voiceMessageId).toBe(202);
+  });
+
+  it("puts the morning edition web app button first when an app URL is supplied", async () => {
+    const root = mkdtempSync(join(tmpdir(), "lc-tg-app-"));
+    const s = summary();
+    writeNight(root, s);
+    const seen: { options?: SendMessageOptions } = {};
+    const client = {
+      sendMessage: vi.fn(async (_chatId: number | string, _text: string, options?: SendMessageOptions) => {
+        seen.options = options;
+        return { message_id: 101 };
+      }),
+    };
+    await deliverReport(root, s.date, {
+      client: client as unknown as TelegramClient,
+      chatId: 7,
+      appUrl: "https://example.com/morning",
+      voice: false,
+    });
+    expect(seen.options?.replyMarkup?.inline_keyboard[0]).toEqual([
+      { text: "Open the morning edition", web_app: { url: "https://example.com/morning" } },
+    ]);
   });
 
   it("sends no voice note when there is no ElevenLabs key", async () => {
@@ -459,6 +521,33 @@ describe("read-only bot", () => {
     expect(answer(`/why ${hostile}`, s, cleanShift, verifyOk).join("\n")).not.toContain(hostile);
     expect(answer(hostile, s, cleanShift, verifyOk).join("\n")).not.toContain(hostile);
     expect(answer("/help", s, cleanShift, verifyOk).join("\n")).toContain("cannot merge, run or change anything");
+  });
+
+  it("answers /changed with both sections, or says there is nothing to show", () => {
+    const finding = row({
+      id: "GHSA-one",
+      package: "lodash",
+      decision: "affected",
+      oracles: [
+        { oracle: "jelly", kind: "static_analysis", verdict: "not_reachable", detail: "no match", evidenceRef: "jelly:1" },
+        { oracle: "probe", kind: "execution", verdict: "not_reachable", detail: "no call", evidenceRef: "probe:1" },
+        { oracle: "refuter", kind: "static_analysis", verdict: "not_reachable", detail: "no hit", evidenceRef: "refuter:1" },
+        { oracle: "tirion_refuter", kind: "model_judge", verdict: "reachable", detail: "route reaches it", evidenceRef: "tirion:1" },
+      ],
+    });
+    const s = summary({ findings: [finding] });
+    const shift = readShift([
+      line("2026-12-22T19:40:00.000Z", "cycle.end", { cycle: 0, baseSha: "aaaaaaa1111111", decisions: { "GHSA-one": "not_affected" } }),
+      line("2026-12-22T21:50:00.000Z", "cycle.end", { cycle: 1, baseSha: "bbbbbbb2222222", decisions: { "GHSA-one": "affected" } }),
+    ].join("\n"));
+
+    const text = answer("/changed", s, shift, verifyOk, { timeZone: "UTC" }).join("\n");
+    expect(text).toContain("<b>Answers that changed</b>");
+    expect(text).toContain("GHSA-one (lodash): not affected, then affected from 9:50 PM UTC, after the code moved to <code>bbbbbbb</code>.");
+    expect(text).toContain("<b>Where the crew disagreed</b>");
+    expect(text).toContain("Tracer, Prober and Refuter said the code cannot be reached. Tirion said it can. One objection is enough, so it counts as affected.");
+    expect(answer("/changed", summary(), cleanShift, verifyOk).join("\n")).toBe("No answer changed, and nobody disagreed.");
+    expect(answer("/help", summary(), cleanShift, verifyOk).join("\n")).toContain("/changed");
   });
 
   it("does not call a check that could not run a failed log", async () => {

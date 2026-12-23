@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FindingRow, NightSummary } from "../night.ts";
 import { nightLabel } from "../util/label.ts";
-import { cleanErrorText, readShift, scrubPaths, type ShiftFacts } from "./shift.ts";
+import { cleanErrorText, readShift, scrubPaths, type ShiftFacts, type ShiftChange } from "./shift.ts";
 
 const LABEL: Record<string, string> = {
   not_affected: "Not affected",
@@ -23,6 +23,20 @@ const JUSTIFICATION_WORDS: Record<string, string> = {
   vulnerable_code_cannot_be_controlled_by_adversary: "an adversary cannot control the vulnerable code",
   inline_mitigations_already_exist: "inline mitigations already exist",
 };
+
+const DECISION_WORDS: Record<string, string> = {
+  not_affected: "not affected",
+  affected: "affected",
+  under_investigation: "under investigation",
+  fixed: "fixed",
+};
+
+const DISAGREEMENT_ORACLES = [
+  ["jelly", "Tracer"],
+  ["probe", "Prober"],
+  ["refuter", "Refuter"],
+  ["tirion_refuter", "Tirion"],
+] as const;
 
 interface GateAnswer {
   text: string;
@@ -147,6 +161,83 @@ function capWords(text: string, max = 15): string {
 
 function findingFor(s: NightSummary, id: string): FindingRow | undefined {
   return s.findings.find((f) => f.id === id);
+}
+
+function decisionWords(decision: string): string {
+  return DECISION_WORDS[decision] ?? decision.replace(/_/g, " ");
+}
+
+function advisoryLabel(s: NightSummary, id: string): string {
+  const finding = findingFor(s, id);
+  if (!finding) return id;
+  return `${id} (${finding.package || "unknown package"})`;
+}
+
+function joinNames(names: string[]): string {
+  if (names.length === 1) return names[0]!;
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+function changePriority(change: ShiftChange): number {
+  return change.from === "not_affected" && change.to === "affected" ? 0 : 1;
+}
+
+function changedItem(s: NightSummary, change: ShiftChange, timeZone?: string): string {
+  const movement = change.codeMoved ? `, after the code moved to \`${change.baseSha.slice(0, 7)}\`` : "";
+  return `${advisoryLabel(s, change.id)}: ${decisionWords(change.from)}, then ${decisionWords(change.to)} from ${clock(change.ts, timeZone)}${movement}.`;
+}
+
+/** Answers that changed after an advisory had already been seen, most urgent first. */
+export function changedItems(s: NightSummary, shift: ShiftFacts | null = null, timeZone?: string): string[] {
+  const changes = shift?.changes ?? [];
+  return changes
+    .map((change, index) => ({ change, index }))
+    .sort((a, b) => changePriority(a.change) - changePriority(b.change) || a.index - b.index)
+    .map(({ change }) => changedItem(s, change, timeZone));
+}
+
+function isDisagreementOracle(oracle: string): boolean {
+  return DISAGREEMENT_ORACLES.some(([id]) => id === oracle);
+}
+
+function verdictsFor(finding: FindingRow): Map<string, Set<string>> {
+  const verdicts = new Map<string, Set<string>>();
+  for (const oracle of finding.oracles) {
+    if (!isDisagreementOracle(oracle.oracle)) continue;
+    if (oracle.verdict !== "reachable" && oracle.verdict !== "not_reachable") continue;
+    const known = verdicts.get(oracle.oracle);
+    if (known) known.add(oracle.verdict);
+    else verdicts.set(oracle.oracle, new Set<string>([oracle.verdict]));
+  }
+  return verdicts;
+}
+
+function disagreementSides(verdicts: Map<string, Set<string>>): { cannot: string[]; can: string[] } {
+  const cannot: string[] = [];
+  const can: string[] = [];
+  for (const [oracle, name] of DISAGREEMENT_ORACLES) {
+    const values = verdicts.get(oracle);
+    if (values?.has("not_reachable")) cannot.push(name);
+    if (values?.has("reachable")) can.push(name);
+  }
+  return { cannot, can };
+}
+
+/** Findings where the crew's reachable and not-reachable verdicts disagree. */
+export function disagreementItems(s: NightSummary): string[];
+export function disagreementItems(s: NightSummary, shift: ShiftFacts | null | undefined, timeZone?: string): string[];
+export function disagreementItems(s: NightSummary): string[] {
+  const items: string[] = [];
+  for (const finding of s.findings) {
+    const { cannot, can } = disagreementSides(verdictsFor(finding));
+    if (cannot.length === 0 || can.length === 0) continue;
+    const outcome = finding.decision === "affected"
+      ? "One objection is enough, so it counts as affected."
+      : `The final answer is ${decisionWords(finding.decision)}.`;
+    items.push(`${advisoryLabel(s, finding.id)}: ${joinNames(cannot)} said the code cannot be reached. ${joinNames(can)} said it can. ${outcome}`);
+  }
+  return items;
 }
 
 function upgradeVersion(detail: string, finding: FindingRow | undefined): string {
@@ -334,8 +425,8 @@ function orderedPassedUpgrades(s: NightSummary): PassedUpgrade[] {
       });
       if (group.filter((entry) => versionOf(entry) !== null).length >= 2) {
         group[0]!.note = group.length === 2
-          ? " It is the higher of two semver upgrades, so start with this one."
-          : ` It is the highest of ${numWord(group.length)} semver upgrades, so start with this one.`;
+          ? " It is the higher of two upgrades of the same package, so start with this one."
+          : ` It is the highest of ${numWord(group.length)} upgrades of the same package, so start with this one.`;
       }
     }
     ordered.push(...group);
@@ -739,11 +830,21 @@ export function reportMarkdown(s: NightSummary, shift: ShiftFacts | null = null,
   if (needsLine) lines.push(needsLine, "");
   if (needs.length === 0) lines.push("Nothing needs you.");
   else for (const item of needs) lines.push(`- [ ] ${item}`);
+  const changed = changedItems(s, shift, timeZone);
+  if (changed.length > 0) {
+    lines.push("", "## Answers that changed", "");
+    for (const item of changed) lines.push(`- ${item}`);
+  }
   lines.push("", "## What went wrong", "");
   const wrong = wrongItems(s, shift, timeZone);
   const wrongLine = wrongVoice(wrong);
   if (wrongLine) lines.push(wrongLine, "");
   for (const item of wrong) lines.push(`- ${item}`);
+  const disagreements = disagreementItems(s);
+  if (disagreements.length > 0) {
+    lines.push("", "## Where the crew disagreed", "");
+    for (const item of disagreements) lines.push(`- ${item}`);
+  }
   lines.push("", "## What we let you sleep through", "");
   const sleep = sleepLines(s);
   const sleepLine = sleepVoice(s, trouble);
@@ -925,6 +1026,14 @@ export function reportHtml(s: NightSummary, shift: ShiftFacts | null = null, tim
     ? "<p>Nothing needs you.</p>"
     : `<ul class="needs">${needs.map((item) => `<li>${escWithCode(item)}</li>`).join("")}</ul>`;
   const wrongHtml = `<ul>${wrong.map((item) => `<li>${escWithCode(item)}</li>`).join("")}</ul>`;
+  const changed = changedItems(s, shift, timeZone);
+  const changedSection = changed.length === 0
+    ? ""
+    : `<section id="changed"><h2>Answers that changed</h2><ul>${changed.map((item) => `<li>${escWithCode(item)}</li>`).join("")}</ul></section>`;
+  const disagreements = disagreementItems(s);
+  const disagreementSection = disagreements.length === 0
+    ? ""
+    : `<section id="disagreements"><h2>Where the crew disagreed</h2><ul>${disagreements.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>`;
   const sleepHtml = sleep.length === 0
     ? "<p>No findings were cleared as not affected.</p>"
     : `<ul>${sleep.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`;
@@ -980,7 +1089,9 @@ summary{cursor:pointer;font-weight:700;font-size:1.2rem}
 <section id="headline"><h1>${esc(headline(s, shift))}</h1></section>
 ${timelineHtml(shift, timeZone)}
 <section id="needs"><h2>Needs you</h2>${voice(needsVoice(s, needs.length, trouble))}${needsHtml}</section>
+${changedSection}
 <section id="wrong"><h2>What went wrong</h2>${voice(wrongVoice(wrong))}${wrongHtml}</section>
+${disagreementSection}
 <section id="sleep"><h2>What we let you sleep through</h2>${voice(sleepVoice(s, trouble))}${sleepHtml}</section>
 <section id="crew"><h2>Who did what</h2>${voice(crewVoice(s, shift))}${crewHtml}</section>
 <section id="shift"><h2>The shift</h2>${voice(shiftVoice(s, shift))}${shiftHtml}</section>

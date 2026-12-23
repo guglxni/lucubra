@@ -26,7 +26,7 @@ import {
   type TelegramUpdate,
 } from "../contracts.ts";
 import type { NightSummary } from "../night.ts";
-import { headline, needsItems, sleepLines, wrongItems } from "../report/morning.ts";
+import { changedItems, disagreementItems, headline, needsItems, sleepLines, wrongItems } from "../report/morning.ts";
 import { readShift, type ShiftFacts } from "../report/shift.ts";
 import { nightLabel } from "../util/label.ts";
 import type { SpeechFetch } from "./voice.ts";
@@ -105,6 +105,22 @@ const defaultSleep: Sleep = (ms) => new Promise<void>((resolve) => setTimeout(re
 /** A Bot API token is digits, a colon, then at least 30 token characters. */
 export function isTelegramBotToken(token: string): boolean {
   return BOT_TOKEN_PATTERN.exec(token)?.[0] === token;
+}
+
+/** Validate the optional morning edition URL. Telegram web_app buttons require HTTPS. */
+export function parseHttpsApp(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  const candidate = value.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    throw new Error("--app must be an https URL");
+  }
+  if (parsed.protocol !== "https:" || parsed.hostname === "") {
+    throw new Error("--app must be an https URL");
+  }
+  return candidate;
 }
 
 /**
@@ -363,6 +379,8 @@ export interface ReportOptions {
   github?: { owner: string; repo: string };
   githubRepo?: string;
   timeZone?: string;
+  /** HTTPS URL for the optional morning edition web app button. */
+  appUrl?: string;
   /** Test seam. The hard limit is always 4096 characters. */
   maxChars?: number;
 }
@@ -420,6 +438,7 @@ export interface DeliverReportDeps {
   sleep?: Sleep;
   repoUrl?: string;
   timeZone?: string;
+  appUrl?: string;
   reportOptions?: ReportOptions;
 }
 
@@ -565,9 +584,17 @@ function buildReport(summary: NightSummary, shift: ShiftFacts | null, date: stri
   const sleep = itemLines(sleepLinesForChat(summary));
   const sections: ReportSection[] = [
     { title: "Needs you", lines: htmlItems(needsHtml(summary, options)), pinned: 0, dropped: 0 },
-    { title: "What went wrong", lines: wrong, pinned: wrong.length > 0 ? 1 : 0, dropped: 0 },
-    { title: "What we let you sleep through", lines: sleep, pinned: 0, dropped: 0 },
   ];
+  const changed = itemLines(changedItems(summary, shift, options.timeZone));
+  if (changed.length > 0) {
+    sections.push({ title: "Answers that changed", lines: changed, pinned: 0, dropped: 0 });
+  }
+  sections.push({ title: "What went wrong", lines: wrong, pinned: wrong.length > 0 ? 1 : 0, dropped: 0 });
+  const disagreements = itemLines(disagreementItems(summary));
+  if (disagreements.length > 0) {
+    sections.push({ title: "Where the crew disagreed", lines: disagreements, pinned: 0, dropped: 0 });
+  }
+  sections.push({ title: "What we let you sleep through", lines: sleep, pinned: 0, dropped: 0 });
   const tail = [escapeHtml(shiftLine(summary, shift)), escapeHtml(logLine(summary, date))];
   const limit = Math.min(TELEGRAM_MESSAGE_LIMIT, Math.max(1, options.maxChars ?? TELEGRAM_MESSAGE_LIMIT));
 
@@ -616,7 +643,7 @@ export function reportMessages(
 ): ReportMessageList {
   const text = buildReport(summary, shift, nightLabel(date), options);
   const messages = [text] as ReportMessageList;
-  const keyboard = reportKeyboard(summary, options);
+  const keyboard = reportKeyboard(summary, options, shift);
   Object.defineProperties(messages, {
     text: { value: text, enumerable: false },
     replyMarkup: { value: keyboard, enumerable: false },
@@ -635,8 +662,13 @@ export function reportMessage(
 }
 
 /** Inline buttons for the report. Callback data names match the bot commands. */
-export function reportKeyboard(summary: NightSummary, options: ReportOptions = {}): TelegramInlineKeyboardMarkup {
-  const rows: TelegramInlineKeyboardMarkup["inline_keyboard"] = [
+export function reportKeyboard(summary: NightSummary, options: ReportOptions = {}, shift: ShiftFacts | null = null): TelegramInlineKeyboardMarkup {
+  const rows: TelegramInlineKeyboardMarkup["inline_keyboard"] = [];
+  const appUrl = parseHttpsApp(options.appUrl);
+  if (appUrl) {
+    rows.push([{ text: "Open the morning edition", web_app: { url: appUrl } }]);
+  }
+  rows.push(
     [
       { text: "Needs you", callback_data: "needs" },
       { text: "What went wrong", callback_data: "wrong" },
@@ -645,7 +677,10 @@ export function reportKeyboard(summary: NightSummary, options: ReportOptions = {
       { text: "Why was each cleared?", callback_data: "why" },
       { text: "Is the log intact?", callback_data: "verify" },
     ],
-  ];
+  );
+  if (changedItems(summary, shift, options.timeZone).length > 0 || disagreementItems(summary).length > 0) {
+    rows.push([{ text: "What changed", callback_data: "changed" }]);
+  }
   const repo = githubRepo(options);
   const seen = new Set<number>();
   for (const fix of summary.fixes) {
@@ -754,13 +789,15 @@ export async function deliverReport(
   }
 
   const repoUrl = deps.repoUrl ?? deps.reportOptions?.repoUrl ?? readRepoUrl(root);
+  const appUrl = deps.appUrl ?? deps.reportOptions?.appUrl;
   const options: ReportOptions = {
     ...deps.reportOptions,
     ...(repoUrl ? { repoUrl } : {}),
     ...(deps.timeZone ? { timeZone: deps.timeZone } : {}),
+    ...(appUrl ? { appUrl } : {}),
   };
   const text = reportMessage(summary, shift, label, options);
-  const keyboard = reportKeyboard(summary, options);
+  const keyboard = reportKeyboard(summary, options, shift);
   const sha256 = deliverySha256(text);
   const sendOptions = { parseMode: "HTML" as const, replyMarkup: keyboard };
   const elevenLabsKey = deps.elevenLabsKey !== undefined ? deps.elevenLabsKey : credentials?.elevenLabsKey;
