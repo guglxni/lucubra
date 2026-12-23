@@ -331,6 +331,34 @@ function voiceNote() {
   return note;
 }
 
+/** The real Mini App, opened over the chat the way Telegram does it. */
+function setUpMiniApp() {
+  const sheet = $("#mini");
+  const behind = [...sheet.parentElement.children].filter((node) => node !== sheet);
+  let opener;
+  const show = (open) => {
+    sheet.hidden = !open;
+    for (const node of behind) node.inert = open;
+  };
+  const close = () => {
+    show(false);
+    sheet.querySelector("iframe")?.remove(); // stops its sound, and the next opening starts fresh
+    opener?.focus({ preventScroll: true });
+  };
+  for (const button of document.querySelectorAll("[data-mini]")) {
+    button.addEventListener("click", () => {
+      opener = button;
+      if (sheet.hidden) sheet.append(make("iframe", { src: "/morning.html", title: "The morning edition" }));
+      show(true);
+      sound.play("slide", 0.35, 1.1);
+      sheet.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+      $("#mini-close").focus({ preventScroll: true });
+    });
+  }
+  $("#mini-close").addEventListener("click", close);
+  sheet.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+}
+
 function setUpBot({ replies, buttons, alerts }) {
   const list = $("#messages");
   list.tabIndex = 0; // so the keyboard can scroll it
@@ -360,6 +388,10 @@ function setUpBot({ replies, buttons, alerts }) {
     button.addEventListener("click", () => start(send(command, text)));
     $("#chat-buttons").append(button);
   }
+  const openApp = make("button", { type: "button", className: "wide", textContent: "Open the morning edition" });
+  openApp.dataset.mini = "";
+  $("#chat-buttons").prepend(openApp);
+  setUpMiniApp();
   $("#ask").addEventListener("submit", (event) => {
     event.preventDefault();
     const field = $("#ask-text");

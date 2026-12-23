@@ -78,26 +78,19 @@
   <div class="phone-copy">
     <h2 id="phone-title">In the morning, it’s on your phone.</h2>
     <p>The report comes to Telegram with a short voice note. Then you can ask about the night. Go ahead: these are the bot’s real replies.</p>
+    <p><b>Or play it.</b> The bot also opens the morning edition, a Telegram Mini App. Every alert is a ringing alarm clock, and you snooze it or get up. Then you see what the crew found, what changed overnight, and what needs you.</p>
     <p class="small">The bot can only read. It cannot merge, run or change anything.</p>
+    <div class="actions" style="margin-top: 24px"><button class="button" type="button" data-mini>Open the morning edition</button><a class="button quiet" href="/morning.html">Full screen</a></div>
   </div>
   <div class="chat" role="group" aria-label="Chat with the Lucubra bot">
     <div class="chat-top"><b>Lucubra</b><span>bot</span></div>
     <div class="messages" id="messages" role="log" aria-label="Messages"></div>
     <div class="chat-buttons" id="chat-buttons"></div>
-    <form id="ask"><label for="ask-text" class="hidden">Message</label><input id="ask-text" name="ask" autocomplete="off" placeholder="/why CVE-2021-44906"><button class="button" type="submit">Send</button></form>
+    <form id="ask"><button class="menu" type="button" data-mini>Morning edition</button><label for="ask-text" class="hidden">Message</label><input id="ask-text" name="ask" autocomplete="off" placeholder="/why CVE-2021-44906"><button class="button" type="submit">Send</button></form>
+    <div class="mini" id="mini" role="region" aria-label="The morning edition, a Telegram Mini App" hidden>
+      <div class="mini-top"><button type="button" id="mini-close">Close</button><p><b>Lucubra</b><span>mini app</span></p></div>
+    </div>
   </div>
-  <div class="phone-copy mini-copy" id="mini-app">
-    <h3>Or play it: the morning edition.</h3>
-    <p>The bot also opens a Telegram Mini App. Every alert is a ringing alarm clock, and you choose: snooze it, or get up. Then you see what the crew found.</p>
-    <ul>
-      <li><b>Your call against theirs.</b> At the end you see how many you got right.</li>
-      <li><b>What changed overnight.</b> Which answers were withdrawn, who disagreed, and what needs you.</li>
-      <li><b>Check it yourself.</b> One tap checks the signed log on your phone.</li>
-    </ul>
-    <p class="small">In Telegram, tap “Morning edition” beside the message box. My bot is paired with my phone, so here is the same app, running in this page.</p>
-    <div class="actions" style="margin-top: 24px"><a class="button" href="/morning.html">Open it full screen</a></div>
-  </div>
-  <iframe class="mini-frame" src="/morning.html" title="The morning edition, running in the page" loading="lazy"></iframe>
 </section>
 
 <div class="paper">
