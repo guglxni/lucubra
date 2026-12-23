@@ -602,9 +602,11 @@ describe("voice", () => {
     expect(script).toContain("Nothing failed, but the report lists four gaps.");
   });
 
-  it("says Nothing broke only when wrongItems is empty", () => {
-    const script = voiceScript(summary(), cleanShift, []);
-    expect(script).toContain("Nothing broke.");
+  it("says Nothing broke for the report's own clean-night line, and only then", () => {
+    const clean = "Nothing broke: 1 cycle completed, no failures recorded.";
+    expect(voiceScript(summary(), cleanShift, [clean])).toContain("Nothing broke.");
+    expect(voiceScript(summary(), cleanShift, [])).toContain("Nothing broke.");
+    expect(voiceScript(summary(), cleanShift, ["SonarQube main gate unknown."])).toContain("the report lists one gap.");
   });
 
   it("posts the script to ElevenLabs and returns bytes", async () => {

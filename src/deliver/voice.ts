@@ -100,6 +100,8 @@ export function voiceScript(
   shift: ShiftFacts | null,
   wrong: string[] = wrongItems(summary, shift),
 ): string {
+  // On a clean night the report's list holds one line that says so. It is not a gap.
+  const gaps = wrong.filter((line) => !line.startsWith("Nothing broke"));
   const total = summary.findings.length;
   const noise = summary.findings.filter((finding) => finding.decision === "not_affected").length;
   const needs = needsItems(summary).length;
@@ -112,7 +114,7 @@ export function voiceScript(
     : `${cap(numberWord(needs))} ${needs === 1 ? "thing needs" : "things need"} you.`;
 
   // The worst thing comes before the reassuring counts when room runs out.
-  const worst = worstThing(summary, shift, wrong);
+  const worst = worstThing(summary, shift, gaps);
   const full = [alerts, quiet, ask, worst].filter(Boolean).join(" ");
   if (full.length <= VOICE_MAX_CHARS) return full;
   const short = [ask, worst].join(" ");
