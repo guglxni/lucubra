@@ -4,6 +4,7 @@
  */
 import _ from "lodash";
 import semver from "semver";
+import { labelRoutes } from "./label.ts";
 
 export type Query = Record<string, string | undefined>;
 export interface Reply { status: number; body: unknown }
@@ -17,7 +18,8 @@ const packages: Record<string, { name: string; version: string; owner: { team: s
 export const routes: Record<string, Handler> = {
   "GET /health": () => ({ status: 200, body: { ok: true } }),
 
-  // lodash is only used through get(); template() and toNumber() are never called.
+  ...labelRoutes(packages),
+
   "GET /packages/owner": (q) => {
     const pkg = packages[q.name ?? ""];
     if (!pkg) return { status: 404, body: { error: "unknown package" } };

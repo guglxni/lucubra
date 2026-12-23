@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdtempSync, realpathSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
@@ -15,8 +15,11 @@ export function seededApp(): string {
   const live = join(REPO, "target-app");
   const pinned = join(REPO, "test/fixtures/seeded-app");
   cpSync(join(live, "src"), join(dir, "src"), { recursive: true });
-  // Tests written for a merged upgrade (GHSA-*.test.ts) fail on the old version by design.
-  cpSync(join(live, "test"), join(dir, "test"), { recursive: true, filter: (path) => !basename(path).startsWith("GHSA-") });
+  // The label route was added later, to flip an answer during a night. The seeded app does not have it.
+  writeFileSync(join(dir, "src/label.ts"), "export const labelRoutes = () => ({});\n");
+  // Tests written for a merged upgrade (GHSA-*.test.ts) fail on the old version by design; the label test needs its route.
+  const later = (name: string) => name.startsWith("GHSA-") || name === "label.test.ts";
+  cpSync(join(live, "test"), join(dir, "test"), { recursive: true, filter: (path) => !later(basename(path)) });
   for (const f of ["package.json", "package-lock.json"]) cpSync(join(pinned, f), join(dir, f));
   if (existsSync(join(pinned, "node_modules"))) cpSync(join(pinned, "node_modules"), join(dir, "node_modules"), { recursive: true });
   return dir;
