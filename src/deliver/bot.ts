@@ -166,8 +166,12 @@ function verifyMessage(report: VerifyReport): string {
   ].join("\n");
 }
 
+/** Not a verdict: a check that could not run says nothing about the log. */
 function failedVerify(): string {
-  return ["<b>Log verification</b>", "FAIL: verification could not run, 0 leaves, 0 tree heads."].join("\n");
+  return [
+    "<b>Log verification</b>",
+    "NOT CHECKED: the check could not run, so this does not say whether the log is intact. The terminal running the bot shows why.",
+  ].join("\n");
 }
 
 function runVerify(verify: VerifyFunction): string[] | Promise<string[]> {

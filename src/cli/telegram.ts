@@ -34,7 +34,7 @@ export const TELEGRAM_USAGE = `usage: lucubra telegram <setup|send|listen> [opti
   setup --voice         add or replace only the ElevenLabs key for the voice note
   send  --root <path> --date <YYYY-MM-DD> [--no-voice]
                         deliver the finished night's morning report
-  listen --root <path> [--date <YYYY-MM-DD>]
+  listen --root <path> [--date <YYYY-MM-DD>] [--key <public key>]
                         answer read-only questions; without --date use the newest summary`;
 
 const PAIRING_TIMEOUT_MS = 5 * 60_000;
@@ -393,13 +393,14 @@ function normalizeListenArgs(argv: string[]): string[] {
 }
 
 async function listenCommand(argv: string[]): Promise<number> {
-  let values: { root?: string; date?: string };
+  let values: { root?: string; date?: string; key?: string };
   try {
     ({ values } = parseArgs({
       args: normalizeListenArgs(argv),
       options: {
         root: { type: "string", default: "." },
         date: { type: "string" },
+        key: { type: "string" },
       },
       strict: true,
     }));
@@ -409,13 +410,18 @@ async function listenCommand(argv: string[]): Promise<number> {
   }
 
   let root: string;
+  let keyPath: string;
   let fixedDate: string | undefined;
   try {
     root = confinePath(values.root!, "--root");
+    keyPath = values.key !== undefined ? confinePath(values.key, "--key") : join(root, "keys", "lucubra.pub");
     fixedDate = values.date !== undefined ? nightLabel(values.date) : undefined;
   } catch (error) {
     console.error(redactErrorText(error));
     return 2;
+  }
+  if (!existsSync(keyPath)) {
+    console.error(`warning: no public key at ${keyPath}, so /verify cannot check the log; pass --key <path>`);
   }
   if (fixedDate && !existsSync(join(root, "runs", `${fixedDate}.summary.json`))) {
     console.error(`no summary for ${fixedDate} at runs/${fixedDate}.summary.json`);
@@ -456,8 +462,12 @@ async function listenCommand(argv: string[]): Promise<number> {
   };
 
   const verify = () => {
-    const publicKey = loadPublicKey(readFileSync(join(root, "keys", "lucubra.pub"), "utf8"));
-    return verifyLog(root, [publicKey]);
+    try {
+      return verifyLog(root, [loadPublicKey(readFileSync(keyPath, "utf8"))]);
+    } catch (error) {
+      console.error(`telegram /verify could not run: ${redactErrorText(error, [creds.token])}`);
+      throw error;
+    }
   };
 
   const answerCommand = (command: string) => {

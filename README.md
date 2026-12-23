@@ -116,7 +116,7 @@ On the seeded target app a night answers: the four lodash advisories are not aff
 
 A night can hand over on Telegram: the same report as the page, with what went wrong in it, and an optional voice note: a spoken summary of about ten seconds, not a reading of the whole report. Create a bot with [@BotFather](https://t.me/BotFather), run `telegram setup`, type the token (it is not shown) and send the bot the six-digit code. After that every online night delivers its own report; `--telegram off` stops it. A second run for the same night edits the message instead of sending another.
 
-`telegram listen` lets you ask about the night: `/needs`, `/wrong`, `/slept`, `/why <advisory>`, `/verify`. The bot answers only the chat you paired and can only read. It cannot merge, run or change anything. The token stays in `~/.lucubra/telegram.json`, readable by you alone. If Telegram is down, the night still finishes and the run log says the delivery failed.
+`telegram listen` lets you ask about the night: `/needs`, `/wrong`, `/slept`, `/why <advisory>`, `/verify`. The bot answers only the chat you paired and can only read. It cannot merge, run or change anything. `/verify` checks the log with `keys/lucubra.pub`; if that key is elsewhere, pass `--key`. The token stays in `~/.lucubra/telegram.json`, readable by you alone. If Telegram is down, the night still finishes and the run log says the delivery failed.
 
 ### What is built and what is not yet
 
@@ -133,7 +133,7 @@ A night can hand over on Telegram: the same report as the page, with what went w
 | Belief memory on Omega's `FileMemoryStore`, rebuilt from the signed log; `asof` | Built and tested |
 | SonarQube taint oracle | Built; runs live. On the seeded app it has found no taint flow into a vulnerable call, so it answers "unknown" and never counts as proof |
 | SonarQube webhook trigger (`serve`) | Built and tested locally with signed requests; plain `node:http`, because the published Omega packages do not export their webhook registry |
-| Morning report on Telegram, with a voice note, and a read-only bot (`telegram`) | Built by Tirion, finished in Claude Code. On 23 Dec a finished night was sent to a real phone by hand, text and voice note. Sending at the end of a night and the bot's answers have unit tests only |
+| Morning report on Telegram, with a voice note, and a read-only bot (`telegram`) | Built by Tirion, finished in Claude Code. On 23 Dec a finished night was sent to a real phone by hand, text and voice note. The bot's buttons were tried on that phone too. Sending at the end of a night has unit tests only |
 | Mutation rung (Stryker) | Built, not wired into the night |
 | Omega debate society, Learner, critic rung | Not built |
 

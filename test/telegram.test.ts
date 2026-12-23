@@ -461,6 +461,20 @@ describe("read-only bot", () => {
     expect(answer("/help", s, cleanShift, verifyOk).join("\n")).toContain("cannot merge, run or change anything");
   });
 
+  it("does not call a check that could not run a failed log", async () => {
+    const s = summary({ findings: [] });
+    const broken = () => { throw new Error("ENOENT: keys/lucubra.pub"); };
+    const texts = [
+      answer("/verify", s, cleanShift, broken).join("\n"),
+      (await answer("/verify", s, cleanShift, async () => broken())).join("\n"),
+    ];
+    for (const text of texts) {
+      expect(text).toContain("NOT CHECKED");
+      expect(text).not.toMatch(/FAIL|PASS|leaves/);
+      expect(text).not.toContain("ENOENT");
+    }
+  });
+
   it("reports FAIL and the counts when the injected verification fails", () => {
     const text = answer("/verify", s, cleanShift, () => ({
       ok: false,
