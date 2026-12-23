@@ -73,7 +73,7 @@ There is no spare night. If tonight's run breaks, the fallback is to restart it 
 
 | ID | Task | Depends | Acceptance | Status |
 | --- | --- | --- | --- | --- |
-| T-040 | Flip demo: merge a change in target-app that calls `_.template` from a route; next night re-proves, statement flips to `affected`, Fixer upgrades lodash, `fixed` published, withdrawal leaf present | T-038 | `verify` shows the withdrawal; as-of recall returns the old statement for yesterday | todo |
+| T-040 | Flip demo: merge a change in target-app that calls `_.template` from a route; next night re-proves, statement flips to `affected`, Fixer upgrades lodash, `fixed` published, withdrawal leaf present | T-038 | `verify` shows the withdrawal; as-of recall returns the old statement for yesterday | partial (flip, withdrawals and Tirion's lodash upgrades ran live on 23 Dec; `fixed` is not published) |
 | T-041 | `src/report/morning.ts` and `page.ts` | T-035 | `report/<date>.md` and `.html` with all PRD F15 sections | done |
 | T-042 | Fixer and verification rungs 6 and 7 (kill survivors, critic) | T-025 | One real fix PR merged through all eight rungs | partial (upgrade fixer through rungs 1 to 4; Tirion fixer, rungs 6 and 7 not built) |
 | T-043 | Spare night: second unattended run to catch regressions | T-040 | Run log clean | todo |
@@ -145,3 +145,4 @@ T-062, T-063, T-064, T-060, T-061, T-037 (keep a smaller calibration), T-033 (fa
 - 2026-12-23, Telegram in the film and posts, claude: the demo film now shows the bot answering `/why` and `/verify` with its real replies for the unattended night. The film is still under 3 minutes; two spoken "sped up" lines went, their on-screen labels stayed.
 - 2026-12-23, website, claude: built and hosted https://yellow-bay-01ef3de0f.4.azurestaticapps.net (source in `site/`). It uses the published unattended night: the real alerts, the bot's real replies, and a log check that runs in the browser with real signatures. The "pull the plug" part is a labelled replay.
 - 2026-12-23, demo film online, claude: the film is public at https://youtu.be/w5bd-buveWs and linked from the README and the website.
+- 2026-12-23, code change run, claude: ran a short night with Tirion and SonarQube on and merged a staged route part-way (#4). The next cycle withdrew three answers, Tirion caught one path the other checks missed, and it opened #5 and #6. The tests now build the seeded app without that route. Published in `nights/`.

@@ -51,7 +51,7 @@ const log = {
 const buttons = reportKeyboard(summary, {}).inline_keyboard.flat().map((button) => ({ text: button.text, command: "callback_data" in button ? button.callback_data : "" }));
 writeFileSync(join(here, "public", "data.json"), JSON.stringify({ alerts, replies, buttons, log }));
 
-for (const [folder, date] of [["2026-12-22-unattended", "2026-12-22"], ["2026-12-22-first-try", "2026-12-22"], ["2026-12-23-pull-requests", "2026-12-23"]] as const) {
+for (const [folder, date] of [["2026-12-22-unattended", "2026-12-22"], ["2026-12-22-first-try", "2026-12-22"], ["2026-12-23-pull-requests", "2026-12-23"], ["2026-12-23-code-change", "2026-12-23"]] as const) {
   mkdirSync(join(here, "public", "nights"), { recursive: true });
   copyFileSync(join(repo, "nights", folder, "report", `${date}.html`), join(here, "public", "nights", `${folder}.html`));
 }

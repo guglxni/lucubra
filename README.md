@@ -21,7 +21,7 @@ Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hack
 
 ![Morning report from the unattended six-hour night: seven alerts, five noise, two real with tested fixes](docs/img/morning-report.png)
 
-> Status: working. The night runs end to end on the seeded target app. It ran unattended for six hours on 23 December: see the [run log](nights/2026-12-22-unattended/runs/2026-12-22.jsonl), the [report](nights/2026-12-22-unattended/report/2026-12-22.md) and [every published night](nights/README.md), including the one that failed. [What is built and what is not yet](#what-is-built-and-what-is-not-yet) lists every part, and [Tools used](#tools-used) says which tool built which files.
+> Status: working. The night runs end to end on the seeded target app. It ran unattended for six hours on 23 December: see the [run log](nights/2026-12-22-unattended/runs/2026-12-22.jsonl), the [report](nights/2026-12-22-unattended/report/2026-12-22.md) and [every published night](nights/README.md), including the one that failed. In a [shorter run that evening](nights/README.md), the demo app's code was changed on purpose: the next cycle withdrew three old answers, Tirion caught a path the other checks missed, and SonarQube passed two of its fixes. [What is built and what is not yet](#what-is-built-and-what-is-not-yet) lists every part, and [Tools used](#tools-used) says which tool built which files.
 
 ---
 
@@ -139,6 +139,7 @@ A night can hand over on Telegram: the same report as the page, with what went w
 | SonarQube taint oracle | Built; runs live. On the seeded app it has found no taint flow into a vulnerable call, so it answers "unknown" and never counts as proof |
 | SonarQube webhook trigger (`serve`) | Built and tested locally with signed requests; plain `node:http`, because the published Omega packages do not export their webhook registry |
 | Morning report on Telegram, with a voice note, and a read-only bot (`telegram`) | Built by Tirion, finished in Claude Code. On 23 Dec a finished night was sent to a real phone by hand, text and voice note. The bot's buttons were tried on that phone too. Sending at the end of a night has unit tests only |
+| Stale answers withdrawn when the code changes | Built; run live on 23 Dec with a staged code change. Three `not_affected` answers were withdrawn and became `affected`. A `fixed` statement after the merge is not built: the alert drops out of the report, but the feed keeps the last answer |
 | Mutation rung (Stryker) | Built, not wired into the night |
 | Omega debate society, Learner, critic rung | Not built |
 
