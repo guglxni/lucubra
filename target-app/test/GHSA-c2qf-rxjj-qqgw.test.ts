@@ -2,10 +2,11 @@ import { performance } from "node:perf_hooks";
 import { describe, expect, it } from "vitest";
 import { handle } from "../src/routes.ts";
 
-// semver 7.5.1 scans this invalid range with a global regex and backtracks
-// quadratically on the long run of v's. 7.5.2 rejects ranges over 256
-// characters, so the same request answers at once.
-const hostileRange = `1.2.3${"v".repeat(25_000)}`;
+// semver 7.5.1 parses the raw range with greedy \s* regexes, so a long
+// internal whitespace run backtracks quadratically in parseRange. 7.5.2
+// collapses whitespace before parsing and uses safeRe, so the same request
+// answers at once.
+const hostileRange = `1.2.3${" ".repeat(50_000)}a`;
 
 describe("GHSA-c2qf-rxjj-qqgw", () => {
   it("answers a hostile semver range correctly and quickly", () => {
