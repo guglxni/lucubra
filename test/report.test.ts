@@ -651,6 +651,19 @@ describe("morning report", () => {
     expect(items[0]).toContain("the Challenger and the Defender both called the claim broken. The caller's input reaches it.");
   });
 
+  it("lists a pull request once when its merge is waiting for approval", () => {
+    const fix = (findingId: string, pullRequest: number) => ({ findingId, branch: `lc/${findingId}/abc`, passed: true, stoppedAt: null, detail: "quality gate passed", commit: "abcdef1234567890", ladder: [], pullRequest, author: "tirion" as const });
+    const s = summary({
+      findings: [],
+      fixes: [fix("GHSA-queued", 7), fix("GHSA-other", 8)],
+      mergeRequests: [{ id: "req-7", pullRequest: 7, headSha: "abcdef1234567890", findingId: "GHSA-queued", package: "lodash", version: "4.17.21" }],
+    });
+    const items = needsItems(s);
+    expect(items.filter((item) => item.includes("#7"))).toHaveLength(1);
+    expect(items[0]).toContain("Approve merge request req-7 for GHSA-queued (lodash@4.17.21, written by Tirion)");
+    expect(items.filter((item) => item.includes("Review pull request #8"))).toHaveLength(1);
+  });
+
   it("lists a contested claim once", () => {
     const s = summary({ findings: [row({ id: "GHSA-once", decision: "under_investigation", debate: { outcome: "contested", transcript: "t.json", rounds: 2, challenger: null, defender: null } })] });
     expect(needsItems(s).filter((item) => item.includes("GHSA-once"))).toHaveLength(1);

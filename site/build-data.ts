@@ -10,7 +10,7 @@ import { loadPublicKey } from "../src/audit/dsse.ts";
 import { verifyLog } from "../src/audit/verify.ts";
 import { answer } from "../src/deliver/bot.ts";
 import { loadReportInputs, reportKeyboard } from "../src/deliver/telegram.ts";
-import { needsItems, reportMarkdown, wrongItems } from "../src/report/morning.ts";
+import { learnedItems, needsItems, reportMarkdown, wrongItems } from "../src/report/morning.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..");
@@ -69,6 +69,7 @@ writeFileSync(join(here, "public", "data.json"), JSON.stringify({ alerts, replie
 /** What each night was, in one line. The page shows it under the headline. */
 const NIGHTS = [
   { name: "2026-12-23-code-change", date: "2026-12-23", title: "The night the code changed", note: "This is a real run on my demo app. I added a risky route on purpose while it ran." },
+  { name: "2026-12-23-debate", date: "2026-12-23", title: "The night with a second opinion", note: "This is a real 75-minute run on my demo app, the first where two Tirion agents tested what the others would clear." },
   { name: "2026-12-22-unattended", date: "2026-12-22", title: "The unattended night, six hours", note: "This is a real six-hour run on my demo app, with nobody at the keyboard." },
   { name: "2026-12-23-pull-requests", date: "2026-12-23", title: "The pull request night", note: "This is a real, short run on my demo app." },
   { name: "2026-12-22-first-try", date: "2026-12-22", title: "The first try, which failed", note: "This is a real run on my demo app. It failed four times before it worked." },
@@ -124,7 +125,10 @@ for (const { name, date, note } of NIGHTS) {
     alarms: found.findings.map((finding) => ({ id: finding.id, problem: PROBLEMS[finding.id] ?? "A known weakness", cve: finding.aliases?.[0] ?? "", package: finding.package, version: finding.version, severity: severities.get(finding.id) ?? "Unknown", real: finding.decision === "affected", why: why(finding) })),
     changes: facts.changes.map((change) => ({ id: change.id, from: change.from, to: change.to, at: clock(change.ts), package: found.findings.find((finding) => finding.id === change.id)?.package ?? "" })),
     disputes: disputesIn(name, found.findings),
-    needs: needsItems(found).map((text) => {
+    learned: learnedItems(found) ?? [],
+    needs: needsItems(found).map((item) => {
+      // The request id and its command are for the owner's terminal, not for a reader.
+      const text = item.replace(/^Approve merge request \S+ for/, "Approve the merge for").replace(/ Run `node bin\/lucubra\.ts approvals approve [^`]+`\./, "");
       const pullRequest = /pull request #(\d+)/.exec(text)?.[1];
       return { text: plain(text), pullRequest, url: pullRequest ? `https://github.com/guglxni/lucubra/pull/${pullRequest}` : "" };
     }),

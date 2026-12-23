@@ -139,10 +139,10 @@ A night can hand over on Telegram: the same report as the page, with what went w
 | Scout, triage, fast path, KEV and EPSS ranking | Built; runs live with OSV-Scanner |
 | Tracer (Jelly 0.13.0), probe (generated Vitest), static refuter | Built and tested on the target app |
 | Probe for a whole server (`src/probe/http.ts`), for projects that are not laid out like the demo app | Built in Claude Code; run live on json-server 0.17.4 on 23 Dec with 3,000 web requests. CommonJS servers only. Risky functions are listed by hand for `lodash`, `semver` and `minimist`; every other advisory stays undecided |
-| Defender and Challenger debate (Omega `runSociety`) | Built and tested; runs when Tirion is signed in (`--tirion auto`). A restart reuses the answers it already paid for |
-| Lessons between nights (Omega `recordOperationalLesson`, `DreamingEngine`); `lessons` | Built and tested |
-| Merge approval inbox (Omega `PermissionController`); `approvals` | Built and tested; has not merged a real pull request yet |
-| "Fixed" answers after a merge | Built and tested |
+| Defender and Challenger debate (Omega `runSociety`) | Built; run live on 24 Dec, when both agents broke two claims the other checks had cleared ([report](nights/2026-12-23-debate/report/2026-12-23.md)). Runs when Tirion is signed in (`--tirion auto`). A restart reuses the answers it already paid for |
+| Lessons between nights (Omega `recordOperationalLesson`, `DreamingEngine`); `lessons` | Built; a real night on 24 Dec recorded five. No later real night has used them yet |
+| Merge approval inbox (Omega `PermissionController`); `approvals` | Built; on 24 Dec a real night queued [#10](https://github.com/guglxni/lucubra/pull/10) and [#11](https://github.com/guglxni/lucubra/pull/11). It has not merged a real pull request yet |
+| "Fixed" answers after a merge | Built and tested, and tried in a rehearsal. No published night has one yet |
 | Omega promotion contract and durable night (`runOmegaDurableTaskEpoch`, `SqliteDurableRunStore`) | Built; plug-test passes |
 | OpenVEX feed, signed in-toto statements, Merkle log, verify | Built; vexctl v0.4.4 loads the feed |
 | Tirion fixer, ladder rungs 1 to 4 | Built; in short real nights on 23 Dec Tirion wrote both semver upgrades and their tests |
@@ -154,7 +154,7 @@ A night can hand over on Telegram: the same report as the page, with what went w
 | Morning report on Telegram, with a voice note, and a read-only bot (`telegram`) | Built by Tirion, finished in Claude Code. On 23 Dec a finished night was sent to a real phone by hand, text and voice note. The bot's buttons were tried on that phone too. That evening the code change run sent its own report when it ended ([run log](nights/2026-12-23-code-change/runs/2026-12-23.jsonl)) |
 | The morning edition, a Telegram Mini App and web page (`site/public/morning.html`) | Built in Claude Code. It shows published nights only, so a new night does not appear in it by itself. `telegram send` and `telegram listen` add its button with `--app <url>`; Tirion wrote that part |
 | "Answers that changed" and "Where the crew disagreed" in the report and the bot (`/changed`) | Built by Tirion, finished in Claude Code |
-| Stale answers withdrawn when the code changes | Built; run live on 23 Dec, with a risky route added on purpose while the night ran. Three `not_affected` answers were withdrawn and became `affected`. A `fixed` statement after the merge is not built: the alert drops out of the report, but the feed keeps the last answer |
+| Stale answers withdrawn when the code changes | Built; run live on 23 Dec, with a risky route added on purpose while the night ran. Three `not_affected` answers were withdrawn and became `affected`. |
 | Mutation rung (Stryker) | Built, not wired into the night |
 | Critic rung | Not built |
 

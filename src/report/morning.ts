@@ -572,10 +572,15 @@ function contestedItems(s: NightSummary): string[] {
   return items;
 }
 
+/** One item per waiting merge, with what is known about its pull request. */
 function mergeRequestItems(s: NightSummary): string[] {
+  const upgrades = orderedPassedUpgrades(s);
   return (s.mergeRequests ?? []).map((request) => {
     const commit = request.headSha.slice(0, 7);
-    return `Approve merge request ${request.id} for ${request.findingId} (${request.package}@${request.version}): pull request #${request.pullRequest}, commit \`${commit}\`. Run \`node bin/lucubra.ts approvals approve ${request.id}\`.`;
+    const upgrade = upgrades.find(({ fix }) => fix.pullRequest === request.pullRequest);
+    const author = upgrade ? `, ${fixAuthor(upgrade.fix)}` : "";
+    const more = upgrade ? ` ${cap(sentence(tidy(fixGate(upgrade.fix).text, 100)))}${upgrade.note}` : "";
+    return `Approve merge request ${request.id} for ${request.findingId} (${request.package}@${request.version}${author}): pull request #${request.pullRequest}, commit \`${commit}\`. Run \`node bin/lucubra.ts approvals approve ${request.id}\`.${more}`;
   });
 }
 
@@ -622,7 +627,9 @@ export function needsItems(s: NightSummary): string[] {
   // Human decisions that cannot be inferred from the ladder come first.
   items.push(...contestedItems(s), ...mergeRequestItems(s));
 
+  const queued = new Set((s.mergeRequests ?? []).map((request) => request.pullRequest));
   for (const { fix, version, note } of orderedPassedUpgrades(s)) {
+    if (fix.pullRequest && queued.has(fix.pullRequest)) continue;
     const about = `${version}, ${fixAuthor(fix)}`;
     const gate = fixGate(fix);
     const look = ` Read it: \`git diff main...${fix.branch}\`.`;

@@ -1,0 +1,129 @@
+{
+  "advisory": "GHSA-29mw-wpgm-hmr9",
+  "advisoryId": "GHSA-29mw-wpgm-hmr9",
+  "advisoryDetails": {
+    "id": "GHSA-29mw-wpgm-hmr9",
+    "aliases": [
+      "CVE-2020-28500"
+    ],
+    "severity": "5.3",
+    "source": "osv",
+    "package": {
+      "ecosystem": "npm",
+      "name": "lodash",
+      "version": "4.17.20"
+    },
+    "vulnerableSymbols": []
+  },
+  "package": "lodash",
+  "version": "4.17.20",
+  "baseSha": "8213c22dc16256855f8f50cf5707752a2353ad95",
+  "claim": {
+    "status": "not_affected",
+    "justification": "vulnerable_code_not_in_execute_path",
+    "impactStatement": "no call-graph path from the entry module to the vulnerable functions not reached in 828 generated calls across every route failed to refute: no import, property access, re-export or dynamic access of toNumber, trim, trimEnd in 3 shipped files",
+    "evidenceIds": [
+      "jelly:sha256:cf1515e300082cea01ce99ad540e243461e9f1b7d0fee5e5e7d35a99f2c64846",
+      "probe:sha256:76ab1dbf614f544a6225b39f5465dae434476d20dbb8794dfdd40c95c091b226",
+      "refuter:sha256:30cb40841ccfa712ad6ac87e60e8f40f0ba3d304c833e409bb00ed93d2944d11"
+    ]
+  },
+  "societyId": "lc-debate-2026-12-23-8213c22-GHSA-29mw-wpgm-hmr9-lodash-4.17.20",
+  "rounds": [
+    {
+      "round": 1,
+      "answers": [
+        {
+          "member": "defender",
+          "answer": "{\"position\":\"broken\",\"reason\":\"The label route gives a request-controlled path to all three functions. For GET /packages/label?name=api&as=pkg%2Cx%3D_.trim(%22proof%22), q.as decodes to pkg,x=_.trim(\\\"proof\\\") and is passed as lodash's variable option at label.ts:13. Lodash inserts it directly into the generated parameter list at lodash.js:14875, producing function(pkg,x=_.trim(\\\"proof\\\")), and compiles it with `_` bound to lodash at lodash.js:1757-1766 and 14895-14899. The call to label(found) at label.ts:14 evaluates the default parameter and reaches lodash.trim. Substituting toNumber or trimEnd reaches those functions too. The 828-call probe missed this because it tried delimiter strings such as `<% _.trim(\\\"a\\\", \\\"b\\\") %>` as `as`, not a valid parameter-list injection.\",\"evidence\":[\"target-app/src/server.ts:5-7\",\"target-app/src/routes.ts:20\",\"target-app/src/label.ts:9-14\",\"target-app/node_modules/lodash/lodash.js:1757-1766\",\"target-app/node_modules/lodash/lodash.js:14808-14810\",\"target-app/node_modules/lodash/lodash.js:14875-14899\",\"target-app/node_modules/lodash/lodash.js:16872-16877\",\"target-app/node_modules/lodash/lodash.js:12483-12502\",\"target-app/node_modules/lodash/lodash.js:14979-14992\",\"target-app/node_modules/lodash/lodash.js:15014-15025\",\"target-app/.lucubra/probes/GHSA-29mw-wpgm-hmr9.test.ts:6\"],\"withdrawn_because\":null,\"other_findings\":[\"The probe did not cover parameter-list injection, so its empty hit list does not establish unreachability (target-app/.lucubra/probes/GHSA-29mw-wpgm-hmr9.result.json:2-16).\"]}\nFinal answer: BROKEN",
+          "error": null,
+          "sessionId": "sess_18c597f73d7c117a",
+          "promptSha256": "2bdd4eaea4dc30c8cb498dfd6ddeba1d78846a0340ae6271449bfa22246e0be5",
+          "position": "broken",
+          "reason": "The label route gives a request-controlled path to all three functions. For GET /packages/label?name=api&as=pkg%2Cx%3D_.trim(%22proof%22), q.as decodes to pkg,x=_.trim(\"proof\") and is passed as lodash's variable option at label.ts:13. Lodash inserts it directly into the generated parameter list at lodash.js:14875, producing function(pkg,x=_.trim(\"proof\")), and compiles it with `_` bound to lodash at lodash.js:1757-1766 and 14895-14899. The call to label(found) at label.ts:14 evaluates the default parameter and reaches lodash.trim. Substituting toNumber or trimEnd reaches those functions too. The 828-call probe missed this because it tried delimiter strings such as `<% _.trim(\"a\", \"b\") %>` as `as`, not a valid parameter-list injection.",
+          "evidence": [
+            "target-app/src/server.ts:5-7",
+            "target-app/src/routes.ts:20",
+            "target-app/src/label.ts:9-14",
+            "target-app/node_modules/lodash/lodash.js:1757-1766",
+            "target-app/node_modules/lodash/lodash.js:14808-14810",
+            "target-app/node_modules/lodash/lodash.js:14875-14899",
+            "target-app/node_modules/lodash/lodash.js:16872-16877",
+            "target-app/node_modules/lodash/lodash.js:12483-12502",
+            "target-app/node_modules/lodash/lodash.js:14979-14992",
+            "target-app/node_modules/lodash/lodash.js:15014-15025",
+            "target-app/.lucubra/probes/GHSA-29mw-wpgm-hmr9.test.ts:6"
+          ],
+          "withdrawn_because": null,
+          "other_findings": [
+            "The probe did not cover parameter-list injection, so its empty hit list does not establish unreachability (target-app/.lucubra/probes/GHSA-29mw-wpgm-hmr9.result.json:2-16)."
+          ]
+        },
+        {
+          "member": "challenger",
+          "answer": "{\"position\":\"broken\",\"reason\":\"The label route gives a request-controlled path to all three listed functions. For example, GET /packages/label?name=api&as=pkg%2Cx%3D_.trim(%22proof%22) decodes to `pkg,x=_.trim(\\\"proof\\\")`. At target-app/src/label.ts:11, that value becomes lodash's `variable` option. Lodash inserts it directly into the generated function's parameter list at lodash.js:14875 and constructs the function at 14895-14897, while the default template imports expose the lodash object as `_` at 1757-1766 and 14808-14810. The result is `function(pkg,x=_.trim(\\\"proof\\\")) {...}`. When line 12 calls `label(found)`, the default parameter is evaluated and invokes lodash.trim. The same payload reaches trimEnd or toNumber by substituting the function name. Thus the absence of explicit property accesses in the three application files does not establish that the vulnerable functions are unreachable.\",\"evidence\":[\"target-app/src/server.ts:4-6\",\"target-app/src/routes.ts:20\",\"target-app/src/label.ts:10-12\",\"target-app/node_modules/lodash/lodash.js:1757-1766\",\"target-app/node_modules/lodash/lodash.js:14808-14810\",\"target-app/node_modules/lodash/lodash.js:14865-14875\",\"target-app/node_modules/lodash/lodash.js:14895-14897\",\"target-app/node_modules/lodash/lodash.js:12483-12495\",\"target-app/node_modules/lodash/lodash.js:14979-14991\",\"target-app/node_modules/lodash/lodash.js:15014-15023\"],\"withdrawn_because\":null,\"other_findings\":[]}\nFinal answer: BROKEN",
+          "error": null,
+          "sessionId": "sess_fab323c3ce37d532",
+          "promptSha256": "377a242276c3f0a6c49497da3fb3d90e6f0e910b6ee01240e073579ae54ac706",
+          "position": "broken",
+          "reason": "The label route gives a request-controlled path to all three listed functions. For example, GET /packages/label?name=api&as=pkg%2Cx%3D_.trim(%22proof%22) decodes to `pkg,x=_.trim(\"proof\")`. At target-app/src/label.ts:11, that value becomes lodash's `variable` option. Lodash inserts it directly into the generated function's parameter list at lodash.js:14875 and constructs the function at 14895-14897, while the default template imports expose the lodash object as `_` at 1757-1766 and 14808-14810. The result is `function(pkg,x=_.trim(\"proof\")) {...}`. When line 12 calls `label(found)`, the default parameter is evaluated and invokes lodash.trim. The same payload reaches trimEnd or toNumber by substituting the function name. Thus the absence of explicit property accesses in the three application files does not establish that the vulnerable functions are unreachable.",
+          "evidence": [
+            "target-app/src/server.ts:4-6",
+            "target-app/src/routes.ts:20",
+            "target-app/src/label.ts:10-12",
+            "target-app/node_modules/lodash/lodash.js:1757-1766",
+            "target-app/node_modules/lodash/lodash.js:14808-14810",
+            "target-app/node_modules/lodash/lodash.js:14865-14875",
+            "target-app/node_modules/lodash/lodash.js:14895-14897",
+            "target-app/node_modules/lodash/lodash.js:12483-12495",
+            "target-app/node_modules/lodash/lodash.js:14979-14991",
+            "target-app/node_modules/lodash/lodash.js:15014-15023"
+          ],
+          "withdrawn_because": null,
+          "other_findings": []
+        }
+      ]
+    }
+  ],
+  "clusters": [
+    [
+      "defender",
+      "challenger"
+    ]
+  ],
+  "decidedBy": "vote",
+  "dissent": null,
+  "dissentRegister": null,
+  "outcome": "refuted",
+  "verdict": "reachable",
+  "calls": 2,
+  "usd": 0.226741,
+  "sessionIds": [
+    "sess_fab323c3ce37d532",
+    "sess_18c597f73d7c117a"
+  ],
+  "tirionSessionIds": [
+    "sess_fab323c3ce37d532",
+    "sess_18c597f73d7c117a"
+  ],
+  "sessionIdsByMember": {
+    "defender": [
+      "sess_18c597f73d7c117a"
+    ],
+    "challenger": [
+      "sess_fab323c3ce37d532"
+    ]
+  },
+  "sessions": [
+    {
+      "member": "challenger",
+      "round": 1,
+      "sessionId": "sess_fab323c3ce37d532"
+    },
+    {
+      "member": "defender",
+      "round": 1,
+      "sessionId": "sess_18c597f73d7c117a"
+    }
+  ]
+}

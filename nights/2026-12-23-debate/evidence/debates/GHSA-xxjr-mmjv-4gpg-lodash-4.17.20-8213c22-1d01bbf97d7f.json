@@ -1,0 +1,125 @@
+{
+  "advisory": "GHSA-xxjr-mmjv-4gpg",
+  "advisoryId": "GHSA-xxjr-mmjv-4gpg",
+  "advisoryDetails": {
+    "id": "GHSA-xxjr-mmjv-4gpg",
+    "aliases": [
+      "CVE-2025-13465"
+    ],
+    "severity": "6.9",
+    "source": "osv",
+    "package": {
+      "ecosystem": "npm",
+      "name": "lodash",
+      "version": "4.17.20"
+    },
+    "vulnerableSymbols": []
+  },
+  "package": "lodash",
+  "version": "4.17.20",
+  "baseSha": "8213c22dc16256855f8f50cf5707752a2353ad95",
+  "claim": {
+    "status": "not_affected",
+    "justification": "vulnerable_code_not_in_execute_path",
+    "impactStatement": "no call-graph path from the entry module to the vulnerable functions not reached in 828 generated calls across every route failed to refute: no import, property access, re-export or dynamic access of unset, omit, pullAt in 3 shipped files",
+    "evidenceIds": [
+      "jelly:sha256:cf1515e300082cea01ce99ad540e243461e9f1b7d0fee5e5e7d35a99f2c64846",
+      "probe:sha256:b21ba81c57c2dfd897da8cd983dfa593e8e4a605c45c7d9fd3ddaeb5de268506",
+      "refuter:sha256:30cb40841ccfa712ad6ac87e60e8f40f0ba3d304c833e409bb00ed93d2944d11"
+    ]
+  },
+  "societyId": "lc-debate-2026-12-23-8213c22-GHSA-xxjr-mmjv-4gpg-lodash-4.17.20",
+  "rounds": [
+    {
+      "round": 1,
+      "answers": [
+        {
+          "member": "defender",
+          "answer": "{\"position\":\"broken\",\"reason\":\"The public GET /packages/label path reaches all three functions through runtime code generation. The server passes the query to handle (server.ts:4, routes.ts:39-40); label.ts:13 passes caller-controlled q.as to _.template as `variable`; and label.ts:14 invokes the compiled function. In lodash 4.17.20, `variable` is concatenated into the generated function source (template.js:219) and compiled with Function (template.js:237-239), while lodash is imported as `_` into that function's scope (lodash.js:1757-1764). A crafted `as` value can therefore close the parameter list and execute `_.unset`, `_.omit`, or `_.pullAt`. Static import and call searches do not cover this path.\",\"evidence\":[\"target-app/src/server.ts:4\",\"target-app/src/routes.ts:39\",\"target-app/src/routes.ts:40\",\"target-app/src/label.ts:13\",\"target-app/src/label.ts:14\",\"target-app/node_modules/lodash/template.js:219\",\"target-app/node_modules/lodash/template.js:237\",\"target-app/node_modules/lodash/lodash.js:1757\",\"target-app/node_modules/lodash/lodash.js:1764\"],\"withdrawn_because\":null,\"other_findings\":[]}\nFinal answer: BROKEN",
+          "error": null,
+          "sessionId": "sess_da72c44c9cc47fbe",
+          "promptSha256": "8611ef7e08f625315573134e233c07bdc2c38273d9791bf2c74ef23148fb4964",
+          "position": "broken",
+          "reason": "The public GET /packages/label path reaches all three functions through runtime code generation. The server passes the query to handle (server.ts:4, routes.ts:39-40); label.ts:13 passes caller-controlled q.as to _.template as `variable`; and label.ts:14 invokes the compiled function. In lodash 4.17.20, `variable` is concatenated into the generated function source (template.js:219) and compiled with Function (template.js:237-239), while lodash is imported as `_` into that function's scope (lodash.js:1757-1764). A crafted `as` value can therefore close the parameter list and execute `_.unset`, `_.omit`, or `_.pullAt`. Static import and call searches do not cover this path.",
+          "evidence": [
+            "target-app/src/server.ts:4",
+            "target-app/src/routes.ts:39",
+            "target-app/src/routes.ts:40",
+            "target-app/src/label.ts:13",
+            "target-app/src/label.ts:14",
+            "target-app/node_modules/lodash/template.js:219",
+            "target-app/node_modules/lodash/template.js:237",
+            "target-app/node_modules/lodash/lodash.js:1757",
+            "target-app/node_modules/lodash/lodash.js:1764"
+          ],
+          "withdrawn_because": null,
+          "other_findings": []
+        },
+        {
+          "member": "challenger",
+          "answer": "{\n  \"position\": \"broken\",\n  \"reason\": \"A public request reaches lodash.unset. For GET /packages/label with name=api and as set to `pkg,x=_.unset(pkg,\\\"owner.team\\\")`, label.ts:13 passes the caller value as lodash's `variable` option, and label.ts:14 invokes the compiled template. Lodash exposes `_` as an import, inserts `variable` directly into the generated parameter list, and compiles it with Function. The resulting default parameter calls `_.unset(pkg,\\\"owner.team\\\")` when label(found) is evaluated. The full path is server.ts HTTP dispatch -> routes.ts handle and label-route registration -> label.ts template compilation/call -> lodash Function construction -> lodash.unset. The mutation also affects the shared api package object before the label is rendered. The 828-call probe missed this because its payloads use template delimiters rather than parameter-list injection.\",\n  \"evidence\": [\n    \"target-app/src/server.ts:5-7\",\n    \"target-app/src/routes.ts:19-20\",\n    \"target-app/src/routes.ts:37-41\",\n    \"target-app/src/label.ts:9-14\",\n    \"target-app/node_modules/lodash/lodash.js:1757-1766\",\n    \"target-app/node_modules/lodash/lodash.js:14808-14810\",\n    \"target-app/node_modules/lodash/lodash.js:14875-14899\",\n    \"target-app/node_modules/lodash/lodash.js:13864-13866\"\n  ],\n  \"withdrawn_because\": null,\n  \"other_findings\": [\n    \"The generated probe's value list contains delimiter payloads such as `<% _.unset(\\\"a\\\", \\\"b\\\") %>` but no valid parameter-list injection, so its empty hit list does not establish unreachability (target-app/.lucubra/probes/GHSA-xxjr-mmjv-4gpg.test.ts:6 and target-app/.lucubra/probes/GHSA-xxjr-mmjv-4gpg.result.json:2-16).\"\n  ]\n}\nFinal answer: BROKEN",
+          "error": null,
+          "sessionId": "sess_a000e0a98f3f5c3d",
+          "promptSha256": "c93b53ccb62ec58473b152ed0ab91b23660a4b96d8a2c966d9a00c26e2446322",
+          "position": "broken",
+          "reason": "A public request reaches lodash.unset. For GET /packages/label with name=api and as set to `pkg,x=_.unset(pkg,\"owner.team\")`, label.ts:13 passes the caller value as lodash's `variable` option, and label.ts:14 invokes the compiled template. Lodash exposes `_` as an import, inserts `variable` directly into the generated parameter list, and compiles it with Function. The resulting default parameter calls `_.unset(pkg,\"owner.team\")` when label(found) is evaluated. The full path is server.ts HTTP dispatch -> routes.ts handle and label-route registration -> label.ts template compilation/call -> lodash Function construction -> lodash.unset. The mutation also affects the shared api package object before the label is rendered. The 828-call probe missed this because its payloads use template delimiters rather than parameter-list injection.",
+          "evidence": [
+            "target-app/src/server.ts:5-7",
+            "target-app/src/routes.ts:19-20",
+            "target-app/src/routes.ts:37-41",
+            "target-app/src/label.ts:9-14",
+            "target-app/node_modules/lodash/lodash.js:1757-1766",
+            "target-app/node_modules/lodash/lodash.js:14808-14810",
+            "target-app/node_modules/lodash/lodash.js:14875-14899",
+            "target-app/node_modules/lodash/lodash.js:13864-13866"
+          ],
+          "withdrawn_because": null,
+          "other_findings": [
+            "The generated probe's value list contains delimiter payloads such as `<% _.unset(\"a\", \"b\") %>` but no valid parameter-list injection, so its empty hit list does not establish unreachability (target-app/.lucubra/probes/GHSA-xxjr-mmjv-4gpg.test.ts:6 and target-app/.lucubra/probes/GHSA-xxjr-mmjv-4gpg.result.json:2-16)."
+          ]
+        }
+      ]
+    }
+  ],
+  "clusters": [
+    [
+      "defender",
+      "challenger"
+    ]
+  ],
+  "decidedBy": "vote",
+  "dissent": null,
+  "dissentRegister": null,
+  "outcome": "refuted",
+  "verdict": "reachable",
+  "calls": 2,
+  "usd": 0.13283499999999998,
+  "sessionIds": [
+    "sess_a000e0a98f3f5c3d",
+    "sess_da72c44c9cc47fbe"
+  ],
+  "tirionSessionIds": [
+    "sess_a000e0a98f3f5c3d",
+    "sess_da72c44c9cc47fbe"
+  ],
+  "sessionIdsByMember": {
+    "defender": [
+      "sess_da72c44c9cc47fbe"
+    ],
+    "challenger": [
+      "sess_a000e0a98f3f5c3d"
+    ]
+  },
+  "sessions": [
+    {
+      "member": "challenger",
+      "round": 1,
+      "sessionId": "sess_a000e0a98f3f5c3d"
+    },
+    {
+      "member": "defender",
+      "round": 1,
+      "sessionId": "sess_da72c44c9cc47fbe"
+    }
+  ]
+}
