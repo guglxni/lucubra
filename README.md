@@ -15,6 +15,8 @@ Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hack
 
 **[Try it in your browser](https://yellow-bay-01ef3de0f.4.azurestaticapps.net)**: sort the seven alerts from our real unattended night, pull the plug, ask the Telegram bot, and check the signed log yourself. The site's source is in [site/](site/README.md).
 
+**[Play the morning edition](https://yellow-bay-01ef3de0f.4.azurestaticapps.net/morning.html)**: the morning report as a deck of alarm clocks. Snooze or get up, then see what the crew found. It uses real published nights, works on a phone and opens inside Telegram.
+
 **[Watch the demo film](https://youtu.be/w5bd-buveWs)** (3 minutes): Tirion building the project, the crew at work, and the pull-the-plug test.
 
 [![Demo film: 7 alerts, 2 are real](site/public/media/film.jpg)](https://youtu.be/w5bd-buveWs)
@@ -139,7 +141,9 @@ A night can hand over on Telegram: the same report as the page, with what went w
 | SonarQube taint oracle | Built; runs live. On the seeded app it has found no taint flow into a vulnerable call, so it answers "unknown" and never counts as proof |
 | SonarQube webhook trigger (`serve`) | Built and tested locally with signed requests; plain `node:http`, because the published Omega packages do not export their webhook registry |
 | Morning report on Telegram, with a voice note, and a read-only bot (`telegram`) | Built by Tirion, finished in Claude Code. On 23 Dec a finished night was sent to a real phone by hand, text and voice note. The bot's buttons were tried on that phone too. Sending at the end of a night has unit tests only |
-| Stale answers withdrawn when the code changes | Built; run live on 23 Dec with a staged code change. Three `not_affected` answers were withdrawn and became `affected`. A `fixed` statement after the merge is not built: the alert drops out of the report, but the feed keeps the last answer |
+| The morning edition, a Telegram Mini App and web page (`site/public/morning.html`) | Built in Claude Code. It shows published nights only, so a new night does not appear in it by itself. `telegram send` and `telegram listen` add its button with `--app <url>`; Tirion wrote that part |
+| "Answers that changed" and "Where the crew disagreed" in the report and the bot (`/changed`) | Built by Tirion, finished in Claude Code |
+| Stale answers withdrawn when the code changes | Built; run live on 23 Dec, with a risky route added on purpose while the night ran. Three `not_affected` answers were withdrawn and became `affected`. A `fixed` statement after the merge is not built: the alert drops out of the report, but the feed keeps the last answer |
 | Mutation rung (Stryker) | Built, not wired into the night |
 | Omega debate society, Learner, critic rung | Not built |
 

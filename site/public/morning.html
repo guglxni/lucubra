@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lucubra: the morning edition</title>
+<meta name="description" content="Snooze or get up? Play through a real Lucubra morning report, one alarm at a time.">
+<meta name="theme-color" content="#0b0e14">
+<meta property="og:title" content="Snooze or get up?">
+<meta property="og:description" content="A real morning report from an AI night crew, one alarm at a time.">
+<meta property="og:image" content="https://yellow-bay-01ef3de0f.4.azurestaticapps.net/media/film.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/morning.css">
+<script type="module" src="/morning.js"></script>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><div class="sun"></div><div class="hills"></div></div>
+<header>
+  <a class="mark" href="/">Lucubra</a>
+  <ol class="steps" id="steps" aria-hidden="true"></ol>
+  <button class="sound" id="sound" type="button" aria-pressed="false">Sound off</button>
+</header>
+<main id="stage" tabindex="-1" aria-live="polite"><p class="loading">Fetching the morning report.</p></main>
+<nav aria-label="Report pages"><button id="back" type="button" hidden>Back</button><button id="next" type="button" hidden>Next</button></nav>
+<noscript><p class="loading">This page needs JavaScript. <a href="/nights/2026-12-23-code-change.html">Read the full report instead.</a></p></noscript>
+</body>
+</html>

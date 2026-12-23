@@ -5,7 +5,11 @@
   "description": "The Lucubra website. Separate from the tool: nothing here ships with Lucubra.",
   "scripts": {
     "data": "node build-data.ts",
-    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2022 --outfile=public/app.js && esbuild src/style.css --minify --external:/fonts/* --outfile=public/style.css --bundle"
+    "build": "esbuild src/main.js src/morning.js --bundle --minify --format=esm --target=es2022 --outdir=public --entry-names=[name] && mv public/main.js public/app.js && esbuild src/style.css src/morning.css --minify --external:/fonts/* --outdir=public --bundle"
   },
-  "devDependencies": { "esbuild": "0.28.2", "gsap": "3.14.2", "three": "0.188.0" }
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "gsap": "3.14.2",
+    "three": "0.188.0"
+  }
 }

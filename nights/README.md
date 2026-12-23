@@ -1,6 +1,6 @@
 # Published nights
 
-Four real runs from 22 and 23 December 2026, on a Mac mini. The run logs, signed evidence and VEX feeds are copied unedited. The reports of the first three were rebuilt afterwards from the same files with `lucubra report`, because the report page was improved during that night.
+Four real runs from 22 and 23 December 2026, on a Mac mini. The run logs, signed evidence and VEX feeds are copied unedited. The reports were rebuilt afterwards from the same files with `lucubra report`, because the report page was improved during those two days.
 
 | Folder | What it was | Length (IST) | Cycles | Result |
 | --- | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ Four real runs from 22 and 23 December 2026, on a Mac mini. The run logs, signed
 
 ## What to know when reading them
 
-- **The code change run does not replace the six-hour one.** It is shorter, it ran in the evening, and its code change was staged: [pull request #4](https://github.com/guglxni/lucubra/pull/4) added a route that calls lodash's `template`, and it was merged between the first and second cycles. It shows what the long run could not: a later cycle finding something new, with Tirion writing the fixes and SonarQube connected all the way through.
+- **The code change run does not replace the six-hour one.** It is shorter, it ran in the evening, and I changed the demo app on purpose while it ran: [pull request #4](https://github.com/guglxni/lucubra/pull/4) added a route that calls lodash's `template`, and it was merged between the first and second cycles. The crew was not told; it found the change by pulling `main`. It shows what the long run could not: a later cycle finding something new, with Tirion writing the fixes and SonarQube connected all the way through.
 - **What happened in it.** The first cycle found five alerts and cleared all five. The second pulled the new code, signed a withdrawal for three of those answers and marked them affected. For [GHSA-xxjr-mmjv-4gpg](../target-app/GROUND_TRUTH.md#the-label-route-23-december-evening) the call graph, the probe and the static refuter all said "not reachable". Tirion alone disagreed, and it was right, though the example input it gave does not work as written.
 - **What went wrong in it.** One upgrade was refused because Tirion's own new test failed on the fixed version. Tirion's test for #6 also passes on the old version, so it does not prove that fix. One Tirion answer came back in the wrong shape and counted as "unknown".
 

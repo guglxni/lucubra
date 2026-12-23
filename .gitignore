@@ -18,6 +18,8 @@ runs/*.err
 report/*.telegram.json
 vex/*.grype-view.json
 site/public/app.js
+site/public/morning.js
+site/public/morning.css
 site/public/style.css
 site/public/data.json
 site/public/nights/
