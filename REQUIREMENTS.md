@@ -33,6 +33,8 @@ Numbered requirements an agent can test. "Must" items block the submission. Each
 | `@modelcontextprotocol/sdk` | 1.32.3 | Should: MCP client for the SonarQube server |
 | `sigstore` | 5.0.3 | Could: stretch anchoring only |
 
+The website has its own `site/package.json`, and nothing in it ships with Lucubra: `three` 0.188.0, `gsap` 3.14.2 and `esbuild` 0.28.2 (dev).
+
 Never install anything under the `@omega/` scope from npm. Those names are private workspace packages inside the Omega repo and a public package with that name would be a third party.
 
 ## 3. Functional requirements

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucubra: the night shift for security alerts</title>
+<meta name="description" content="Lucubra is an AI crew that works through your security alerts overnight, proves which ones matter, and signs the proof.">
+<meta name="theme-color" content="#0b0e14">
+<meta property="og:title" content="Lucubra: the night shift for security alerts">
+<meta property="og:description" content="Seven alerts. Two are real. An AI crew works through them overnight and signs the proof.">
+<meta property="og:image" content="https://yellow-bay-01ef3de0f.4.azurestaticapps.net/media/film.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/gelasio.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="world" aria-hidden="true"><img src="/assets/desk.jpg" alt="" width="1600" height="900"><canvas></canvas><div class="shade"></div></div>
+
+<header class="bar">
+  <a class="mark" href="#top">Lucubra</a>
+  <nav aria-label="Page">
+    <a href="#alerts">Seven alerts</a><a href="#plug">Pull the plug</a><a href="#phone">Ask the bot</a><a href="#log">Check the log</a><a href="#film">Film</a>
+  </nav>
+  <button class="sound" type="button" aria-pressed="true">Sound on</button>
+  <a class="code" href="https://github.com/guglxni/lucubra">GitHub</a>
+</header>
+
+<main id="main">
+<section class="hero" id="top" data-beat="hero">
+  <div class="hero-copy">
+    <h1><span>Sleep through the noise.</span> <span>Wake up to the proof.</span></h1>
+    <p>Lucubra is an AI crew that works through your security alerts overnight, proves which ones matter, and signs the proof.</p>
+    <div class="actions"><a class="button" href="#alerts">Try a real night</a><a class="button quiet" href="#film">Watch the film</a></div>
+  </div>
+  <button class="lamp" type="button" aria-pressed="true">Put out the lamp</button>
+</section>
+
+<section class="alerts" id="alerts" data-beat="alerts" aria-labelledby="alerts-title">
+  <div class="heading">
+    <h2 id="alerts-title">Seven alerts came in. Two are real.</h2>
+    <p id="alerts-say" aria-live="polite">They are from our own overnight run on a demo app. Pick the two you would get out of bed for.</p>
+  </div>
+  <div class="slips" id="slips"></div>
+  <div class="actions"><button class="button" id="reveal" type="button">Show me the answer</button><button class="button quiet" id="again" type="button" hidden>Start again</button></div>
+</section>
+
+<section class="how" id="how" data-beat="how" aria-labelledby="how-title">
+  <h2 id="how-title">Nobody on the crew gets taken at their word.</h2>
+  <div class="how-grid">
+    <div class="stage">
+      <video src="/media/trace.mp4" poster="/media/trace.jpg" muted playsinline preload="none" aria-label="Animation: a wooden doll follows a thread from the app's front door through each file"></video>
+      <video src="/media/probe.mp4" poster="/media/probe.jpg" muted playsinline preload="none" aria-label="Animation: a doll fires hundreds of beads at a door marked template, and it stays shut"></video>
+      <video src="/media/refute.mp4" poster="/media/refute.jpg" muted playsinline preload="none" aria-label="Animation: Tirion pushes against a claim to see whether it falls over"></video>
+    </div>
+    <ol class="steps">
+      <li><h3>Trace the code</h3><p>Can the app even reach the dangerous function? A call graph follows every path from the way in.</p></li>
+      <li><h3>Attack the app</h3><p>Then more than 400 generated requests hit every route, while the crew watches whether that function ever runs.</p></li>
+      <li><h3>Prove them wrong</h3><p>Tirion gets one job: find the way in that the others missed. Code that ships is only cleared when independent checks agree and nobody can break the case.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="plug" id="plug" data-beat="plug" aria-labelledby="plug-title">
+  <div class="plug-panel">
+    <h2 id="plug-title">Pull the plug.</h2>
+    <p>Long jobs die at night. Omega saves every step here the moment it finishes. Kill the run and see what you lose.</p>
+    <ol class="journal" id="journal"></ol>
+    <p class="journal-say" id="journal-say" aria-live="polite">The night is about to start.</p>
+    <div class="actions"><button class="button" id="pull" type="button">Pull the plug</button><span class="redone">Finished steps redone: <b>0</b></span></div>
+    <p class="small">A replay of the steps from a real run, sped up. The real <code>kill -9</code> is in the film at 1:24, or run <code>node bin/lucubra.ts plug-test</code> yourself.</p>
+  </div>
+</section>
+
+<section class="phone-section" id="phone" data-beat="phone" aria-labelledby="phone-title">
+  <div class="phone-copy">
+    <h2 id="phone-title">In the morning, it’s on your phone.</h2>
+    <p>The report comes to Telegram with a short voice note. Then you can ask about the night. Go ahead: these are the bot’s real replies.</p>
+    <p class="small">The bot can only read. It cannot merge, run or change anything.</p>
+  </div>
+  <div class="chat" role="group" aria-label="Chat with the Lucubra bot">
+    <div class="chat-top"><b>Lucubra</b><span>bot</span></div>
+    <div class="messages" id="messages" tabindex="0" role="log" aria-label="Messages"></div>
+    <div class="chat-buttons" id="chat-buttons"></div>
+    <form id="ask"><label for="ask-text" class="hidden">Message</label><input id="ask-text" name="ask" autocomplete="off" placeholder="/why CVE-2021-44906"><button class="button" type="submit">Send</button></form>
+  </div>
+</section>
+
+<div class="paper">
+<section class="log" id="log" aria-labelledby="log-title">
+  <div class="heading">
+    <h2 id="log-title">Don’t trust us. Check it.</h2>
+    <p>This is the real signed log from that night: nine entries, each with its own signature, joined into one tree. Your browser does the checking, here, with no server involved.</p>
+  </div>
+  <div class="actions"><button class="button" id="check" type="button">Check the log</button><button class="button quiet" id="cheat" type="button">Hide a real alert</button></div>
+  <p class="verdict" id="verdict" aria-live="polite">Not checked yet.</p>
+  <div class="tree-wrap"><svg id="tree" viewBox="0 0 1180 470" role="img" aria-label="The log drawn as a tree: nine entries at the bottom, joined in pairs up to one root"></svg></div>
+  <ul class="entries" id="entries"></ul>
+</section>
+
+<section class="why" id="why" aria-labelledby="why-title">
+  <h2 id="why-title">“Not affected” needs a reason.</h2>
+  <p class="count"><b id="count">8,794,658</b> <span>“not affected” statements from one Linux vendor, SUSE. None of them says why.</span></p>
+  <p class="aside">AI agents struggle with the why too: in a recent benchmark, only one model out of nine scored above 70% on the reason.</p>
+  <p class="small">Sources: <a href="https://arxiv.org/abs/2612.06042">Nair, “Not Affected, Says Who?”, 2026 preprint</a> and <a href="https://arxiv.org/abs/2609.08040">Shi et al., VEX-Bench, 2026</a>.</p>
+</section>
+
+<section class="nights" id="nights" aria-labelledby="nights-title">
+  <h2 id="nights-title">One night failed. We published that too.</h2>
+  <div class="night-list">
+    <a href="/nights/2026-12-22-first-try.html"><strong>The first try</strong><span>It failed four times, because git wanted a passphrase at 1 AM and nobody was there to type it. It finished once a person stepped in.</span><em>Read the report</em></a>
+    <a href="/nights/2026-12-22-unattended.html"><strong>The unattended night</strong><span>Six hours with nobody at the keyboard and no failed cycles. The first cycle did the work. The rest found nothing new.</span><em>Read the report</em></a>
+    <a href="/nights/2026-12-23-pull-requests.html"><strong>The pull request night</strong><span>Tirion wrote two upgrades with tests. SonarQube passed both. A person merged one, because Lucubra never merges.</span><em>Read the report</em></a>
+  </div>
+</section>
+</div>
+
+<section class="film" id="film" aria-labelledby="film-title">
+  <h2 id="film-title">The whole story in three minutes</h2>
+  <video controls preload="none" poster="/media/film.jpg" width="1280" height="720" src="/media/film.mp4"></video>
+  <p class="small">Captions are part of the picture. The recordings are real and sped up where labelled. The narrator is an AI voice.</p>
+</section>
+
+<section class="run" id="run" aria-labelledby="run-title">
+  <h2 id="run-title">Run it on your own machine</h2>
+  <div class="terminal"><pre id="commands"><code>git clone https://github.com/guglxni/lucubra
+cd lucubra
+npm ci --ignore-scripts
+npm run setup:target
+node bin/lucubra.ts night</code></pre><button class="button" id="copy" type="button">Copy</button></div>
+  <p>You need Node 22.18 or newer. The <a href="https://github.com/guglxni/lucubra#readme">README</a> lists the other tools it uses.</p>
+</section>
+
+<section class="end" id="end" data-beat="end" aria-labelledby="end-title">
+  <div class="end-copy">
+    <h2 id="end-title">The crew sleeps now. So did you.</h2>
+    <div class="actions"><a class="button" href="https://github.com/guglxni/lucubra">See the code on GitHub</a></div>
+  </div>
+  <footer>
+    <p>Built with Tirion, Omega and SonarQube for the WeMakeDevs Night Shift hackathon.</p>
+    <p>Sound effects and voice: <a href="https://elevenlabs.io">ElevenLabs</a>. 3D: Blender and three.js. Type: <a href="/fonts/OFL.txt">Gelasio, Instrument Sans and JetBrains Mono</a>.</p>
+  </footer>
+</section>
+</main>
+<div class="tip" id="tip" role="status"></div>
+<dialog id="evidence" aria-labelledby="evidence-title"><form method="dialog"><button class="close" aria-label="Close">Close</button></form><h3 id="evidence-title"></h3><p id="evidence-lead"></p><dl id="evidence-list"></dl></dialog>
+<noscript><style>.slips,.chat,.journal,#pull,#reveal,#check,#cheat,.lamp,.sound,#copy{display:none}</style></noscript>
+</body>
+</html>

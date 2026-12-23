@@ -1,0 +1,11 @@
+{
+  "name": "lucubra-site",
+  "private": true,
+  "type": "module",
+  "description": "The Lucubra website. Separate from the tool: nothing here ships with Lucubra.",
+  "scripts": {
+    "data": "node build-data.ts",
+    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2022 --outfile=public/app.js && esbuild src/style.css --minify --external:/fonts/* --outfile=public/style.css --bundle"
+  },
+  "devDependencies": { "esbuild": "0.28.2", "gsap": "3.14.2", "three": "0.188.0" }
+}

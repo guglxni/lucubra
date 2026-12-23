@@ -12,7 +12,9 @@ One post on X and one on LinkedIn, both saying it is for the Night Shift hackath
 >
 > For the Night Shift hackathon @WeMakeDevs @SonarSource @FutureAGI_
 >
-> https://github.com/guglxni/lucubra
+> https://yellow-bay-01ef3de0f.4.azurestaticapps.net
+
+The site links to the repo. X counts any link as 23 characters, so this fits in 280.
 
 ## LinkedIn
 
@@ -29,6 +31,8 @@ One post on X and one on LinkedIn, both saying it is for the Night Shift hackath
 > It also comes to your phone. A Telegram bot sends the same report with a voice note of about ten seconds, and then you can ask it things. "/why" and an advisory shows the evidence behind that answer. "/verify" checks the signed log on the spot. The bot only answers the chat you paired, and it can only read: it cannot merge, run or change anything.
 >
 > Tirion wrote a good part of the code and writes the fixes. Omega keeps the night going after a crash. SonarQube judges the code, and when it went red on us, we fixed the code and left the gate alone.
+>
+> Try it in your browser. Pick the two real alerts out of seven, or try to tamper with the signed log: https://yellow-bay-01ef3de0f.4.azurestaticapps.net
 >
 > Code: https://github.com/guglxni/lucubra
 >
