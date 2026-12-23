@@ -3,7 +3,7 @@
  * openvex/spec OPENVEX-SPEC.md). Field names follow the spec exactly.
  */
 import { z } from "zod";
-import { VexJustification, VexStatus, type Finding } from "../contracts.ts";
+import { VexJustification, VexStatus, type Finding, type FixedEvidence } from "../contracts.ts";
 import { StatementId } from "../audit/statement.ts";
 
 export const OPENVEX_CONTEXT = "https://openvex.dev/ns/v0.2.0";
@@ -77,6 +77,8 @@ export interface StatementInput {
   /** Promotion time (assessment time), not publish time. */
   assessedAt: string;
   notes: StatusNotes;
+  /** Evidence ids, or fixed evidence records whose refs go into status_notes. Defaults to notes.evidence. */
+  evidence?: readonly (string | FixedEvidence)[];
 }
 
 export function npmPurl(name: string, version: string): string {
@@ -86,6 +88,10 @@ export function npmPurl(name: string, version: string): string {
 
 export function buildVexStatement(input: StatementInput): VexStatement {
   const pkg = input.finding.package;
+  const evidence =
+    input.evidence !== undefined
+      ? { ...input.notes, evidence: input.evidence.map((e) => (typeof e === "string" ? e : e.ref)) }
+      : input.notes;
   const st: VexStatement = {
     "@id": input.statementId,
     vulnerability: { name: input.finding.id, ...(input.finding.aliases.length ? { aliases: input.finding.aliases } : {}) },
@@ -95,7 +101,7 @@ export function buildVexStatement(input: StatementInput): VexStatement {
     ...(input.justification ? { justification: input.justification } : {}),
     ...(input.impactStatement ? { impact_statement: input.impactStatement } : {}),
     ...(input.actionStatement ? { action_statement: input.actionStatement, action_statement_timestamp: input.assessedAt } : {}),
-    status_notes: formatStatusNotes(input.notes),
+    status_notes: formatStatusNotes(evidence),
   };
   return VexStatement.parse(st);
 }
@@ -134,6 +140,10 @@ export function checkLucubraRules(doc: VexDocument, knownEvidence?: ReadonlySet<
     }
     if (s.status === "affected" && (!s.action_statement?.trim() || !s.action_statement_timestamp)) {
       problems.push(`${at}: affected needs action_statement and action_statement_timestamp`);
+    }
+    if (s.status === "fixed") {
+      if (notes && notes.evidence.length === 0) problems.push(`${at}: fixed needs evidence`);
+      if (notes && notes.supersedes === null) problems.push(`${at}: fixed needs to supersede the affected answer`);
     }
     if (Date.parse(s.timestamp) > Date.parse(doc.timestamp)) problems.push(`${at}: assessed after the document was published`);
     if (knownEvidence && notes) {

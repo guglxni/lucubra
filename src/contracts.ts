@@ -94,7 +94,89 @@ export const VexJustification = z.enum([
   "inline_mitigations_already_exist",
 ]);
 
+/** One entry in a package-lock v2/v3 "packages" map. */
+export const PackageLockEntry = z
+  .object({
+    version: z.string().optional(),
+    dev: z.boolean().optional(),
+    devOptional: z.boolean().optional(),
+    optional: z.boolean().optional(),
+    link: z.boolean().optional(),
+    name: z.string().optional(),
+    dependencies: z.record(z.string(), z.string()).optional(),
+    devDependencies: z.record(z.string(), z.string()).optional(),
+    optionalDependencies: z.record(z.string(), z.string()).optional(),
+  })
+  .passthrough();
+
+export interface PackageLockDependency {
+  version?: string;
+  dev?: boolean;
+  dependencies?: Record<string, PackageLockDependency>;
+}
+
+/** Lockfile v1 nested dependencies, also accepted so an old lock fails closed rather than being misread. */
+export const PackageLockDependency: z.ZodType<PackageLockDependency> = z.lazy(() =>
+  z
+    .object({
+      version: z.string().optional(),
+      dev: z.boolean().optional(),
+      dependencies: z.record(z.string(), PackageLockDependency).optional(),
+    })
+    .passthrough(),
+);
+
+/**
+ * The parsed package-lock.json input to the fixed planner. A missing or
+ * unreadable lock is passed as null or undefined and never plans a fix.
+ */
+export const PackageLock = z
+  .object({
+    lockfileVersion: z.number().int().optional(),
+    packages: z.record(z.string(), PackageLockEntry).optional(),
+    dependencies: z.record(z.string(), PackageLockDependency).optional(),
+  })
+  .passthrough()
+  .refine((lock) => lock.packages !== undefined || lock.dependencies !== undefined, {
+    message: "lock file has neither packages nor dependencies",
+  });
+
+/** One piece of non-oracle evidence behind a fixed assessment. */
+export const FixedEvidence = z.object({
+  kind: z.enum(["scan", "lockfile"]),
+  ref: z.string().min(1),
+  observedAt: z.iso.datetime({ offset: true }),
+  detail: z.string().min(1),
+});
+
+/**
+ * A planned change from an old "affected" answer to "fixed". It is the
+ * hand-off between the fixed planner and the record step.
+ */
+export const FixedPlan = z.object({
+  kind: z.literal("assessment"),
+  decision: z.literal("fixed"),
+  supersedes: z.string().min(1),
+  statementId: z.string().min(1),
+  finding: Finding,
+  reason: z.string().min(1),
+  evidence: z.array(FixedEvidence).min(1),
+  withdrawal: z.object({
+    kind: z.literal("withdrawal"),
+    statementId: z.string().min(1),
+    finding: Finding,
+    decision: z.literal("withdrawn"),
+    supersedes: z.string().min(1),
+    replacedBy: z.string().min(1),
+    reason: z.string().min(1),
+  }),
+});
+
 export type Finding = z.infer<typeof Finding>;
+export type PackageLockEntry = z.infer<typeof PackageLockEntry>;
+export type PackageLock = z.infer<typeof PackageLock>;
+export type FixedEvidence = z.infer<typeof FixedEvidence>;
+export type FixedPlan = z.infer<typeof FixedPlan>;
 export type OracleKind = z.infer<typeof OracleKind>;
 export type OracleName = z.infer<typeof OracleName>;
 export type OracleVerdict = z.infer<typeof OracleVerdict>;
