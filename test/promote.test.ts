@@ -10,7 +10,7 @@ function v(oracle: OracleVerdict["oracle"], verdict: OracleVerdict["verdict"] = 
   const kind = ({ probe: "execution", jelly: "static_analysis", depcruise: "static_analysis", sonar_taint: "static_analysis", refuter: "model_judge", tirion_refuter: "model_judge", fastpath: "static_analysis" } as const)[oracle];
   return { oracle, kind, verdict, evidenceRef: `${oracle}:evidence`, detail: `${oracle} says ${verdict}`, observedAt: "2026-12-21T01:50:00Z", baseSha: SHA.slice(0, 7), ...over };
 }
-const run = (verdicts: OracleVerdict[]) => promote({ statementId: "lc-stmt:GHSA-35jh-r3h4-6jhm:a1b2c3d", findingId: "GHSA-35jh-r3h4-6jhm", baseSha: SHA, verdicts, now });
+const run = (verdicts: OracleVerdict[], contested?: string) => promote({ statementId: "lc-stmt:GHSA-35jh-r3h4-6jhm:a1b2c3d", findingId: "GHSA-35jh-r3h4-6jhm", baseSha: SHA, verdicts, now, ...(contested !== undefined ? { contested } : {}) });
 
 describe("lc-vex-v1 contract", () => {
   it("is the DESIGN section 6 contract built by Omega", () => {
@@ -79,6 +79,17 @@ describe("promotion (PLAN T-024 acceptance)", () => {
 
   it("an unknown verdict counts as no evidence, not a pass", async () => {
     expect((await run([v("probe", "unknown"), v("jelly"), v("refuter")])).status).toBe("under_investigation");
+  });
+
+  it("keeps a contested not_affected claim under investigation", async () => {
+    const out = await run([v("probe"), v("jelly"), v("refuter")], "the two Tirion debaters disagree");
+    expect(out.status).toBe("under_investigation");
+    expect(out.reason).toBe("the two Tirion debaters disagree");
+  });
+
+  it("never lets contested soften an affected decision", async () => {
+    const out = await run([v("probe"), v("jelly", "reachable"), v("refuter")], "the two Tirion debaters disagree");
+    expect(out.status).toBe("affected");
   });
 
   it("is deterministic for the same input", async () => {
