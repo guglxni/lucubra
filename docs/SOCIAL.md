@@ -26,7 +26,7 @@ Attach the short clip of the film (its first 1:40; free X accounts stop at 2:20)
 >
 > Kill the run halfway and Omega carries on from the last saved step.
 >
-> One of our nights failed. We published that too.
+> One of my nights failed. I published that too.
 >
 > Code: https://github.com/guglxni/lucubra
 
@@ -38,20 +38,20 @@ Attach the full demo film.
 >
 > I built Lucubra for the Night Shift hackathon by @WeMakeDevs. It is a crew of AI agents that works through security alerts overnight and shows, with evidence, which ones really affect your app.
 >
-> The best moment came in a rehearsal. Our checks had cleared an alert about a popular library: "the app never uses the dangerous part." Then Tirion, whose job on the crew is to prove the others wrong, came back with an attack path we had missed.
+> The best moment came in a rehearsal. My checks had cleared an alert about a popular library: "the app never uses the dangerous part." Then Tirion, whose job on the crew is to prove the others wrong, came back with an attack path I had missed.
 >
-> We dug in and found that our own test had never been able to see calls to that library. The all-clear was empty. We fixed the test, and now it must prove it can see before its answer counts.
+> I dug in and found that my own test had never been able to see calls to that library. The all-clear was empty. I fixed the test, and now it must prove it can see before its answer counts.
 >
 > That is the whole idea: no answer counts just because an agent said so.
 >
 > What each tool does:
 > • Tirion, from @Sonar, wrote a good part of the code, challenges the crew's answers and writes the fixes.
-> • Omega, from @Future AGI, saves every step. We killed the run halfway, and it carried on without redoing finished work.
-> • SonarQube checks the code. When it went red on us, we fixed the code and left the gate alone.
+> • Omega, from @Future AGI, saves every step. I killed the run halfway, and it carried on without redoing finished work.
+> • SonarQube checks the code. When it went red on me, I fixed the code and left the gate alone.
 >
 > In the morning, a report and a short voice note arrive on Telegram. You can ask the bot why any alert was cleared.
 >
-> Our first night failed four times because git wanted a passphrase at 1 AM. We published that one too.
+> My first night failed four times because git wanted a passphrase at 1 AM. I published that one too.
 >
 > Try it in your browser. Pick the two real alerts, then try to tamper with the signed log: https://yellow-bay-01ef3de0f.4.azurestaticapps.net
 >
