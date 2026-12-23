@@ -1,14 +1,16 @@
 # Social posts (drafts, for a person to post)
 
-One post on X and one on LinkedIn, both saying it is for the Night Shift hackathon and tagging all three sponsors. Attach `docs/img/morning-report.png`, the morning report from the unattended six-hour night. Put both links in the submission. Check every number against the published run before posting, and pick the tagged accounts from the suggestions so the tags really link.
+One post on X and one on LinkedIn, both saying it is for the Night Shift hackathon and tagging all three sponsors. Attach the demo film, or `docs/img/morning-report.png` (the morning report from the unattended six-hour night) with a screenshot of the Telegram bot on your phone. Put both links in the submission. Check every number against the published run before posting, and pick the tagged accounts from the suggestions so the tags really link.
 
 ## X
 
 > Our AI night crew caught its own evidence lying.
 >
-> In rehearsal, our checks cleared a lodash alert. Then Tirion found an attack path. Our test had been blind to lodash all along.
+> Our checks cleared an alert. Then Tirion found the attack path they missed.
 >
-> Built for the Night Shift hackathon @WeMakeDevs @SonarSource @FutureAGI_
+> Now the report comes to Telegram, and you can ask the bot why.
+>
+> For the Night Shift hackathon @WeMakeDevs @SonarSource @FutureAGI_
 >
 > https://github.com/guglxni/lucubra
 
@@ -24,8 +26,21 @@ One post on X and one on LinkedIn, both saying it is for the Night Shift hackath
 >
 > In the morning you get one page: what needs you, what went wrong, and what you could sleep through.
 >
+> It also comes to your phone. A Telegram bot sends the same report with a voice note of about ten seconds, and then you can ask it things. "/why" and an advisory shows the evidence behind that answer. "/verify" checks the signed log on the spot. The bot only answers the chat you paired, and it can only read: it cannot merge, run or change anything.
+>
 > Tirion wrote a good part of the code and writes the fixes. Omega keeps the night going after a crash. SonarQube judges the code, and when it went red on us, we fixed the code and left the gate alone.
 >
 > Code: https://github.com/guglxni/lucubra
 >
 > Thank you to WeMakeDevs, Sonar and Future AGI. #NightShift
+
+## Reply on X, under the first post
+
+> The Telegram bot, up close:
+>
+> /needs: what is waiting for you
+> /wrong: what failed overnight
+> /why CVE-2021-44906: the evidence for that answer
+> /verify: checks the signed log
+>
+> Plus a short voice note. It is read only, so it cannot merge or change anything.
