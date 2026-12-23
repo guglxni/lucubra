@@ -8,7 +8,7 @@ One post on X and one on LinkedIn, both saying it is for the Night Shift hackath
 >
 > Our checks cleared an alert. Then Tirion found the attack path they missed.
 >
-> Now the report comes to Telegram, and you can ask the bot why.
+> The morning report comes to Telegram. Ask the bot why.
 >
 > For the Night Shift hackathon @WeMakeDevs @SonarSource @FutureAGI_
 >
