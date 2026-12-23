@@ -803,10 +803,41 @@ function timelineHtml(shift: ShiftFacts | null, timeZone?: string): string {
   }
   const alt = altParts.length > 0 ? `${altParts.join("; ")}.` : "No cycles started.";
 
+  const cycleLayouts = shift.cycles
+    .map((cycle, index) => {
+      const started = cycle.startedAt && Number.isFinite(Date.parse(cycle.startedAt)) ? cycle.startedAt : cycle.endedAt;
+      const at = started ? Date.parse(started) : Number.NaN;
+      return { cycle, started, at: Number.isFinite(at) ? at : null, index };
+    })
+    .sort((a, b) => {
+      if (a.at !== null && b.at !== null) {
+        if (a.at !== b.at) return a.at - b.at;
+      } else if (a.at !== null) return -1;
+      else if (b.at !== null) return 1;
+      return a.index - b.index;
+    });
+
+  // Keep marks for starts a few seconds apart on the scale from landing on top
+  // of each other. The gap shrinks only when the width cannot hold 12px per mark.
+  const markGap = cycleLayouts.length > 1
+    ? Math.min(12, (width - 40) / (cycleLayouts.length - 1))
+    : 0;
+  const cycleX = cycleLayouts.map((entry, index) => xForTime(entry.started, index, cycleLayouts.length));
+  for (let i = 1; i < cycleX.length; i++) {
+    cycleX[i] = Math.max(cycleX[i]!, cycleX[i - 1]! + markGap);
+  }
+  const rightEdge = width - 20;
+  if (cycleX.length > 0 && cycleX[cycleX.length - 1]! > rightEdge) {
+    cycleX[cycleX.length - 1] = rightEdge;
+    for (let i = cycleX.length - 2; i >= 0; i--) {
+      cycleX[i] = Math.min(cycleX[i]!, cycleX[i + 1]! - markGap);
+    }
+  }
+
   let marks = "";
-  shift.cycles.forEach((cycle, index) => {
-    const started = cycle.startedAt && Number.isFinite(Date.parse(cycle.startedAt)) ? cycle.startedAt : cycle.endedAt;
-    const cx = xForTime(started, index, shift.cycles.length);
+  cycleLayouts.forEach((entry, index) => {
+    const cycle = entry.cycle;
+    const cx = cycleX[index]!;
     const x = cx.toFixed(1);
     const title = esc(`Cycle ${cycle.cycle}: ${cycle.status.replace("_", " ")}`);
     if (cycle.status === "failed") {

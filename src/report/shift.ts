@@ -145,7 +145,10 @@ export function readShift(jsonl: string): ShiftFacts {
   const lastMs = parseTime(lastEvent);
   const durationMs = firstMs !== null && lastMs !== null ? Math.max(0, lastMs - firstMs) : 0;
 
-  const cyclesByNumber = new Map<number, ShiftCycle>();
+  // A cycle number names a slot in the schedule, not one run of it. A durable
+  // replay writes the same number again, so keep one entry per cycle.start.
+  const cycles: ShiftCycle[] = [];
+  const openCyclesByNumber = new Map<number, ShiftCycle[]>();
   const failedByStep = new Map<string, { count: number; firstError: string }>();
   const steps: ShiftStep[] = [];
   const pullErrors: string[] = [];
@@ -164,12 +167,11 @@ export function readShift(jsonl: string): ShiftFacts {
     if (kind === "cycle.start") {
       cyclesStarted++;
       const cycle = typeof event["cycle"] === "number" ? (event["cycle"] as number) : cyclesStarted - 1;
-      const existing = cyclesByNumber.get(cycle);
-      if (existing) {
-        if (!existing.startedAt) existing.startedAt = ts;
-      } else {
-        cyclesByNumber.set(cycle, { cycle, status: "in_progress", startedAt: ts, endedAt: null });
-      }
+      const record: ShiftCycle = { cycle, status: "in_progress", startedAt: ts, endedAt: null };
+      cycles.push(record);
+      const open = openCyclesByNumber.get(cycle);
+      if (open) open.push(record);
+      else openCyclesByNumber.set(cycle, [record]);
       continue;
     }
 
@@ -184,26 +186,26 @@ export function readShift(jsonl: string): ShiftFacts {
         cyclesFailed++;
       }
       const status: ShiftCycle["status"] = succeeded ? (replayed ? "replayed" : "done") : "failed";
-      const existing = cyclesByNumber.get(cycle);
+      const open = openCyclesByNumber.get(cycle);
+      const existing = open?.pop();
       if (existing) {
         existing.status = status;
         existing.endedAt = ts;
-      } else {
-        cyclesByNumber.set(cycle, { cycle, status, startedAt: null, endedAt: ts });
       }
+      if (open?.length === 0) openCyclesByNumber.delete(cycle);
       continue;
     }
 
     if (kind === "cycle.error") {
       cyclesFailed++;
       const cycle = typeof event["cycle"] === "number" ? (event["cycle"] as number) : 0;
-      const existing = cyclesByNumber.get(cycle);
+      const open = openCyclesByNumber.get(cycle);
+      const existing = open?.pop();
       if (existing) {
         existing.status = "failed";
         existing.endedAt = ts;
-      } else {
-        cyclesByNumber.set(cycle, { cycle, status: "failed", startedAt: null, endedAt: ts });
       }
+      if (open?.length === 0) openCyclesByNumber.delete(cycle);
       continue;
     }
 
@@ -257,7 +259,7 @@ export function readShift(jsonl: string): ShiftFacts {
     if (ms !== null) previousMs = ms;
   }
 
-  const cycles = [...cyclesByNumber.values()].sort((a, b) => a.cycle - b.cycle);
+  cycles.sort((a, b) => a.cycle - b.cycle);
   const failedSteps = [...failedByStep.entries()].map(([step, value]) => ({ step, count: value.count, firstError: value.firstError }));
 
   return {

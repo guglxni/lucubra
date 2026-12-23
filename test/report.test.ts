@@ -171,6 +171,37 @@ describe("morning report", () => {
     expect(above.split(/\s+/).filter(Boolean).length).toBeLessThan(350);
   });
 
+  it("keeps a replayed cycle number as its own timeline mark", () => {
+    const jsonl = [
+      line("2026-12-22T19:30:00.000Z", "night.resume", { pid: 1 }),
+      line("2026-12-22T19:30:01.000Z", "cycle.start", { cycle: 0 }),
+      line("2026-12-22T19:30:02.000Z", "cycle.end", { cycle: 0, assess: "succeeded", replayed: false }),
+      line("2026-12-22T19:30:02.500Z", "night.resume", { pid: 2 }),
+      line("2026-12-22T19:30:03.000Z", "cycle.start", { cycle: 0 }),
+      line("2026-12-22T19:30:04.000Z", "cycle.end", { cycle: 0, assess: "succeeded", replayed: true }),
+      line("2026-12-23T03:30:00.000Z", "night.end", { cycles: 2 }),
+    ].join("\n");
+    const shift = readShift(jsonl);
+
+    expect(shift.cyclesStarted).toBe(2);
+    expect(shift.cyclesSucceeded).toBe(2);
+    expect(shift.cyclesFailed).toBe(0);
+    expect(shift.cyclesReplayed).toBe(1);
+    expect(shift.cycles.map((cycle) => cycle.startedAt)).toEqual([
+      "2026-12-22T19:30:01.000Z",
+      "2026-12-22T19:30:03.000Z",
+    ]);
+
+    const html = reportHtml(summary(), shift, "UTC");
+    const timeline = html.match(/<svg viewBox="0 0 600 44"[^>]*>([\s\S]*?)<\/svg>/)?.[1] ?? "";
+    expect([...timeline.matchAll(/<title>Cycle /g)]).toHaveLength(2);
+    const xs = [...timeline.matchAll(/<circle cx="([0-9.]+)"/g)].map((match) => Number(match[1]));
+    expect(xs).toHaveLength(2);
+    expect(Math.abs(xs[1]! - xs[0]!)).toBeGreaterThanOrEqual(10);
+    expect(html).toContain("2 cycles, 1 replayed");
+    expect(reportMarkdown(summary(), shift, "UTC")).toContain("cycles: 2 started, 2 succeeded, 0 failed, 1 replayed;");
+  });
+
   it("reports what a failed command said, not the command line", () => {
     const failed = (error: string) =>
       readShift(line("2026-12-22T19:30:02.000Z", "epoch", {
