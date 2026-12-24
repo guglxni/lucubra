@@ -5,7 +5,7 @@
 import { checkLog } from "./log.js";
 import { isOn, play, setNight, setSound, wake } from "./sound.js";
 
-const NIGHTS = ["2026-12-23-code-change", "2026-12-22-unattended", "2026-12-23-pull-requests", "2026-12-22-first-try"];
+const NIGHTS = ["2026-12-23-code-change", "2026-12-23-debate", "2026-12-22-unattended", "2026-12-23-pull-requests", "2026-12-22-first-try"];
 const stage = document.querySelector("#stage");
 const steps = document.querySelector("#steps");
 const back = document.querySelector("#back");
@@ -139,6 +139,10 @@ function wrongCard() {
   return card(make("h2", {}, "What went wrong"), night.wrong.length ? list(night.wrong) : make("p", {}, "Nothing went wrong."));
 }
 
+function learnedCard() {
+  return card(make("h2", {}, "What the crew learned"), make("p", {}, "These notes go to the next night’s agents. They expire after 14 days, and none of them can change an answer."), list(night.learned));
+}
+
 function crewCard() {
   return card(make("h2", {}, "Who did what"), make("ul", {}, ...night.crew.map(([who, what]) => make("li", {}, make("b", {}, who), what))));
 }
@@ -193,6 +197,7 @@ function deck() {
     ...night.disputes.map((dispute) => () => disputeCard(dispute)),
     needsCard,
     wrongCard,
+    ...(night.learned?.length ? [learnedCard] : []),
     crewCard,
     sealCard,
     endCard,

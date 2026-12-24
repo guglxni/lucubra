@@ -38,6 +38,8 @@ export interface UpgradeResult {
   ladder: RungResult[];
   pullRequest: number | null;
   detail: string;
+  /** The version on the branch, which can be newer than the advisory's first fixed version. */
+  version?: string;
   /** Absent in summaries written before the Tirion fixer existed. */
   author?: "tirion" | "npm";
   tirionSession?: string | null;
@@ -69,6 +71,8 @@ export interface UpgradeOptions {
   repo?: string;
   promptsDir?: string;
   tirionOutDir?: string;
+  /** Advice from earlier nights for the Tirion author. Data only; no check reads it. */
+  lessons?: string[];
   /** "local" leaves the gate unjudged; "pr" polls it after the pull request exists. */
   mode?: "local" | "pr";
   /** SonarQube project for the gate rung. Token is optional for public projects. */
@@ -553,6 +557,7 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
         promptsDir: o.promptsDir ?? join(o.root, "prompts"),
         outDir: o.tirionOutDir ?? join(o.root, "prompts", "out"),
         correction,
+        ...(o.lessons ? { lessons: o.lessons } : {}),
         ...(o.exec ? { exec: o.exec } : {}),
       });
     } catch (e) {
@@ -869,7 +874,7 @@ export async function upgradeFix(o: UpgradeOptions): Promise<UpgradeResult> {
   if (oldVersionNote) detail += `; ${oldVersionNote}`;
   if (followUpFailure) detail += `; ${followUpFailure}`;
   if (tirionFailure) detail += `; ${tirionFailure}`;
-  return resultWith({ commit, passed: ladder.passed, stoppedAt: ladder.stoppedAt, ladder: ladder.results, pullRequest, detail });
+  return resultWith({ commit, passed: ladder.passed, stoppedAt: ladder.stoppedAt, ladder: ladder.results, pullRequest, detail, version: finalVersion });
 }
 
 function versionNote(version: string, tried: readonly string[], packageName: string): string {

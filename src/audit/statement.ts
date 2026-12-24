@@ -2,7 +2,7 @@
  * in-toto Statement v1 with the Lucubra assessment predicate (DESIGN section 4).
  */
 import { z } from "zod";
-import { FixResult, OracleVerdict, RungResult, VexJustification } from "../contracts.ts";
+import { FixResult, FixedEvidence, OracleVerdict, RungResult, VexJustification } from "../contracts.ts";
 import { canonicalJson } from "./canonical.ts";
 import { IN_TOTO_PAYLOAD_TYPE, signEnvelope, type Envelope } from "./dsse.ts";
 import type { KeyObject } from "node:crypto";
@@ -36,6 +36,8 @@ export const AssessmentPredicate = z
     justification: VexJustification.optional(),
     impactStatement: z.string().optional(),
     oracles: z.array(OracleVerdict.pick({ oracle: true, kind: true, verdict: true, evidenceRef: true, observedAt: true })).default([]),
+    /** Non-oracle evidence, for example the scanner and lockfile check behind a fixed assessment. */
+    evidence: z.array(FixedEvidence).default([]),
     promotion: z
       .object({
         contract: z.literal("lc-vex-v1"),
@@ -59,6 +61,10 @@ export const AssessmentPredicate = z
     }
     if (p.kind === "withdrawal" && (!p.supersedes || !p.replacedBy || !p.reason)) {
       ctx.addIssue({ code: "custom", message: "a withdrawal names supersedes, replacedBy and reason", path: ["kind"] });
+    }
+    if (p.kind === "assessment" && p.decision === "fixed") {
+      if (!p.supersedes) ctx.addIssue({ code: "custom", message: "a fixed assessment supersedes the affected answer", path: ["supersedes"] });
+      if (p.evidence.length === 0) ctx.addIssue({ code: "custom", message: "a fixed assessment needs evidence", path: ["evidence"] });
     }
   });
 

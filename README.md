@@ -71,10 +71,13 @@ Read in this order if you are a person. AI coding agents start at [AGENTS.md](AG
 | Triage | Omega durable step | Fast path for dev-only or unshipped packages; idempotency keys |
 | Tracer | Omega durable step | Jelly call graph: is the vulnerable function reachable from any entry point |
 | Prober | Omega durable step | Generates a Vitest probe that drives every route and watches the vulnerable functions |
-| Refuter | Omega durable step, then Tirion headless and read only | Tries to break every not-affected claim; one counterexample blocks it |
+| Refuter | Omega durable step | Looks for a call the claim missed; one counterexample blocks it |
+| Defender and Challenger | Omega society debate, both Tirion headless and read only | Argue each claim the other checks would clear, for up to two rounds. Both say broken: affected. They still disagree, or one drops a doubt without a reason: a person decides. Every debate is published in `evidence/debates/` |
 | Taint | Omega durable step | Asks SonarQube Cloud for taint issues that end in a vulnerable call (only when a project and token are configured) |
 | Fixer | Omega durable step, then Tirion headless | Tirion sets the fixed version and writes a regression test on its own branch, with no shell or web access. Lucubra installs, checks that the test fails on the old version, and runs the ladder. Plain npm is the fallback, and the report says when it was used |
-| Auditor | Omega durable step | Omega ground-truth promotion, OpenVEX, DSSE signing, Merkle log |
+| Auditor | Omega durable step | Omega ground-truth promotion, OpenVEX, DSSE signing, Merkle log; closes an old "affected" answer as "fixed" when the scan and the lockfile agree |
+| Learner | Omega operational memory and dreaming | Turns refused fixes and debates into short lessons for the next night's prompts. They expire after 14 days, and no lesson can change an answer |
+| Merge inbox | Omega permission store | A pull request with a green gate waits here. `lucubra approvals approve <id>` asks for the pull request number at a terminal, checks GitHub and SonarQube again for that exact commit, and merges once. The night never approves |
 | Reporter | Omega durable step | Morning report: what needs you, what went wrong, what you could sleep through, spend. Markdown, a web page and a short text version |
 
 ## How it runs
@@ -110,6 +113,10 @@ node bin/lucubra.ts asof --id GHSA-35jh-r3h4-6jhm --history
 # start a night when SonarQube Cloud finishes an analysis (signed webhook, 127.0.0.1 only)
 LUCUBRA_WEBHOOK_SECRET=... node bin/lucubra.ts serve --port 8787
 
+# merges that wait for you, and what earlier nights taught the crew
+node bin/lucubra.ts approvals list
+node bin/lucubra.ts lessons
+
 # scanner noise before and after (a night writes the .grype-view.json file)
 grype dir:target-app
 grype dir:target-app --vex vex/lucubra.openvex.grype-view.json --show-suppressed
@@ -132,7 +139,10 @@ A night can hand over on Telegram: the same report as the page, with what went w
 | Scout, triage, fast path, KEV and EPSS ranking | Built; runs live with OSV-Scanner |
 | Tracer (Jelly 0.13.0), probe (generated Vitest), static refuter | Built and tested on the target app |
 | Probe for a whole server (`src/probe/http.ts`), for projects that are not laid out like the demo app | Built in Claude Code; run live on json-server 0.17.4 on 23 Dec with 3,000 web requests. CommonJS servers only. Risky functions are listed by hand for `lodash`, `semver` and `minimist`; every other advisory stays undecided |
-| Tirion refuter | Built; read only, runs when Tirion is signed in (`--tirion auto`) |
+| Defender and Challenger debate (Omega `runSociety`) | Built; run live on 24 Dec, when both agents broke two claims the other checks had cleared ([report](nights/2026-12-23-debate/report/2026-12-23.md)). Runs when Tirion is signed in (`--tirion auto`). A restart reuses the answers it already paid for |
+| Lessons between nights (Omega `recordOperationalLesson`, `DreamingEngine`); `lessons` | Built; a real night on 24 Dec recorded five. No later real night has used them yet |
+| Merge approval inbox (Omega `PermissionController`); `approvals` | Built; on 24 Dec a real night queued [#10](https://github.com/guglxni/lucubra/pull/10) and [#11](https://github.com/guglxni/lucubra/pull/11). It has not merged a real pull request yet |
+| "Fixed" answers after a merge | Built and tested, and tried in a rehearsal. No published night has one yet |
 | Omega promotion contract and durable night (`runOmegaDurableTaskEpoch`, `SqliteDurableRunStore`) | Built; plug-test passes |
 | OpenVEX feed, signed in-toto statements, Merkle log, verify | Built; vexctl v0.4.4 loads the feed |
 | Tirion fixer, ladder rungs 1 to 4 | Built; in short real nights on 23 Dec Tirion wrote both semver upgrades and their tests |
@@ -144,13 +154,13 @@ A night can hand over on Telegram: the same report as the page, with what went w
 | Morning report on Telegram, with a voice note, and a read-only bot (`telegram`) | Built by Tirion, finished in Claude Code. On 23 Dec a finished night was sent to a real phone by hand, text and voice note. The bot's buttons were tried on that phone too. That evening the code change run sent its own report when it ended ([run log](nights/2026-12-23-code-change/runs/2026-12-23.jsonl)) |
 | The morning edition, a Telegram Mini App and web page (`site/public/morning.html`) | Built in Claude Code. It shows published nights only, so a new night does not appear in it by itself. `telegram send` and `telegram listen` add its button with `--app <url>`; Tirion wrote that part |
 | "Answers that changed" and "Where the crew disagreed" in the report and the bot (`/changed`) | Built by Tirion, finished in Claude Code |
-| Stale answers withdrawn when the code changes | Built; run live on 23 Dec, with a risky route added on purpose while the night ran. Three `not_affected` answers were withdrawn and became `affected`. A `fixed` statement after the merge is not built: the alert drops out of the report, but the feed keeps the last answer |
+| Stale answers withdrawn when the code changes | Built; run live on 23 Dec, with a risky route added on purpose while the night ran. Three `not_affected` answers were withdrawn and became `affected`. |
 | Mutation rung (Stryker) | Built, not wired into the night |
-| Omega debate society, Learner, critic rung | Not built |
+| Critic rung | Not built |
 
 ## Tools used
 
-Required by the hackathon: **Tirion** (build tool for the work listed below, and part of the crew at run time), **SonarQube Cloud** (quality gate on `main`), **Omega** (`@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory`).
+Required by the hackathon: **Tirion** (build tool for the work listed below, and part of the crew at run time), **SonarQube Cloud** (quality gate on `main`), **Omega** (`@future-agi/omega-core` and `@future-agi/omega-memory`; `@future-agi/omega-sdk` is installed but no code uses it).
 
 Other tools and AI tools (the hackathon asks that every one be listed here; add any new one in the same pull request that introduces it):
 

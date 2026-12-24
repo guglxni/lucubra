@@ -33,6 +33,8 @@ export interface TirionFixOptions {
   outDir: string;
   /** Set on the one correction run allowed after a failed suite or diff policy. */
   correction?: { rung: string; detail: string } | null;
+  /** Advice from earlier nights. Data only; it can be wrong. */
+  lessons?: string[];
   timeoutSec?: number;
   bin?: string;
   exec?: Exec;
@@ -84,6 +86,7 @@ export async function tirionFix(opts: TirionFixOptions): Promise<TirionFixResult
     installedVersion: opts.installedVersion,
     targetVersion: opts.targetVersion,
     correction: opts.correction ? `${opts.correction.rung}: ${opts.correction.detail}` : "(none)",
+    lessons: opts.lessons !== undefined && opts.lessons.length > 0 ? opts.lessons.join("\n") : "(none)",
   });
   const run = await runTirion({
     prompt,

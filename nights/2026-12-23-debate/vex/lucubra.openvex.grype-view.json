@@ -1,0 +1,104 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/guglxni/lucubra/blob/main/vex/lucubra.openvex.json#2026-12-23",
+  "author": "Lucubra <lucubra@users.noreply.github.com>",
+  "timestamp": "2026-12-23T22:09:13.465Z",
+  "version": 1,
+  "statements": [
+    {
+      "@id": "lc-stmt:GHSA-35jh-r3h4-6jhm:8213c22",
+      "vulnerability": {
+        "name": "GHSA-35jh-r3h4-6jhm",
+        "aliases": [
+          "CVE-2021-23337"
+        ]
+      },
+      "timestamp": "2026-12-23T22:05:19.257Z",
+      "products": [
+        {
+          "@id": "pkg:npm/lodash@4.17.20"
+        }
+      ],
+      "status": "affected",
+      "action_statement": "Upgrade lodash to 4.17.21 or later. quorum not met: refuted by jelly, probe, refuter (a decisive failure vetoes the quorum)",
+      "action_statement_timestamp": "2026-12-23T22:05:19.257Z",
+      "status_notes": "evidence: jelly:sha256:cf1515e300082cea01ce99ad540e243461e9f1b7d0fee5e5e7d35a99f2c64846, probe:sha256:fbebab4b803df171ca33a218beba6b327d739bb2dc4ee9e980fc66d6498e4839, refuter:sha256:a502a5bfe04ce966e90e0fb3d7c24619d7f26793575cba4362e9c052a6d72589, sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7; receipt leaf 000000; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-29mw-wpgm-hmr9:8213c22",
+      "vulnerability": {
+        "name": "GHSA-29mw-wpgm-hmr9",
+        "aliases": [
+          "CVE-2020-28500"
+        ]
+      },
+      "timestamp": "2026-12-23T22:06:52.472Z",
+      "products": [
+        {
+          "@id": "pkg:npm/lodash@4.17.20"
+        }
+      ],
+      "status": "affected",
+      "action_statement": "Upgrade lodash to 4.17.21 or later. quorum not met: refuted by tirion_refuter (a decisive failure vetoes the quorum)",
+      "action_statement_timestamp": "2026-12-23T22:06:52.472Z",
+      "status_notes": "evidence: jelly:sha256:cf1515e300082cea01ce99ad540e243461e9f1b7d0fee5e5e7d35a99f2c64846, probe:sha256:76ab1dbf614f544a6225b39f5465dae434476d20dbb8794dfdd40c95c091b226, refuter:sha256:30cb40841ccfa712ad6ac87e60e8f40f0ba3d304c833e409bb00ed93d2944d11, evidence/debates/GHSA-29mw-wpgm-hmr9-lodash-4.17.20-8213c22-ac7d60542fc6.json#sha256:ac7d60542fc6a739c2b47ad25c5d31a7bb6037d739049a4f17935fb4433dec59, sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7; receipt leaf 000001; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-xvch-5gv4-984h:8213c22",
+      "vulnerability": {
+        "name": "GHSA-xvch-5gv4-984h",
+        "aliases": [
+          "CVE-2021-44906"
+        ]
+      },
+      "timestamp": "2026-12-23T22:05:16.206Z",
+      "products": [
+        {
+          "@id": "pkg:npm/minimist@1.2.5"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "minimist@1.2.5 is only in the dev dependency group of target-app/package-lock.json; it is not shipped",
+      "status_notes": "evidence: target-app/package-lock.json#sha256:98c52a4bdc8451b8c2c73d8f3d5260db07411de3cda6f8b9b75596502242232c; receipt leaf 000002; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-r5fr-rjxr-66jc:8213c22",
+      "vulnerability": {
+        "name": "GHSA-r5fr-rjxr-66jc",
+        "aliases": [
+          "CVE-2026-4800"
+        ]
+      },
+      "timestamp": "2026-12-23T22:05:20.079Z",
+      "products": [
+        {
+          "@id": "pkg:npm/lodash@4.17.20"
+        }
+      ],
+      "status": "affected",
+      "action_statement": "Upgrade lodash to 4.18.0 or later. quorum not met: refuted by jelly, probe, refuter (a decisive failure vetoes the quorum)",
+      "action_statement_timestamp": "2026-12-23T22:05:20.079Z",
+      "status_notes": "evidence: jelly:sha256:cf1515e300082cea01ce99ad540e243461e9f1b7d0fee5e5e7d35a99f2c64846, probe:sha256:d84a0058b0a3c146d363f7a1c81a7074f9600e5ed2cc677e123aa6559b7327f1, refuter:sha256:a502a5bfe04ce966e90e0fb3d7c24619d7f26793575cba4362e9c052a6d72589, sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7; receipt leaf 000003; supersedes none"
+    },
+    {
+      "@id": "lc-stmt:GHSA-xxjr-mmjv-4gpg:8213c22",
+      "vulnerability": {
+        "name": "GHSA-xxjr-mmjv-4gpg",
+        "aliases": [
+          "CVE-2025-13465"
+        ]
+      },
+      "timestamp": "2026-12-23T22:07:33.089Z",
+      "products": [
+        {
+          "@id": "pkg:npm/lodash@4.17.20"
+        }
+      ],
+      "status": "affected",
+      "action_statement": "Upgrade lodash to 4.17.23 or later. quorum not met: refuted by tirion_refuter (a decisive failure vetoes the quorum)",
+      "action_statement_timestamp": "2026-12-23T22:07:33.089Z",
+      "status_notes": "evidence: jelly:sha256:cf1515e300082cea01ce99ad540e243461e9f1b7d0fee5e5e7d35a99f2c64846, probe:sha256:b21ba81c57c2dfd897da8cd983dfa593e8e4a605c45c7d9fd3ddaeb5de268506, refuter:sha256:30cb40841ccfa712ad6ac87e60e8f40f0ba3d304c833e409bb00ed93d2944d11, evidence/debates/GHSA-xxjr-mmjv-4gpg-lodash-4.17.20-8213c22-1d01bbf97d7f.json#sha256:1d01bbf97d7f7657f068cacddcf41ef5e3c55eff242e9acfc8dacb6401ec2000, sonar:sha256:8bb10a50f74079d936e3a19e2dafb8b96581613e0f86926fb0fd0ce59eac77e7; receipt leaf 000004; supersedes none"
+    }
+  ]
+}

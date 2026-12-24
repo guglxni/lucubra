@@ -1,0 +1,15 @@
+Five alerts came in: one was noise, four are real, with two tested fixes waiting and two upgrades refused.
+
+Needs you:
+- Approve merge request perm_req_9e8a4b7e-95cb-4f43-9e82-331660b1ffe6 for GHSA-35jh-r3h4-6jhm (lodash@4.17.21, written by Tirion): pull request #10, commit `0320bd3`. Run `node bin/lucubra.ts approvals approve perm_req_9e8a4b7e-95cb-4f43-9e82-331660b1ffe6`. Quality gate passed; ready for a person to merge. It is the higher of two upgrades of the same package, so start with this one.
+- Approve merge request perm_req_23a9ca25-bc21-4cae-8ab5-adeaaac331d6 for GHSA-29mw-wpgm-hmr9 (lodash@4.17.21, written by Tirion): pull request #11, commit `7733718`. Run `node bin/lucubra.ts approvals approve p...
+
+What went wrong:
+- Refused upgrade for GHSA-r5fr-rjxr-66jc: refused at suite: 8/9 passed, 1 failed; installed lodash@4.18.1; tried 4.18.0, 4.18.1.
+- Refused upgrade for GHSA-xxjr-mmjv-4gpg: refused at diff_policy: target-app/test/GHSA-xxjr-mmjv-4gpg.test.ts:10: eval, Function, Reflect o...
+- Tirion's new test for GHSA-29mw-wpgm-hmr9 also passes on the old version, so it does not prove the fix.
+
+Where the crew disagreed:
+- GHSA-29mw-wpgm-...
+
+Full report: report/2026-12-23.md

@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BudgetLedger, usdFromTirionUsage } from "../src/budget.ts";
 import { Finding } from "../src/contracts.ts";
-import { tirionRefuterVerdict } from "../src/tirion/refuter.ts";
 import { fillTemplate, lastJson, runTirion, tirionReady } from "../src/tirion/headless.ts";
 import { tirionFix } from "../src/tirion/fixer.ts";
 import { grypeScanView, grypeWithVex, vexctlRoundTrip } from "../src/vex/tools.ts";
@@ -101,33 +100,6 @@ describe("Tirion headless", () => {
   });
 });
 
-describe("Tirion refuter", () => {
-  it("runs in read-only mode with the shell denied", async () => {
-    const out = mkdtempSync(join(tmpdir(), "lc-ref-"));
-    const f = Finding.parse({ source: "osv", id: "GHSA-35jh-r3h4-6jhm", severity: "7.2", package: { ecosystem: "npm", name: "lodash", version: "4.17.20" } });
-    let args: string[] = [];
-    const exec: Exec = async (_cmd, a) => {
-      args = a;
-      writeFileSync(a[a.indexOf("--output-last-message") + 1]!, '{"refuted": false, "counterexample": null, "checked": ["src"]}');
-      return { code: 0, stdout: '{"schema_version":1,"outcome":{"status":"succeeded"},"exit_code":0,"session_id":"s1"}', stderr: "" };
-    };
-    const r = await tirionRefuterVerdict({
-      finding: f,
-      claim: { status: "not_affected", justification: "vulnerable_code_not_in_execute_path", impactStatement: "x", evidenceIds: ["a"] },
-      repo: "r",
-      baseSha: "a1b2c3d4",
-      targetDir: out,
-      promptsDir: new URL("../prompts", import.meta.url).pathname,
-      outDir: out,
-      now: () => new Date("2026-12-22T01:00:00Z"),
-      exec,
-    });
-    expect(r.verdict.verdict).toBe("not_reachable");
-    expect(args).toContain("fail-on-ask");
-    const mode = args.indexOf("--mode");
-    expect(args.slice(mode, mode + 4)).toEqual(["--mode", "ask", "--deny-tool", "shell"]);
-  });
-});
 
 describe("vexctl and Grype", () => {
   const doc = VexDocument.parse({

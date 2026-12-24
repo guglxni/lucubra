@@ -27,6 +27,7 @@ function row(partial: Partial<FindingRow> & { id: string }): FindingRow {
     statementId: partial.statementId ?? `lc-stmt:${partial.id}:abcdef1`,
     rank: partial.rank ?? 1,
     reasons: partial.reasons ?? [],
+    ...(partial.debate ? { debate: partial.debate } : {}),
   };
 }
 
@@ -567,5 +568,144 @@ describe("morning report", () => {
       expect(output).not.toContain("Answers that changed");
       expect(output).not.toContain("Where the crew disagreed");
     }
+  });
+
+  it("shows debates, contested claims, merge requests, fixed findings and lessons", () => {
+    const debated = row({
+      id: "GHSA-debate",
+      package: "lodash",
+      decision: "under_investigation",
+      debate: {
+        outcome: "contested",
+        transcript: "runs/debates/GHSA-debate.md",
+        rounds: 2,
+        challenger: { first: "broken", last: "holds", reason: "dynamic dispatch could reach it", withdrawnBecause: null },
+        defender: { first: "holds", last: "holds", reason: "the probe covered every route", withdrawnBecause: null },
+      },
+    });
+    const agreed = row({
+      id: "GHSA-agreed",
+      debate: {
+        outcome: "upheld",
+        transcript: "runs/debates/GHSA-agreed.md",
+        rounds: 1,
+        challenger: { first: "holds", last: "holds", reason: "no caller", withdrawnBecause: null },
+        defender: { first: "holds", last: "holds", reason: "no caller", withdrawnBecause: null },
+      },
+    });
+    const s = summary({
+      findings: [debated, agreed],
+      mergeRequests: [{
+        id: "lc-approval:GHSA-debate",
+        pullRequest: 7,
+        headSha: "abcdef1234567890",
+        findingId: "GHSA-debate",
+        package: "lodash",
+        version: "4.17.20",
+      }],
+      fixed: [{ id: "GHSA-fixed", package: "semver", from: "7.5.1", to: "7.5.2", reason: "Upgraded semver to 7.5.2." }],
+      lessons: {
+        learned: ["Check dynamic dispatch before clearing a claim."],
+        refreshed: 1,
+        live: 3,
+        expired: 1,
+        dreamId: "dream-1",
+        note: null,
+      },
+    });
+    const shift = readShift(cleanLog);
+
+    const md = reportMarkdown(s, shift, "UTC");
+    expect(md).toContain("## Where the crew disagreed");
+    expect(md).toContain("Challenger said the claim was broken: dynamic dispatch could reach it.");
+    expect(md).toContain("Defender answered that the claim holds: the probe covered every route.");
+    expect(md).toContain("Challenger changed their mind, from broken to holds; the claim is contested.");
+    expect(md).toContain("One debate: both sides agreed from the start.");
+    expect(md).toContain("Settle GHSA-debate (lodash): the claim is contested.");
+    expect(md).toContain("Transcript: `runs/debates/GHSA-debate.md`.");
+    expect(md).toContain("pull request #7, commit `abcdef1`.");
+    expect(md).toContain("node bin/lucubra.ts approvals approve lc-approval:GHSA-debate");
+    expect(md).toContain("## Fixed since the last answer");
+    expect(md).toContain("GHSA-fixed (semver): 7.5.1 -> 7.5.2. Upgraded semver to 7.5.2.");
+    expect(md).toContain("## Learned tonight");
+    expect(md).toContain("- Check dynamic dispatch before clearing a claim.");
+    expect(md).toContain("Three older lessons are still live.");
+
+    const html = reportHtml(s, shift, "UTC");
+    expect(html).toContain("<h2>Where the crew disagreed</h2>");
+    expect(html).toContain("<h2>Fixed since the last answer</h2>");
+    expect(html).toContain("<h2>Learned tonight</h2>");
+    expect(html).toContain("<code>node bin/lucubra.ts approvals approve lc-approval:GHSA-debate</code>");
+
+    const text = reportText(s, shift, "2026-12-22", "UTC");
+    expect(text).toContain("Where the crew disagreed:");
+    expect(text).toContain("Fixed since the last answer:");
+    expect(text).toContain("Learned tonight:");
+  });
+
+  it("reports a claim both agents broke after the other checks cleared it", () => {
+    const side = { first: "broken" as const, last: "broken" as const, reason: "the caller's input reaches it", withdrawnBecause: null };
+    const s = summary({ findings: [row({ id: "GHSA-both", decision: "affected", debate: { outcome: "refuted", transcript: "t.json", rounds: 1, challenger: side, defender: side } })] });
+    const items = disagreementItems(s);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toContain("the Challenger and the Defender both called the claim broken. The caller's input reaches it.");
+  });
+
+  it("lists a pull request once when its merge is waiting for approval", () => {
+    const fix = (findingId: string, pullRequest: number) => ({ findingId, branch: `lc/${findingId}/abc`, passed: true, stoppedAt: null, detail: "quality gate passed", commit: "abcdef1234567890", ladder: [], pullRequest, author: "tirion" as const });
+    const s = summary({
+      findings: [],
+      fixes: [fix("GHSA-queued", 7), fix("GHSA-other", 8)],
+      mergeRequests: [{ id: "req-7", pullRequest: 7, headSha: "abcdef1234567890", findingId: "GHSA-queued", package: "lodash", version: "4.17.21" }],
+    });
+    const items = needsItems(s);
+    expect(items.filter((item) => item.includes("#7"))).toHaveLength(1);
+    expect(items[0]).toContain("Approve merge request req-7 for GHSA-queued (lodash@4.17.21, written by Tirion)");
+    expect(items.filter((item) => item.includes("Review pull request #8"))).toHaveLength(1);
+  });
+
+  it("lists a contested claim once", () => {
+    const s = summary({ findings: [row({ id: "GHSA-once", decision: "under_investigation", debate: { outcome: "contested", transcript: "t.json", rounds: 2, challenger: null, defender: null } })] });
+    expect(needsItems(s).filter((item) => item.includes("GHSA-once"))).toHaveLength(1);
+  });
+
+  it("escapes and clips model-written debate and lesson text", () => {
+    const longReason = `${"x".repeat(500)}`;
+    const s = summary({
+      findings: [row({
+        id: "GHSA-hostile",
+        debate: {
+          outcome: "refuted",
+          transcript: "debates/GHSA-hostile.md",
+          rounds: 2,
+          challenger: { first: "broken", last: "broken", reason: `<script>alert("x")</script>`, withdrawnBecause: null },
+          defender: { first: "holds", last: "broken", reason: longReason, withdrawnBecause: null },
+        },
+      })],
+      lessons: { learned: [`<img src=x onerror=alert(1)>`], refreshed: 0, live: 0, expired: 0, dreamId: null, note: "dream failed" },
+    });
+    const html = reportHtml(s, readShift(cleanLog), "UTC");
+    expect(html).not.toContain("<script>alert");
+    expect(html).not.toContain("<img src=x");
+    expect(html).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    expect(html).toContain("Note: dream failed.");
+
+    const item = disagreementItems(s)[0]!;
+    expect(item).toContain(`${"x".repeat(397)}...`);
+    expect(item).not.toContain("x".repeat(400));
+  });
+
+  it("renders a published night exactly as it was published before these fields existed", () => {
+    const root = join(process.cwd(), "nights", "2026-12-23-json-server");
+    const s = JSON.parse(readFileSync(join(root, "runs", "2026-12-23.summary.json"), "utf8")) as NightSummary;
+    const shift = readShift(readFileSync(join(root, "runs", "2026-12-23.jsonl"), "utf8"));
+    const published = readFileSync(join(root, "report", "2026-12-23.txt"), "utf8");
+
+    expect(s.lessons).toBeUndefined();
+    expect(s.fixed).toBeUndefined();
+    expect(s.mergeRequests).toBeUndefined();
+    expect(s.findings.every((finding) => finding.debate === undefined)).toBe(true);
+    expect(reportText(s, shift, "2026-12-23")).toBe(published);
   });
 });

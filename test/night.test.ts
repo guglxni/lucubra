@@ -131,6 +131,30 @@ describe.skipIf(!hasTarget)("lucubra night on the seeded target app", () => {
     expect(passed.ladder.map((r) => r.rung)).toEqual(["diff_policy", "repro", "suite", "coverage"]);
   }, 240_000);
 
+  it("queues a pull request with a green gate for a person, and merges nothing itself", async () => {
+    const root = scratch();
+    const origin = mkdtempSync(join(tmpdir(), "lc-origin-"));
+    execFileSync("git", ["init", "-q", "--bare", origin]);
+    execFileSync("git", ["remote", "add", "origin", origin], { cwd: root });
+    const gh: string[][] = [];
+    const withGh: Exec = async (cmd, args, opts) => {
+      if (cmd !== "gh") return exec(cmd, args, opts);
+      gh.push(args);
+      return { code: 0, stdout: args.includes("-f") ? "7" : "[]", stderr: "" };
+    };
+    const d = deps(root, { t: Date.parse("2026-12-22T19:30:00Z") }, {
+      fix: "pr", exec: withGh, bins: { gh: "gh" }, github: { owner: "guglxni", repo: "lucubra" },
+      config: { ...config, sonar: { projectKey: "k" } }, offline: true, sleep: async () => undefined,
+      sonarFetch: async () => JSON.stringify({ projectStatus: { status: "OK" } }),
+      scanBranch: async () => (await scoutFromFile(OSV)()).findings.filter((f) => f.finding.id !== "GHSA-c2qf-rxjj-qqgw"),
+    });
+    const s = (await runCycle(d, { date: "2026-12-22", cycle: 0, log: new RunLog(root, "2026-12-22", d.now) })).summary!;
+    const fix = s.fixes.find((x) => x.findingId === "GHSA-c2qf-rxjj-qqgw")!;
+    expect(fix, JSON.stringify(fix)).toMatchObject({ passed: true, pullRequest: 7 });
+    expect(s.mergeRequests).toMatchObject([{ findingId: "GHSA-c2qf-rxjj-qqgw", pullRequest: 7, headSha: fix.commit, version: fix.version }]);
+    expect(gh.flat()).not.toContain("merge");
+  }, 240_000);
+
   it("commits upgrades without the operator's signing key, and still reports when an upgrade breaks", async () => {
     const root = scratch();
     const clock = { t: Date.parse("2026-12-22T19:30:00Z") };

@@ -2,10 +2,10 @@
  * The night, report and plug-test commands.
  */
 import { spawn, execFileSync } from "node:child_process";
-import { createPublicKey } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createHash, createPublicKey } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { loadPrivateKey, loadPublicKey } from "../audit/dsse.ts";
 import { EvidenceLog } from "../audit/log.ts";
@@ -42,6 +42,27 @@ export function loadConfig(path: string): NightConfig {
   const raw = JSON.parse(readFileSync(path, "utf8")) as NightConfig;
   for (const k of ["repoUrl", "product", "author", "target", "vexFile"] as const) if (!raw[k]) throw new Error(`${path}: missing ${k}`);
   return { ...raw, budgetUsd: raw.budgetUsd ?? 2 };
+}
+
+/**
+ * Pull the branch, then install what its lockfile now names. Without the
+ * install, the checks would run on the version that was there before a merge.
+ */
+export function pullTarget(root: string, targetDir: string, run: (cmd: string, args: string[], cwd: string) => void = runQuietly): void {
+  run(systemBin("git"), ["pull", "--ff-only"], root);
+  const lock = join(targetDir, "package-lock.json");
+  if (!existsSync(lock)) return;
+  const wanted = createHash("sha256").update(readFileSync(lock)).digest("hex");
+  const marker = join(targetDir, "node_modules", ".lucubra-lock");
+  const installed = existsSync(marker) ? readFileSync(marker, "utf8") : null;
+  if (installed === wanted) return;
+  run("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], targetDir);
+  mkdirSync(dirname(marker), { recursive: true });
+  writeFileSync(marker, wanted);
+}
+
+function runQuietly(cmd: string, args: string[], cwd: string): void {
+  execFileSync(cmd, args, { cwd, stdio: "ignore", timeout: 10 * 60_000 });
 }
 
 function keyPath(given: string | undefined): string {
@@ -172,7 +193,7 @@ export async function nightCommand(argv: string[]): Promise<number> {
     date,
     hours: Number(values.hours),
     intervalMin: Number(values["interval-min"]),
-    ...(values.pull ? { pull: () => { execFileSync(systemBin("git"), ["pull", "--ff-only"], { cwd: root, stdio: "ignore" }); } } : {}),
+    ...(values.pull ? { pull: () => pullTarget(root, targetDir) } : {}),
   });
   const last = res.cycles.at(-1);
   if (!last?.summary) {

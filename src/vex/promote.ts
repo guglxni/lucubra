@@ -16,6 +16,8 @@ export interface PromotionInput {
   baseSha: string;
   verdicts: OracleVerdict[];
   now: Date;
+  /** Keep a would-be not_affected decision under human review. Never softens affected. */
+  contested?: string;
 }
 
 export interface PromotionOutcome {
@@ -101,6 +103,9 @@ export async function promote(input: PromotionInput): Promise<PromotionOutcome> 
   const missing = REQUIRED_VERIFIER_KINDS.filter((k) => !verifierKinds.has(k));
   if (missing.length) {
     return { status: "under_investigation", reason: `quorum met but no ${missing.join(" or ")} verifier passed`, counted: names, excluded, receipt };
+  }
+  if (input.contested !== undefined) {
+    return { status: "under_investigation", reason: input.contested, counted: names, excluded, receipt };
   }
   return { status: "not_affected", reason: quorumReason(receipt) ?? "quorum met", counted: names, excluded, receipt };
 }

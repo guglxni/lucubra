@@ -6,7 +6,7 @@
 import { byCodeUnit } from "../util/order.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { FindingRow, NightSummary } from "../night.ts";
+import type { DebateSide, FindingRow, NightSummary } from "../night.ts";
 import { nightLabel } from "../util/label.ts";
 import { cleanErrorText, readShift, scrubPaths, type ShiftFacts, type ShiftChange } from "./shift.ts";
 
@@ -38,6 +38,15 @@ const DISAGREEMENT_ORACLES = [
   ["refuter", "Refuter"],
   ["tirion_refuter", "Tirion"],
 ] as const;
+
+const OUTCOME_WORDS: Record<string, string> = {
+  upheld: "the claim was upheld",
+  refuted: "the claim was refuted",
+  contested: "the claim is contested",
+  incomplete: "the debate ended incomplete",
+};
+
+const MODEL_TEXT_LIMIT = 400;
 
 interface GateAnswer {
   text: string;
@@ -97,6 +106,14 @@ function cap(text: string): string {
 
 function tidy(text: string, max = 160): string {
   return cleanErrorText(text, max);
+}
+
+/** Model-written text is untrusted: one line, no home paths, at most 400 characters. */
+function modelText(text: unknown): string {
+  if (typeof text !== "string") return "";
+  const scrubbed = scrubPaths(text).replace(/\s+/g, " ").trim();
+  if (scrubbed.length <= MODEL_TEXT_LIMIT) return scrubbed;
+  return `${scrubbed.slice(0, Math.max(0, MODEL_TEXT_LIMIT - 3)).trimEnd()}...`;
 }
 
 function sentence(text: string): string {
@@ -225,12 +242,115 @@ function disagreementSides(verdicts: Map<string, Set<string>>): { cannot: string
   return { cannot, can };
 }
 
+type Debate = NonNullable<FindingRow["debate"]>;
+
+function sidePosition(side: DebateSide): string {
+  const position = side.first ?? side.last;
+  if (position === "holds") return "the claim holds";
+  if (position === "broken") return "the claim was broken";
+  return "";
+}
+
+function sideChanged(side: DebateSide): boolean {
+  if (side.withdrawnBecause !== null) return true;
+  return side.first !== null && side.last !== null && side.first !== side.last;
+}
+
+function agreedFromStart(debate: Debate): boolean {
+  const challenger = debate.challenger;
+  const defender = debate.defender;
+  if (!challenger || !defender) return false;
+  if (challenger.first === null || defender.first === null) return false;
+  if (challenger.first !== defender.first) return false;
+  return !sideChanged(challenger) && !sideChanged(defender);
+}
+
+function sideSentence(role: "Challenger" | "Defender", side: DebateSide | null): string {
+  const verb = role === "Challenger" ? "said" : "answered";
+  if (!side) return role === "Challenger" ? "Challenger recorded no position." : "Defender gave no answer.";
+  const position = sidePosition(side);
+  const reason = modelText(side.reason);
+  if (position === "") {
+    const base = `${role} recorded no position`;
+    return reason === "" ? `${base}.` : `${base}: ${sentence(reason)}`;
+  }
+  const claim = role === "Challenger" ? position : `that ${position}`;
+  return reason === "" ? `${role} ${verb} ${claim}.` : `${role} ${verb} ${claim}: ${sentence(reason)}`;
+}
+
+function changeSentence(debate: Debate): string {
+  const changes: string[] = [];
+  const describe = (role: string, side: DebateSide | null): void => {
+    if (!side) return;
+    const why = side.withdrawnBecause === null ? "" : modelText(side.withdrawnBecause);
+    if (side.first !== null && side.last !== null && side.first !== side.last) {
+      const moved = `${role} changed their mind, from ${side.first} to ${side.last}`;
+      changes.push(why === "" ? moved : `${moved} and withdrew: ${sentence(why)}`);
+    } else if (side.withdrawnBecause !== null) {
+      changes.push(why === "" ? `${role} withdrew` : `${role} withdrew: ${sentence(why)}`);
+    }
+  };
+  describe("Challenger", debate.challenger);
+  describe("Defender", debate.defender);
+  const bothPresent = debate.challenger !== null && debate.defender !== null;
+  const who = changes.length > 0
+    ? changes.join("; ")
+    : bothPresent
+      ? "neither side changed its recorded position"
+      : "no change of position was recorded";
+  return `${cap(who)}; ${OUTCOME_WORDS[debate.outcome] ?? "the outcome was not recorded"}.`;
+}
+
+function debateNarrative(debate: Debate): string {
+  if (agreedFromStart(debate)) {
+    const reason = modelText(debate.challenger?.reason);
+    return `both sides agreed from the start; ${OUTCOME_WORDS[debate.outcome] ?? "the outcome was not recorded"}.${reason === "" ? "" : ` ${cap(sentence(reason))}`}`;
+  }
+  return [
+    sideSentence("Challenger", debate.challenger),
+    sideSentence("Defender", debate.defender),
+    changeSentence(debate),
+  ].join(" ");
+}
+
+/** The debate lines for one finding, used by the report and the bot's /why. */
+export function debateLines(finding: FindingRow): string[] {
+  const debate = finding.debate;
+  if (!debate) return [];
+  const lines = [`Debate: ${debateNarrative(debate)}`];
+  const transcript = modelText(debate.transcript);
+  if (transcript !== "") lines.push(`Transcript: ${transcript}`);
+  return lines;
+}
+
 /** Findings where the crew's reachable and not-reachable verdicts disagree. */
 export function disagreementItems(s: NightSummary): string[];
 export function disagreementItems(s: NightSummary, shift: ShiftFacts | null | undefined, timeZone?: string): string[];
 export function disagreementItems(s: NightSummary): string[] {
   const items: string[] = [];
+  const debated = new Set<string>();
+  let agreed = 0;
   for (const finding of s.findings) {
+    const debate = finding.debate;
+    if (!debate) continue;
+    debated.add(finding.id);
+    // Both agents breaking a claim the other checks had cleared is news, not a count.
+    if (agreedFromStart(debate) && debate.outcome === "refuted") {
+      const reason = modelText(debate.challenger?.reason);
+      items.push(`${advisoryLabel(s, finding.id)}: the other checks cleared it, but the Challenger and the Defender both called the claim broken.${reason === "" ? "" : ` ${cap(sentence(reason))}`}`);
+      continue;
+    }
+    if (agreedFromStart(debate)) {
+      agreed++;
+      continue;
+    }
+    items.push(`${advisoryLabel(s, finding.id)}: ${debateNarrative(debate)}`);
+  }
+  if (agreed > 0) {
+    items.unshift(`${cap(numWord(agreed))} ${plural(agreed, "debate")}: both sides agreed from the start.`);
+  }
+  for (const finding of s.findings) {
+    if (debated.has(finding.id)) continue;
     const { cannot, can } = disagreementSides(verdictsFor(finding));
     if (cannot.length === 0 || can.length === 0) continue;
     const outcome = finding.decision === "affected"
@@ -438,11 +558,78 @@ function orderedPassedUpgrades(s: NightSummary): PassedUpgrade[] {
 /** Above this many undecided alerts, the report counts them by package. */
 const MAX_UNDECIDED_ITEMS = 5;
 
+function contestedItems(s: NightSummary): string[] {
+  const items: string[] = [];
+  for (const finding of s.findings) {
+    const debate = finding.debate;
+    if (!debate || debate.outcome !== "contested") continue;
+    const transcript = modelText(debate.transcript);
+    const transcriptText = transcript === "" ? "Transcript: not recorded." : `Transcript: \`${transcript}\`.`;
+    items.push(
+      `Settle ${finding.id} (${finding.package || "unknown package"}): the claim is contested. ${sideSentence("Challenger", debate.challenger)} ${sideSentence("Defender", debate.defender)} ${transcriptText}`,
+    );
+  }
+  return items;
+}
+
+/** One item per waiting merge, with what is known about its pull request. */
+function mergeRequestItems(s: NightSummary): string[] {
+  const upgrades = orderedPassedUpgrades(s);
+  return (s.mergeRequests ?? []).map((request) => {
+    const commit = request.headSha.slice(0, 7);
+    const upgrade = upgrades.find(({ fix }) => fix.pullRequest === request.pullRequest);
+    const author = upgrade ? `, ${fixAuthor(upgrade.fix)}` : "";
+    const more = upgrade ? ` ${cap(sentence(tidy(fixGate(upgrade.fix).text, 100)))}${upgrade.note}` : "";
+    return `Approve merge request ${request.id} for ${request.findingId} (${request.package}@${request.version}${author}): pull request #${request.pullRequest}, commit \`${commit}\`. Run \`node bin/lucubra.ts approvals approve ${request.id}\`.${more}`;
+  });
+}
+
+/** Findings fixed during the night, with the version change and the reason. */
+export function fixedItems(s: NightSummary): string[] {
+  return (s.fixed ?? []).map((fix) => {
+    const to = fix.to !== null && fix.to.trim() !== "" ? fix.to : null;
+    const change = to === null ? `${fix.from} (fixed version not recorded)` : `${fix.from} -> ${to}`;
+    const reason = modelText(fix.reason);
+    return `${fix.id} (${fix.package}): ${change}${reason === "" ? "." : `. ${sentence(reason)}`}`;
+  });
+}
+
+export function hasDebates(s: NightSummary): boolean {
+  return s.findings.some((finding) => finding.debate !== undefined && finding.debate !== null);
+}
+
+/** New lessons, or null when the summary has no lessons field. */
+export function learnedItems(s: NightSummary): string[] | null {
+  if (!s.lessons) return null;
+  return s.lessons.learned.map((lesson) => modelText(lesson)).filter((lesson) => lesson !== "");
+}
+
+export function lessonsStatus(s: NightSummary): string[] {
+  const lessons = s.lessons;
+  if (!lessons) return [];
+  const live = Number.isFinite(lessons.live) ? lessons.live : 0;
+  const line = live === 0
+    ? "No older lessons are still live."
+    : live === 1
+      ? "One older lesson is still live."
+      : `${cap(numWord(live))} older ${plural(live, "lesson")} are still live.`;
+  const lines = [line];
+  if (lessons.note !== null && lessons.note.trim() !== "") {
+    lines.push(`Note: ${sentence(modelText(lessons.note))}`);
+  }
+  return lines;
+}
+
 export function needsItems(s: NightSummary): string[] {
   const items: string[] = [];
   const fixes = new Map(s.fixes.map((x) => [x.findingId, x] as const));
 
+  // Human decisions that cannot be inferred from the ladder come first.
+  items.push(...contestedItems(s), ...mergeRequestItems(s));
+
+  const queued = new Set((s.mergeRequests ?? []).map((request) => request.pullRequest));
   for (const { fix, version, note } of orderedPassedUpgrades(s)) {
+    if (fix.pullRequest && queued.has(fix.pullRequest)) continue;
     const about = `${version}, ${fixAuthor(fix)}`;
     const gate = fixGate(fix);
     const look = ` Read it: \`git diff main...${fix.branch}\`.`;
@@ -467,7 +654,8 @@ export function needsItems(s: NightSummary): string[] {
     }
   }
 
-  const undecided = s.findings.filter((finding) => finding.decision === "under_investigation");
+  // A contested claim is already listed above, with both arguments.
+  const undecided = s.findings.filter((finding) => finding.decision === "under_investigation" && finding.debate?.outcome !== "contested");
   if (undecided.length > MAX_UNDECIDED_ITEMS) {
     // A long list of the same sentence hides the items above it, so count them by package.
     const packages = new Map<string, number>();
@@ -856,6 +1044,17 @@ export function reportMarkdown(s: NightSummary, shift: ShiftFacts | null = null,
     lines.push("", "## Where the crew disagreed", "");
     for (const item of disagreements) lines.push(`- ${item}`);
   }
+  const fixed = fixedItems(s);
+  if (fixed.length > 0) {
+    lines.push("", "## Fixed since the last answer", "");
+    for (const item of fixed) lines.push(`- ${item}`);
+  }
+  const learned = learnedItems(s);
+  if (learned !== null) {
+    lines.push("", "## Learned tonight", "");
+    for (const item of learned) lines.push(`- ${item}`);
+    for (const line of lessonsStatus(s)) lines.push(line);
+  }
   lines.push("", "## What we let you sleep through", "");
   const sleep = sleepLines(s);
   const sleepLine = sleepVoice(s, trouble);
@@ -882,9 +1081,29 @@ export function reportText(s: NightSummary, shift: ShiftFacts | null, date: stri
   const wrong = wrongItems(s, shift, timeZone);
   const link = `Full report: report/${date}.md`;
   const fit = (text: string, max: number) => (text.length > max ? `${text.slice(0, Math.max(0, max - 3)).trimEnd()}...` : text);
-  const needsText = needs.length === 0 ? "Nothing needs you." : needs.map((item) => `- ${item}`).join("\n");
+  const needsRoom = (s.mergeRequests?.length ?? 0) > 0 || s.findings.some((finding) => finding.debate?.outcome === "contested") ? 600 : 400;
+  const needsText = needs.length === 0 ? "Nothing needs you." : fit(needs.map((item) => `- ${item}`).join("\n"), needsRoom);
   const wrongText = wrong.map((item) => `- ${item}`).join("\n");
-  const body = `${headlineText}\n\nNeeds you:\n${fit(needsText, 400)}\n\nWhat went wrong:\n${fit(wrongText, 400)}`;
+  const sections = [
+    `Needs you:\n${needsText}`,
+    `What went wrong:\n${fit(wrongText, 400)}`,
+  ];
+  if (hasDebates(s)) {
+    const disagreements = disagreementItems(s);
+    if (disagreements.length > 0) {
+      sections.push(`Where the crew disagreed:\n${fit(disagreements.map((item) => `- ${item}`).join("\n"), 400)}`);
+    }
+  }
+  const fixed = fixedItems(s);
+  if (fixed.length > 0) {
+    sections.push(`Fixed since the last answer:\n${fit(fixed.map((item) => `- ${item}`).join("\n"), 400)}`);
+  }
+  const learned = learnedItems(s);
+  if (learned !== null) {
+    const lessonLines = [...learned.map((item) => `- ${item}`), ...lessonsStatus(s)];
+    sections.push(`Learned tonight:\n${fit(lessonLines.join("\n"), 400)}`);
+  }
+  const body = `${headlineText}\n\n${sections.join("\n\n")}`;
   const room = 1200 - link.length - 2;
   const fitted = body.length > room ? `${body.slice(0, Math.max(0, room - 3)).trimEnd()}...` : body;
   return scrubPaths(`${fitted}\n\n${link}`);
@@ -1045,6 +1264,14 @@ export function reportHtml(s: NightSummary, shift: ShiftFacts | null = null, tim
   const disagreementSection = disagreements.length === 0
     ? ""
     : `<section id="disagreements"><h2>Where the crew disagreed</h2><ul>${disagreements.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>`;
+  const fixed = fixedItems(s);
+  const fixedSection = fixed.length === 0
+    ? ""
+    : `<section id="fixed"><h2>Fixed since the last answer</h2><ul>${fixed.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>${"\n\t"}`;
+  const learned = learnedItems(s);
+  const lessonsSection = learned === null
+    ? ""
+    : `<section id="lessons"><h2>Learned tonight</h2>${learned.length === 0 ? "" : `<ul>${learned.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`}${lessonsStatus(s).map((line) => `<p>${esc(line)}</p>`).join("")}</section>${"\n\t"}`;
   const sleepHtml = sleep.length === 0
     ? "<p>No findings were cleared as not affected.</p>"
     : `<ul>${sleep.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`;
@@ -1103,7 +1330,7 @@ ${timelineHtml(shift, timeZone)}
 ${changedSection}
 <section id="wrong"><h2>What went wrong</h2>${voice(wrongVoice(wrong))}${wrongHtml}</section>
 ${disagreementSection}
-<section id="sleep"><h2>What we let you sleep through</h2>${voice(sleepVoice(s, trouble))}${sleepHtml}</section>
+${fixedSection}${lessonsSection}<section id="sleep"><h2>What we let you sleep through</h2>${voice(sleepVoice(s, trouble))}${sleepHtml}</section>
 <section id="crew"><h2>Who did what</h2>${voice(crewVoice(s, shift))}${crewHtml}</section>
 <section id="shift"><h2>The shift</h2>${voice(shiftVoice(s, shift))}${shiftHtml}</section>
 <details><summary>Full evidence</summary>${evidenceHtml(s)}</details>

@@ -22,7 +22,7 @@ const WORDS = [
 
 const KNOWN_STEPS = new Set([
   "scout", "enrich", "triage", "tracer", "probe", "refute", "sonar-taint",
-  "sonar-gate", "tirion-refute", "record", "fix", "publish",
+  "sonar-gate", "tirion-refute", "record", "fix", "learn", "publish",
 ]);
 
 export interface SpeakOptions {

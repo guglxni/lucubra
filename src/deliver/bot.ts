@@ -6,7 +6,7 @@
 import type { VerifyReport } from "../audit/verify.ts";
 import type { TelegramChatId, TelegramInlineKeyboardMarkup, TelegramUpdate } from "../contracts.ts";
 import type { NightSummary } from "../night.ts";
-import { changedItems, disagreementItems, needsItems, wrongItems } from "../report/morning.ts";
+import { changedItems, debateLines, disagreementItems, fixedItems, learnedItems, lessonsStatus, needsItems, wrongItems } from "../report/morning.ts";
 import type { ShiftFacts } from "../report/shift.ts";
 import {
   escapeHtml,
@@ -140,6 +140,17 @@ function changedAnswer(summary: NightSummary, shift: ShiftFacts | null, options:
   return messages;
 }
 
+function extraReportMessages(summary: NightSummary): string[] {
+  const messages: string[] = [];
+  const fixed = fixedItems(summary);
+  if (fixed.length > 0) messages.push(...section("Fixed since the last answer", fixed, ""));
+  const learned = learnedItems(summary);
+  if (learned !== null) {
+    messages.push(...section("Learned tonight", [...learned, ...lessonsStatus(summary)], ""));
+  }
+  return messages;
+}
+
 function whyOne(summary: NightSummary, query: string): string[] {
   const wanted = query.toUpperCase();
   const finding = summary.findings.find((item) =>
@@ -157,6 +168,7 @@ function whyOne(summary: NightSummary, query: string): string[] {
     const detail = oracle.detail.trim();
     lines.push(`${oracle.oracle}: ${oracle.verdict} (${oracle.kind})${detail ? `: ${detail}` : ""}`);
   }
+  lines.push(...debateLines(finding));
   return pack(`Why ${finding.id}`, lines);
 }
 
@@ -226,8 +238,11 @@ export function answer(
     case "start":
     case "help":
       return [HELP];
-    case "report":
-      return reportMessages(summary, shift, summary.date, options);
+    case "report": {
+      const messages = reportMessages(summary, shift, summary.date, options);
+      const extra = extraReportMessages(summary);
+      return extra.length === 0 ? messages : [...messages, ...extra];
+    }
     case "needs":
       return section("Needs you", needsItems(summary), "Nothing needs you.");
     case "wrong":

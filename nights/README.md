@@ -1,6 +1,6 @@
 # Published nights
 
-Five real runs from 22 and 23 December 2026, on a Mac mini. The run logs, signed evidence and VEX feeds are copied unedited. The reports were rebuilt afterwards from the same files with `lucubra report`, because the report page was improved during those two days.
+Six real runs from 22 to 24 December 2026, on a Mac mini. The run logs, signed evidence and VEX feeds are copied unedited. The reports were rebuilt afterwards from the same files with `lucubra report`, because the report page was improved during those two days.
 
 | Folder | What it was | Length (IST) | Cycles | Result |
 | --- | --- | --- | --- | --- |
@@ -8,6 +8,7 @@ Five real runs from 22 and 23 December 2026, on a Mac mini. The run logs, signed
 | [2026-12-22-first-try](2026-12-22-first-try/report/2026-12-22.md) | The first attempt. It failed, then recovered with help. [Run log](2026-12-22-first-try/runs/2026-12-22.jsonl) | 1:00 to 7:00 AM, 6 h 0 min 3 s | 15 recorded, 4 failed | Same answers once it worked |
 | [2026-12-23-pull-requests](2026-12-23-pull-requests/report/2026-12-23.md) | A short night with `--fix pr`. Tirion wrote pull requests [#2](https://github.com/guglxni/lucubra/pull/2) and [#3](https://github.com/guglxni/lucubra/pull/3). [Run log](2026-12-23-pull-requests/runs/2026-12-23.jsonl) | 5:54 to 6:12 AM | 1 recorded, 0 failed | SonarQube passed both; neither was merged by Lucubra |
 | [2026-12-23-code-change](2026-12-23-code-change/report/2026-12-23.md) | A short evening run with the full crew. The demo app's code was changed on purpose while it ran. [Run log](2026-12-23-code-change/runs/2026-12-23.jsonl) | 9:27 to 10:47 PM | 10 recorded, 0 failed | 3 answers withdrawn and flipped to affected. Tirion wrote [#5](https://github.com/guglxni/lucubra/pull/5) and [#6](https://github.com/guglxni/lucubra/pull/6), SonarQube passed both, and one upgrade was refused |
+| [2026-12-23-debate](2026-12-23-debate/report/2026-12-23.md) | A short night with the new Omega parts: a debate, lessons and a merge inbox. The folder has the date the night began. [Run log](2026-12-23-debate/runs/2026-12-23.jsonl) | 24 Dec, 3:35 to 4:50 AM | 6 recorded, 0 failed | 1 not affected, 4 affected. Two upgrades passed SonarQube and wait in the inbox ([#10](https://github.com/guglxni/lucubra/pull/10), [#11](https://github.com/guglxni/lucubra/pull/11)), two were refused |
 | [2026-12-23-json-server](2026-12-23-json-server/report/2026-12-23.md) | **A project I did not write:** [typicode/json-server](https://github.com/typicode/json-server) at release 0.17.4. [Run log](2026-12-23-json-server/runs/2026-12-23.jsonl) | 10:30 to 10:33 PM | 1 recorded, 0 failed | 101 alerts: 72 not affected, 0 affected, 29 undecided |
 
 ## What to know when reading them
@@ -16,6 +17,10 @@ Five real runs from 22 and 23 December 2026, on a Mac mini. The run logs, signed
 - **What it did there.** 70 of the 72 cleared alerts are in development tools that json-server does not ship. The other two are in `lodash`, which it does ship. For those, Lucubra started the real server, sent it 3,000 web requests and watched the risky functions. None was called, the call graph and the static refuter agreed, and Tirion tried to break both answers and could not. Grype then hides those two alerts when it reads the VEX feed.
 - **What it could not do there.** 29 alerts stay undecided. Lucubra has a hand-written list of risky functions for three packages (`lodash`, `semver` and `minimist`), and says "still under investigation" for the rest instead of guessing. SonarQube and fixes were off.
 - **It took a second try.** The first run marked both `lodash` alerts as affected, and that was wrong. The refuter had mistaken `argv._[0]`, a command line argument, for `lodash`, because both are called `_`. The same run showed that several versions of one package shared one piece of evidence. Both bugs are fixed and have tests, and this run started from an empty log afterwards.
+
+- **What the debate run shows.** The call graph, the probe and the static refuter would have cleared two `lodash` alerts. A Defender and a Challenger, both Tirion, each said the claim was broken, so Lucubra marked both affected. I ran the inputs they named against the demo app afterwards, and each reached the function it was meant to reach. [The debates](2026-12-23-debate/evidence/debates) are published in full. Both agents agreed in the first round, so this run does not show a disagreement being settled.
+- **Who wrote its fixes, and when.** Tirion wrote all four, but earlier that night, in another run on the same Mac and the same commit. This run found those branches, checked them again and opened the two pull requests. Its cost of $0.36 is the debates only, not the fixes.
+- **What it does not show.** Nobody approved a merge while it ran, so it has no merge through the inbox and no "fixed" answer. The first cycle did the work and the other five replayed it. It ran from the code in [pull request #9](https://github.com/guglxni/lucubra/pull/9) before that was merged.
 
 - **The code change run does not replace the six-hour one.** It is shorter, it ran in the evening, and I changed the demo app on purpose while it ran: [pull request #4](https://github.com/guglxni/lucubra/pull/4) added a route that calls lodash's `template`, and it was merged between the first and second cycles. The crew was not told; it found the change by pulling `main`. It shows what the long run could not: a later cycle finding something new, with Tirion writing the fixes and SonarQube connected all the way through.
 - **What happened in it.** The first cycle found five alerts and cleared all five. The second pulled the new code, signed a withdrawal for three of those answers and marked them affected. For [GHSA-xxjr-mmjv-4gpg](../target-app/GROUND_TRUTH.md#the-label-route-23-december-evening) the call graph, the probe and the static refuter all said "not reachable". Tirion alone disagreed, and it was right, though the example input it gave does not work as written.
@@ -33,6 +38,7 @@ node bin/lucubra.ts verify --dir nights/2026-12-22-unattended --key keys/lucubra
 node bin/lucubra.ts verify --dir nights/2026-12-22-first-try --key keys/lucubra.pub
 node bin/lucubra.ts verify --dir nights/2026-12-23-pull-requests --key keys/lucubra.pub
 node bin/lucubra.ts verify --dir nights/2026-12-23-code-change --key keys/lucubra.pub
+node bin/lucubra.ts verify --dir nights/2026-12-23-debate --key keys/lucubra.pub
 node bin/lucubra.ts verify --dir nights/2026-12-23-json-server --key keys/lucubra.pub
 ```
 
